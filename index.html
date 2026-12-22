@@ -934,11 +934,15 @@ clearSearchBtn.addEventListener("click", () => {
 
 document.getElementById("searchBtn").addEventListener("click", () => {
   const q = searchInput.value.trim();
-  renderReadings();
-  if (q && getFilteredReadings().length === 0) {
-localStorage.setItem(VERSION_KEY, selectedVersion);
-window.location.href = `reading.html?q=${encodeURIComponent(q)}`;
-
+  if (q) {
+    try {
+      if (typeof VERSION_KEY !== "undefined" && typeof selectedVersion !== "undefined") {
+        localStorage.setItem(VERSION_KEY, selectedVersion);
+      }
+    } catch (e) {}
+    window.location.href = `reading.html?q=${encodeURIComponent(q)}`;
+  } else {
+    renderReadings();
   }
 });
 
