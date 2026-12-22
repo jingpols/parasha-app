@@ -717,8 +717,9 @@ function shortBookCode(ref) {
 function updateNavLabel(titleRef) {
   const code = shortBookCode(titleRef);
   document.getElementById("navLabel").innerHTML =
-    `Navigation - <span class="code-tag">${code} ${selectedVersion}</span>`;
+    `Navigation <span class="book-tag">${code}</span> <span class="version-tag">${selectedVersion}</span>`;
 }
+
 
 function parseSingleChapter(ref) {
   const m = ref.match(/^(.+?)\s+(\d+)$/);
