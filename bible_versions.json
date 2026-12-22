@@ -1,0 +1,73 @@
+{
+    "versions": [
+        {
+            "code": "KJV",
+            "name": "King James Version"
+        },
+       {
+            "code": "MEV",
+            "name": "Modern English Version"
+        },
+
+        {
+            "code": "ESV",
+            "name": "English Standard Version"
+        },
+        {
+            "code": "NIV",
+            "name": "New International Version"
+        },
+        {
+            "code": "NLT",
+            "name": "New Living Translation"
+        },
+        {
+            "code": "NOG",
+            "name": "Name of God"
+        },
+
+        {
+            "code": "LEB",
+            "name": "Lexham English Bible"
+        },
+        {
+            "code": "NASB",
+            "name": "New American Standard Bible"
+        },
+        {
+            "code": "NKJV",
+            "name": "New King James Version"
+        },
+        {
+            "code": "NET",
+            "name": "New English Translation "
+        },
+        {
+            "code": "MSG",
+            "name": "The Message"
+        },
+        {
+            "code": "CSB",
+            "name": "Christian Standard Bible"
+        },
+
+        {
+            "code": "CJB",
+            "name": "Complete Jewish Bible"
+        },
+
+        {
+            "code": "RSV",
+            "name": "Revised Standard Version"
+        },
+        {
+            "code": "TLV",
+            "name": "Tree of Life Version"
+        },
+        {
+            "code": "APSD-CEB",
+            "name": "Bisaya Bible Version"
+        }
+    ]
+}
+
