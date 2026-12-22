@@ -936,7 +936,9 @@ document.getElementById("searchBtn").addEventListener("click", () => {
   const q = searchInput.value.trim();
   renderReadings();
   if (q && getFilteredReadings().length === 0) {
-    window.open(bibleGatewayUrl(q), "_blank", "noopener");
+localStorage.setItem(VERSION_KEY, selectedVersion);
+window.location.href = `reading.html?q=${encodeURIComponent(q)}`;
+
   }
 });
 
