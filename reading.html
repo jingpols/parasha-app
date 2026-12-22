@@ -306,10 +306,20 @@
     cursor: pointer;
   }
 
-  .jump-tabs {
+    .jump-tabs {
+    position: sticky;
+    top: calc(104px + env(safe-area-inset-top));
+    z-index: 34;
     display: flex;
-    gap: 8px;
-    margin-top: 8px;
+    align-items: center;
+    background: rgba(70, 90, 104, 0.94);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #ffffff;
+    margin: 0;
+    padding: 8px 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
   }
 
   .jump-tabs.hidden {
@@ -318,30 +328,40 @@
 
   .jump-tab {
     flex: 1;
-    border: 1px solid #cbd5e1;
-    background: #ffffff;
-    border-radius: 8px;
-    padding: 7px 8px;
-    text-align: left;
-    cursor: pointer;
     min-width: 0;
+    border: none;
+    background: transparent;
+    color: #ffffff;
+    text-align: left;
+    padding: 2px 8px;
+    border-right: 1px solid rgba(255, 255, 255, 0.3);
+    cursor: pointer;
+  }
+
+  .jump-tab:last-of-type {
+    border-right: none;
   }
 
   .jump-tab .label {
     display: block;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
-    color: var(--green-dark);
+    margin-bottom: 2px;
   }
+
+  .jump-tab.torah .label { color: #7ed9d0; }
+  .jump-tab.haftarah .label { color: #f6b29a; }
+  .jump-tab.apostolic .label { color: #e2b8f5; }
 
   .jump-tab .ref {
     display: block;
     font-size: 11px;
-    color: var(--muted);
+    color: #f3f4f6;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
+
 
   /* Reading Content Area */
   .section-card {
