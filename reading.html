@@ -64,6 +64,7 @@
     padding: calc(10px + env(safe-area-inset-top)) 10px 10px;
     background: var(--green);
     color: #ffffff;
+    min-height: calc(64px + env(safe-area-inset-top));
   }
 
   .icon-btn {
@@ -101,7 +102,7 @@
     padding-left: 4px;
   }
 
-  .  .parasha-title {
+  .parasha-title {
     margin: 0;
     font-size: 16px;
     line-height: 1.2;
@@ -110,7 +111,6 @@
     white-space: normal;
     overflow-wrap: break-word;
   }
-
 
   .chapter-arrows {
     display: flex;
@@ -125,7 +125,7 @@
   /* Dark Slate Navigation Sub-bar */
   .subbar {
     position: sticky;
-    top: calc(58px + env(safe-area-inset-top));
+    top: calc(64px + env(safe-area-inset-top));
     z-index: 35;
     display: flex;
     align-items: center;
@@ -220,95 +220,10 @@
     stroke-width: 2.4;
   }
 
-  /* Collapsible Drawer (Versions + Font Slider + Jump Tabs) */
-  .nav-drawer {
-    display: none;
+  /* Always-Visible Torah / Haftarah / Apostolic Bar */
+  .jump-tabs {
     position: sticky;
-    top: calc(106px + env(safe-area-inset-top));
-    z-index: 34;
-    background: #f3f5f6;
-    border-bottom: 1px solid var(--border);
-    padding: 12px 14px 14px;
-    max-height: calc(100dvh - 120px);
-    overflow-y: auto;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
-  }
-
-
-  .nav-drawer.open {
-    display: block;
-  }
-
-  .drawer-row-label {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: var(--muted);
-    margin: 0 0 8px;
-  }
-
-  .versions-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-    margin-bottom: 12px;
-  }
-
-  .v-chip {
-    border: 1px solid #cbd5e1;
-    background: #ffffff;
-    color: #1f2937;
-    border-radius: 999px;
-    padding: 5px 11px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .v-chip.active {
-    background: var(--green);
-    border-color: var(--green);
-    color: #ffffff;
-  }
-
-  .v-chip.special {
-    border-color: #c084fc;
-    color: #7e22ce;
-  }
-
-  .v-chip.special.active {
-    background: #9333ea;
-    border-color: #9333ea;
-    color: #ffffff;
-  }
-
-  .font-controls {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 10px;
-  }
-
-  .font-controls input[type="range"] {
-    flex: 1;
-    accent-color: var(--green);
-  }
-
-  .font-step-btn {
-    border: 1px solid #cbd5e1;
-    background: #ffffff;
-    color: #1f2937;
-    border-radius: 6px;
-    width: 32px;
-    height: 30px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-    .jump-tabs {
-    position: sticky;
-    top: calc(104px + env(safe-area-inset-top));
+    top: calc(110px + env(safe-area-inset-top));
     z-index: 34;
     display: flex;
     align-items: center;
@@ -362,12 +277,96 @@
     text-overflow: ellipsis;
   }
 
+  /* Collapsible Sticky Drawer (Versions + Font Slider) */
+  .nav-drawer {
+    display: none;
+    position: sticky;
+    top: calc(162px + env(safe-area-inset-top));
+    z-index: 33;
+    background: #f3f5f6;
+    border-bottom: 1px solid var(--border);
+    padding: 12px 14px 14px;
+    max-height: calc(100dvh - 170px);
+    overflow-y: auto;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
+  }
+
+  .nav-drawer.open {
+    display: block;
+  }
+
+  .drawer-row-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    margin: 0 0 8px;
+  }
+
+  .versions-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 4px;
+  }
+
+  .v-chip {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1f2937;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .v-chip.active {
+    background: var(--green);
+    border-color: var(--green);
+    color: #ffffff;
+  }
+
+  .v-chip.special {
+    border-color: #c084fc;
+    color: #7e22ce;
+  }
+
+  .v-chip.special.active {
+    background: #9333ea;
+    border-color: #9333ea;
+    color: #ffffff;
+  }
+
+  .font-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .font-controls input[type="range"] {
+    flex: 1;
+    accent-color: var(--green);
+  }
+
+  .font-step-btn {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1f2937;
+    border-radius: 6px;
+    width: 32px;
+    height: 30px;
+    font-weight: 700;
+    cursor: pointer;
+  }
 
   /* Reading Content Area */
   .section-card {
     padding: 18px 18px 10px;
     border-bottom: 6px solid #f1f5f4;
-    scroll-margin-top: 112px;
+    scroll-margin-top: 172px;
   }
 
   .section-card:last-child {
@@ -570,6 +569,21 @@
     </button>
   </div>
 
+  <div class="jump-tabs hidden" id="jumpTabs">
+    <button class="jump-tab torah" type="button" data-target="section-torah">
+      <span class="label">Torah</span>
+      <span class="ref" id="tabTorahRef">-</span>
+    </button>
+    <button class="jump-tab haftarah" type="button" data-target="section-haftarah">
+      <span class="label">Haftarah</span>
+      <span class="ref" id="tabHaftarahRef">-</span>
+    </button>
+    <button class="jump-tab apostolic" type="button" data-target="section-apostolic">
+      <span class="label">Apostolic</span>
+      <span class="ref" id="tabApostolicRef">-</span>
+    </button>
+  </div>
+
   <div class="nav-drawer" id="navDrawer">
     <p class="drawer-row-label">Font Size</p>
     <div class="font-controls">
@@ -580,21 +594,6 @@
 
     <p class="drawer-row-label">Bible Version (<span id="versionFullName">King James Version</span>)</p>
     <div class="versions-grid" id="versionsCard"></div>
-
-    <div class="jump-tabs hidden" id="jumpTabs">
-      <button class="jump-tab" type="button" data-target="section-torah">
-        <span class="label">Torah</span>
-        <span class="ref" id="tabTorahRef">-</span>
-      </button>
-      <button class="jump-tab" type="button" data-target="section-haftarah">
-        <span class="label">Haftarah</span>
-        <span class="ref" id="tabHaftarahRef">-</span>
-      </button>
-      <button class="jump-tab" type="button" data-target="section-apostolic">
-        <span class="label">Apostolic</span>
-        <span class="ref" id="tabApostolicRef">-</span>
-      </button>
-    </div>
   </div>
 
   <main id="sectionsContainer"></main>
@@ -830,7 +829,6 @@ async function fetchPassageText(sectionKey, ref, container) {
         .forEach(el => el.remove());
 
       const items = [];
-      let currentKey = null;
       let currentObj = null;
 
       passageEl.querySelectorAll("span.text, h3, h4").forEach(el => {
@@ -838,7 +836,6 @@ async function fetchPassageText(sectionKey, ref, container) {
           const headingText = el.textContent.trim();
           if (headingText) {
             items.push({ heading: headingText });
-            currentKey = null;
             currentObj = null;
           }
           return;
@@ -859,8 +856,8 @@ async function fetchPassageText(sectionKey, ref, container) {
         if (chapNumEl || vNumEl) {
           const chapNum = chapNumEl ? chapNumEl.textContent.replace(/\D/g, "") : "";
           const verseNum = vNumEl ? vNumEl.textContent.replace(/\D/g, "") : (chapNum ? "1" : "");
-          currentKey = `${el.className.split(" ")[1] || verseNum || items.length}`;
-          currentObj = { key: currentKey, chapNum, verse: verseNum, xrefs, text: cleanText };
+          const key = `${el.className.split(" ")[1] || verseNum || items.length}`;
+          currentObj = { key, chapNum, verse: verseNum, xrefs, text: cleanText };
           items.push(currentObj);
         } else if (currentObj) {
           currentObj.text += " " + cleanText;
