@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parasha App 2.0</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f6f7fc;
+  color: #172b4d;
+}
+
+header {
+  background: #082b63;
+  color: white;
+  padding: 24px 16px;
+  text-align: center;
+}
+
+header h1 {
+  margin: 0;
+}
+
+header p {
+  color: #f3ce73;
+}
+
+main {
+  max-width: 800px;
+  margin: auto;
+  padding: 16px;
+}
+
+input {
+  width: 100%;
+  padding: 14px;
+  font-size: 16px;
+  border: 1px solid #aaa;
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+.card {
+  background: white;
+  padding: 18px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  border-left: 5px solid #d6a63e;
+  box-shadow: 0 2px 8px #00000012;
+}
+
+.card h2 {
+  margin-top: 0;
+  color: #082b63;
+  font-size: 20px;
+}
+
+button {
+  background: #0865bb;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 18px;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 3px solid #d6a63e;
+}
+
+.reading {
+  background: #fff8e8;
+  padding: 15px;
+  border-radius: 10px;
+  margin-top: 12px;
+}
+
+.hidden {
+  display: none;
+}
+
+footer {
+  text-align: center;
+  padding: 20px;
+  color: #777;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>📖 Parasha App 2.0</h1>
+  <p>Torah • Haftarah • Apostolic</p>
+  <p>Shalom! Welcome to Scripture Study</p>
+</header>
+
+<main>
+  <h2>Parasha Library</h2>
+
+  <input
+    id="search"
+    type="search"
+    placeholder="Search Parasha..."
+    oninput="filterReadings()"
+  >
+
+  <div id="list"></div>
+</main>
+
+<footer>
+  Parasha App 2.0 | Prototype
+</footer>
+
+<script>
+const readings = [
+  {
+    title: "Bereishit (In the Beginning)",
+    torah: "Genesis 1:1-2:3",
+    haftarah: "Isaiah 42:5-9",
+    apostolic: "Colossians 1:1-23"
+  },
+  {
+    title: "Dependency",
+    torah: "Genesis 2:4-3:24",
+    haftarah: "Ezekiel 28:11-26",
+    apostolic: "Romans 5:12-
