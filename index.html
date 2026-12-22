@@ -162,7 +162,8 @@ const card = document.createElement("div");
 card.className = "card";
 
 const heading = document.createElement("h2");
-heading.textContent = ${i + 1}. ${r.title};
+heading.textContent = (i + 1) + ". " + r.title;
+
 
 const button = document.createElement("button");
 button.textContent = "Open Reading";
