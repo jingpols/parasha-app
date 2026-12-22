@@ -591,9 +591,6 @@ function renderVersionChips() {
   });
 }
 
-
-      }
-
 async function fetchWithTimeout(url, ms = 7000) {
   const ctrl = new AbortController();
   const id = setTimeout(() => ctrl.abort(), ms);
@@ -630,7 +627,6 @@ async function fetchPassageText(sectionKey, ref, container) {
     }
   }
 
-  // Render BibleGateway HTML if retrieved
   if (html) {
     const doc = new DOMParser().parseFromString(html, "text/html");
     const passageEl = doc.querySelector(".passage-text");
@@ -696,7 +692,6 @@ async function fetchPassageText(sectionKey, ref, container) {
     }
   }
 
-  // Fallback for KJV if all proxies are busy/blocked
   if (selectedVersion === "KJV") {
     try {
       const cleanRef = expandBookName(ref).split(";")[0].trim();
@@ -736,7 +731,6 @@ async function fetchPassageText(sectionKey, ref, container) {
     </div>
   `;
 }
-
 
 function renderSections() {
   const container = document.getElementById("sectionsContainer");
