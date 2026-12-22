@@ -1001,6 +1001,10 @@ document.getElementById("infoCloseBtn").addEventListener("click", () => {
 });
 
 init();
+  openDetailModal = function(r) {
+  window.location.href = `reading.html?id=${r.parasha_number}`;
+};
+
 </script>
 </body>
 </html>
