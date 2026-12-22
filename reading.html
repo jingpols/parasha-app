@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6fa">
+<title>Parasha Reading</title>
+
+<style>
+  :root {
+    --bg: #f5f6fa;
+    --card: #ffffff;
+    --navy: #0a2558;
+    --text: #374151;
+    --muted: #6b7280;
+    --blue: #1e90e8;
+    --blue-dark: #1574c0;
+    --green-bg: #dff5df;
+    --green-text: #15803d;
+    --border: #e5e7eb;
+    --hl-yellow: #eef89e;
+    --hl-coral: #ff9c90;
+    --hl-teal: #7db4b8;
+    --hl-pink: #fde7ec;
+    --hl-cyan: #7cf0ff;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  .app-shell {
+    max-width: 720px;
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding-bottom: calc(40px + env(safe-area-inset-bottom));
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: calc(12px + env(safe-area-inset-top)) 14px 10px;
+    background: #eef0f6;
+  }
+
+  .back-btn {
+    border: none;
+    background: transparent;
+    color: #111827;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    text-decoration: none;
+  }
+
+  .back-btn svg {
+    width: 24px;
+    height: 24px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .title-wrap { min-width: 0; flex: 1; }
+
+  .parasha-title {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 500;
+    color: #111827;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .version-subtitle {
+    display: inline-block;
+    margin-top: 2px;
+    font-size: 14px;
+    color: var(--blue-dark);
+    text-decoration: underline;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+  }
+
+  .sticky-nav-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    padding: 8px 10px;
+    background: linear-gradient(to bottom, #eef0f6 70%, rgba(238,240,246,0));
+  }
+
+  .jump-bar {
+    display: flex;
+    align-items: center;
+    background: rgba(70, 90, 104, 0.94);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 10px 8px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
+  }
+
+  .jump-tab {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    color: #ffffff;
+    text-align: left;
+    padding: 2px 8px;
+    border-right: 1px solid rgba(255, 255, 255, 0.3);
+    cursor: pointer;
+  }
+
+  .jump-tab:last-of-type { border-right: none; }
+  .jump-tab .label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+  .jump-tab.torah .label { color: #7ed9d0; }
+  .jump-tab.haftarah .label { color: #f6b29a; }
+  .jump-tab.apostolic .label { color: #e2b8f5; }
+  .jump-tab .ref { display: block; font-size: 11px; color: #f3f4f6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .jump-icon-btn {
+    border: none;
+    background: transparent;
+    color: #e5e7eb;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .jump-icon-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+  .versions-card {
+    margin: 6px 10px 12px;
+    background: var(--card);
+    border-radius: 14px;
+    padding: 12px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  }
+
+  .versions-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .v-chip {
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    color: #1f2937;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .v-chip.active { background: var(--blue); border-color: var(--blue); color: #ffffff; }
+  .v-chip.special { border-color: #c084fc; color: #7e22ce; }
+  .v-chip.special.active { background: #9333ea; border-color: #9333ea; color: #ffffff; }
+
+  .read-all-row {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .read-all-btn {
+    display: inline-block;
+    background: var(--blue);
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: 999px;
+  }
+
+  .read-all-note {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .section-card {
+    margin: 12px 10px;
+    background: var(--card);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+    scroll-margin-top: 84px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .section-heading { margin: 0; font-size: 17px; font-weight: 700; color: #111827; line-height: 1.3; }
+
+  .chapter-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+
+  .ch-chip {
+    background: var(--green-bg);
+    color: var(--green-text);
+    border: 1px solid #bbf7d0;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .pill-tag {
+    border: 1px solid #93c5fd;
+    background: #eff6ff;
+    color: var(--blue-dark);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .pill-tag.purple { border-color: #c084fc; background: #f3e8ff; color: #7e22ce; }
+
+  .action-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .action-left { display: flex; align-items: center; gap: 14px; }
+
+  .text-action {
+    border: none;
+    background: transparent;
+    color: var(--blue-dark);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 4px 0;
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .cs-row { display: flex; align-items: center; gap: 8px; margin: 12px 0; font-size: 14px; color: var(--muted); }
+  .cs-select { border: none; background: transparent; color: var(--blue-dark); font-size: 14px; font-weight: 600; cursor: pointer; }
+
+  .verses-wrap { margin-top: 8px; font-size: 17px; line-height: 1.65; color: #1f2937; }
+  .verse-line { padding: 6px 10px; margin: 4px -6px; border-radius: 8px; cursor: pointer; transition: background 0.15s ease; }
+  .verse-num { font-weight: 700; font-size: 14px; color: #4b5563; margin-right: 6px; }
+
+  .hl-1 { background: var(--hl-yellow); }
+  .hl-2 { background: var(--hl-coral); }
+  .hl-3 { background: var(--hl-teal); color: #0f172a; }
+  .hl-4 { background: var(--hl-pink); }
+  .hl-5 { background: var(--hl-cyan); }
+
+  .fallback-note {
+    font-size: 14px;
+    color: #4b5563;
+    background: #f9fafb;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    line-height: 1.5;
+  }
+
+  .open-ext-btn {
+    display: inline-block;
+    margin-top: 10px;
+    background: var(--blue);
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 9px 14px;
+    border-radius: 8px;
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(16px);
+    background: #1f2937;
+    color: #ffffff;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 60;
+  }
+
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <header class="topbar">
+    <a class="back-btn" href="index.html" aria-label="Back to Parasha list">
+      <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </a>
+    <div class="title-wrap">
+      <h1 class="parasha-title" id="parashaTitle">Loading...</h1>
+      <button class="version-subtitle" id="versionSubtitle" type="button">King James Version</button>
+    </div>
+  </header>
+
+  <div class="sticky-nav-wrap">
+    <nav class="jump-bar" aria-label="Reading sections">
+      <button class="jump-tab torah" type="button" data-target="section-torah">
+        <span class="label">Torah</span>
+        <span class="ref" id="tabTorahRef">-</span>
+      </button>
+      <button class="jump-tab haftarah" type="button" data-target="section-haftarah">
+        <span class="label">Haftarah</span>
+        <span class="ref" id="tabHaftarahRef">-</span>
+      </button>
+      <button class="jump-tab apostolic" type="button" data-target="section-apostolic">
+        <span class="label">Apostolic</span>
+        <span class="ref" id="tabApostolicRef">-</span>
+      </button>
+      <button class="jump-icon-btn" id="scrollTopBtn" type="button" title="Back to top">
+        <svg viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></svg>
+      </button>
+    </nav>
+  </div>
+
+  <div class="versions-card">
+    <div class="versions-row" id="versionsCard"></div>
+    <div class="read-all-row">
+      <span class="read-all-note" id="combinedRefLabel">All 3 portions in one query</span>
+      <a class="read-all-btn" id="readAllBtn" href="#" target="_blank" rel="noopener">Open All on BibleGateway</a>
+    </div>
+  </div>
+
+  <main id="sectionsContainer"></main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const VERSION_KEY = "parasha_bible_version_v1";
+const HIGHLIGHTS_KEY = "parasha_highlights_v1";
+
+const params = new URLSearchParams(window.location.search);
+const parashaId = parseInt(params.get("id") || "1", 10);
+
+let currentReading = null;
+let versions = [];
+let selectedVersion = localStorage.getItem(VERSION_KEY) || "KJV";
+let highlights = loadHighlights();
+let toastTimer = null;
+
+function loadHighlights() {
+  try { return JSON.parse(localStorage.getItem(HIGHLIGHTS_KEY)) || {}; }
+  catch { return {}; }
+}
+
+function saveHighlights() {
+  localStorage.setItem(HIGHLIGHTS_KEY, JSON.stringify(highlights));
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+function cleanRef(ref) {
+  return String(ref || "").replace(/\(E\)/gi, "").trim();
+}
+
+function expandBookName(ref) {
+  const map = [
+    [/^Gen\b/i, "Genesis"], [/^Ex\b/i, "Exodus"], [/^Lev\b/i, "Leviticus"],
+    [/^Num\b/i, "Numbers"], [/^Deut\b/i, "Deuteronomy"], [/^Josh\b/i, "Joshua"],
+    [/^Judg\b/i, "Judges"], [/^1\s*Sam\b|^1Sa\b/i, "1 Samuel"], [/^2\s*Sam\b|^2Sa\b/i, "2 Samuel"],
+    [/^1\s*Ki\b/i, "1 Kings"], [/^2\s*Ki\b/i, "2 Kings"], [/^Isa\b/i, "Isaiah"],
+    [/^Jer\b/i, "Jeremiah"], [/^Ezek\b/i, "Ezekiel"], [/^Hos\b/i, "Hosea"],
+    [/^Obad\b/i, "Obadiah"], [/^Mic\b/i, "Micah"], [/^Nah\b/i, "Nahum"],
+    [/^Hab\b/i, "Habakkuk"], [/^Zeph\b/i, "Zephaniah"], [/^Zech\b/i, "Zechariah"],
+    [/^Mal\b/i, "Malachi"], [/^Matt\b/i, "Matthew"], [/^Mk\b/i, "Mark"],
+    [/^Lk\b/i, "Luke"], [/^Jn\b/i, "John"], [/^Rom\b/i, "Romans"],
+    [/^1Co\b/i, "1 Corinthians"], [/^2Co\b/i, "2 Corinthians"], [/^Gal\b/i, "Galatians"],
+    [/^Eph\b/i, "Ephesians"], [/^Col\b/i, "Colossians"], [/^1Thess\b/i, "1 Thessalonians"],
+    [/^1Tim\b/i, "1 Timothy"], [/^2Tim\b|^2Ti\b/i, "2 Timothy"], [/^Tit\b/i, "Titus"],
+    [/^Heb\b/i, "Hebrews"], [/^Jms\b/i, "James"], [/^1Pt\b/i, "1 Peter"],
+    [/^1Jn\b/i, "1 John"], [/^Rev\.?\b/i, "Revelation"]
+  ];
+  let out = cleanRef(ref);
+  map.forEach(([regex, full]) => { out = out.replace(regex, full); });
+  return out;
+}
+
+function getChaptersFromRef(ref) {
+  const m = ref.match(/(\d+):(\d+)\s*-\s*(\d+):/);
+  if (m) {
+    const start = parseInt(m[1], 10);
+    const end = parseInt(m[3], 10);
+    const arr = [];
+    for (let c = start; c <= end && c < start + 10; c++) arr.push(c);
+    return arr;
+  }
+  const single = ref.match(/(\d+):/);
+  return single ? [parseInt(single[1], 10)] : [];
+}
+
+function bibleGatewayUrl(ref) {
+  return `https://www.biblegateway.com/passage/?search=${encodeURIComponent(cleanRef(ref))}&version=${encodeURIComponent(selectedVersion)}`;
+}
+
+function combinedQuery() {
+  return [currentReading.torah, currentReading.haftarah, currentReading.apostolic]
+    .map(cleanRef)
+    .filter(Boolean)
+    .join(", ");
+}
+
+function combinedBibleGatewayUrl() {
+  return bibleGatewayUrl(combinedQuery());
+}
+
+function commentaryUrl(ref, source) {
+  const expanded = expandBookName(ref);
+  if (source === "Clarke") return `https://www.google.com/search?q=${encodeURIComponent("Adam Clarke commentary " + expanded)}`;
+  if (source === "BibleRef") return `https://www.google.com/search?q=${encodeURIComponent("site:bibleref.com " + expanded)}`;
+  return `https://www.google.com/search?q=${encodeURIComponent("Matthew Henry commentary " + expanded)}`;
+}
+
+function getVersionName(code) {
+  const found = versions.find(v => v.code === code);
+  return found ? found.name.trim() : code;
+}
+
+function updateReadAllLink() {
+  const btn = document.getElementById("readAllBtn");
+  const label = document.getElementById("combinedRefLabel");
+  if (!currentReading) return;
+  btn.href = combinedBibleGatewayUrl();
+  btn.textContent = `Open All (${selectedVersion})`;
+  label.textContent = combinedQuery();
+}
+
+function renderVersionChips() {
+  const card = document.getElementById("versionsCard");
+  card.innerHTML = "";
+  versions.forEach(v => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "v-chip";
+    if (v.code === "CJB" || v.code === "TLV") btn.classList.add("special");
+    if (v.code === selectedVersion) btn.classList.add("active");
+    btn.textContent = v.code;
+    btn.onclick = () => {
+      selectedVersion = v.code;
+      localStorage.setItem(VERSION_KEY, selectedVersion);
