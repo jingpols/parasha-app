@@ -2,211 +2,1005 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Parasha App 2.0</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Parasha">
+<meta name="theme-color" content="#ffffff">
+<title>Parasha</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+  :root {
+    --bg: #ffffff;
+    --navy: #0a2558;
+    --text: #1f2937;
+    --muted: #374151;
+    --blue: #1e90e8;
+    --blue-dark: #1574c0;
+    --cream-bg: #fff2dc;
+    --amber: #d98218;
+    --border: #e5e7eb;
+    --input-border: #6b7280;
+  }
 
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f6f7fc;
-  color: #172b4d;
-}
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
 
-header {
-  background: #082b63;
-  color: white;
-  padding: 24px 16px;
-  text-align: center;
-}
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f3f4f6;
+    color: var(--text);
+  }
 
-header h1 {
-  margin: 0;
-}
+  .app-shell {
+    max-width: 720px;
+    min-height: 100dvh;
+    margin: 0 auto;
+    background: var(--bg);
+    box-shadow: 0 0 24px rgba(0, 0, 0, 0.06);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
 
-header p {
-  color: #f3ce73;
-}
+  /* Top Header */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+    background: #ffffff;
+  }
 
-main {
-  max-width: 800px;
-  margin: auto;
-  padding: 16px;
-}
+  .app-title {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 500;
+    color: #111827;
+    letter-spacing: -0.2px;
+  }
 
-input {
-  width: 100%;
-  padding: 14px;
-  font-size: 16px;
-  border: 1px solid #aaa;
-  border-radius: 10px;
-  margin-bottom: 20px;
-}
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
 
-.card {
-  background: white;
-  padding: 18px;
-  margin-bottom: 14px;
-  border-radius: 14px;
-  border-left: 5px solid #d6a63e;
-  box-shadow: 0 2px 8px #00000012;
-}
+  .mode-pill {
+    display: inline-flex;
+    align-items: center;
+    background: var(--blue);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+  }
 
-.card h2 {
-  margin-top: 0;
-  color: #082b63;
-  font-size: 20px;
-}
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: background 0.15s ease;
+  }
 
-button {
-  background: #0865bb;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  padding: 12px 18px;
-  cursor: pointer;
-}
+  .mode-btn.active {
+    background: rgba(255, 255, 255, 0.24);
+  }
 
-button:focus-visible {
-  outline: 3px solid #d6a63e;
-}
+  .mode-btn svg {
+    width: 14px;
+    height: 14px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+  }
 
-.reading {
-  background: #fff8e8;
-  padding: 15px;
-  border-radius: 10px;
-  margin-top: 12px;
-}
+  .info-btn {
+    border: none;
+    background: transparent;
+    color: #374151;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
 
-.hidden {
-  display: none;
-}
+  .info-btn:hover {
+    background: #f3f4f6;
+  }
 
-footer {
-  text-align: center;
-  padding: 20px;
-  color: #777;
-}
+  .info-btn svg {
+    width: 24px;
+    height: 24px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.8;
+  }
+
+  /* Bookmarks / Filter Bar */
+  .bookmarks-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--cream-bg);
+    color: var(--amber);
+    padding: 12px 16px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .bookmarks-toggle {
+    border: none;
+    background: transparent;
+    color: var(--amber);
+    font-size: 15px;
+    font-weight: 700;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+
+  .bookmarks-toggle svg {
+    width: 14px;
+    height: 14px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.5;
+    transition: transform 0.2s ease;
+  }
+
+  .bookmarks-toggle.open svg {
+    transform: rotate(180deg);
+  }
+
+  .filter-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .filter-select {
+    appearance: none;
+    -webkit-appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--amber);
+    font-size: 15px;
+    font-weight: 600;
+    padding-right: 18px;
+    cursor: pointer;
+    text-align: right;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='%23d98218'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0 center;
+  }
+
+  .filter-select:focus {
+    outline: none;
+  }
+
+  .count-badge {
+    min-width: 30px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Expandable Bookmarks Drawer */
+  .bookmarks-panel {
+    display: none;
+    background: #fff9ef;
+    border-bottom: 1px solid #f5dfc0;
+    padding: 10px 16px;
+    font-size: 14px;
+    color: #5c431f;
+  }
+
+  .bookmarks-panel.open {
+    display: block;
+  }
+
+  .bookmark-chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .bookmark-chip {
+    border: 1px solid #eab676;
+    background: #ffffff;
+    color: var(--navy);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  /* Search Row */
+  .search-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 12px 10px;
+  }
+
+  .search-box {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+  }
+
+  .search-input {
+    width: 100%;
+    height: 46px;
+    padding: 0 38px 0 14px;
+    font-size: 16px;
+    color: var(--text);
+    background: #ffffff;
+    border: 1px solid var(--input-border);
+    border-radius: 6px;
+    outline: none;
+  }
+
+  .search-input::placeholder {
+    color: #6b7280;
+  }
+
+  .search-input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 2px rgba(30, 144, 232, 0.16);
+  }
+
+  .clear-btn {
+    position: absolute;
+    right: 6px;
+    border: none;
+    background: transparent;
+    color: #374151;
+    width: 30px;
+    height: 30px;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .clear-btn.visible {
+    display: inline-flex;
+  }
+
+  .search-btn {
+    width: 58px;
+    height: 46px;
+    border: none;
+    border-radius: 6px;
+    background: var(--blue);
+    color: #ffffff;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .search-btn:active {
+    background: var(--blue-dark);
+  }
+
+  .search-btn svg {
+    width: 22px;
+    height: 22px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.2;
+  }
+
+  /* Readings List */
+  .reading-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .reading-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 16px 14px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.12s ease;
+  }
+
+  .reading-item:hover {
+    background: #f9fafb;
+  }
+
+  .reading-content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .reading-title {
+    margin: 0 0 6px;
+    font-size: 18px;
+    line-height: 1.3;
+    font-weight: 700;
+    color: var(--navy);
+  }
+
+  .reading-ref {
+    margin: 2px 0;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  .reading-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .icon-btn {
+    border: none;
+    background: transparent;
+    color: var(--blue);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .icon-btn:active {
+    background: rgba(30, 144, 232, 0.12);
+  }
+
+  .icon-btn svg {
+    width: 22px;
+    height: 22px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .bookmark-indicator {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 13px;
+    color: var(--amber);
+    vertical-align: middle;
+  }
+
+  .empty-state {
+    padding: 40px 20px;
+    text-align: center;
+    color: #6b7280;
+    font-size: 15px;
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal {
+    width: 100%;
+    max-width: 440px;
+    max-height: 85dvh;
+    overflow-y: auto;
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+  }
+
+  .modal h2 {
+    margin: 0 0 10px;
+    font-size: 19px;
+    color: var(--navy);
+  }
+
+  .modal p {
+    margin: 6px 0;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  .ref-link {
+    color: var(--blue-dark);
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  .ref-link:hover {
+    text-decoration: underline;
+  }
+
+  .version-list {
+    display: grid;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .version-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #ffffff;
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .version-option.selected {
+    border-color: var(--blue);
+    background: #eef7ff;
+    color: var(--navy);
+    font-weight: 600;
+  }
+
+  .version-code {
+    font-weight: 700;
+    color: var(--blue-dark);
+    min-width: 78px;
+  }
+
+  .modal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 18px;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 15px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .btn-primary {
+    background: var(--blue);
+    color: #ffffff;
+  }
+
+  .btn-secondary {
+    background: #f3f4f6;
+    color: #1f2937;
+  }
+
+  .btn-amber {
+    background: var(--cream-bg);
+    color: var(--amber);
+    border: 1px solid #f2cf9b;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(16px);
+    background: #1f2937;
+    color: #ffffff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 60;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
 </style>
 </head>
-
 <body>
 
-<header>
-  <h1>📖 Parasha App 2.0</h1>
-  <p>Torah • Haftarah • Apostolic</p>
-  <p>Shalom! Welcome to Scripture Study</p>
-</header>
+<div class="app-shell">
+  <header class="topbar">
+    <h1 class="app-title">Parasha</h1>
 
-<main>
-  <h2>Parasha Library</h2>
+    <div class="topbar-right">
+      <div class="mode-pill" role="group" aria-label="View modes">
+        <button class="mode-btn active" id="plBtn" type="button" title="Parasha List">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2 1-1.2 1.8"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>
+          PL
+        </button>
+        <button class="mode-btn" id="bvBtn" type="button" title="Bible Version">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+          <span id="bvLabel">BV</span>
+        </button>
+        <button class="mode-btn" id="vmBtn" type="button" title="Verse Match">
+          <svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>
+          VM
+        </button>
+      </div>
 
-  <input
-    id="search"
-    type="search"
-    placeholder="Search Parasha..."
-    oninput="filterReadings()"
-  >
+      <button class="info-btn" id="infoBtn" type="button" aria-label="About Parasha App">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+      </button>
+    </div>
+  </header>
 
-  <div id="list"></div>
-</main>
+  <div class="bookmarks-bar">
+    <button class="bookmarks-toggle" id="bookmarksToggle" type="button">
+      <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+      Bookmarks
+    </button>
 
-<footer>
-  Parasha App 2.0 | Prototype
-</footer>
+    <div class="filter-controls">
+      <select class="filter-select" id="bookFilter" aria-label="Filter readings">
+        <option value="all">All</option>
+        <option value="bookmarked">Bookmarked</option>
+        <option value="Gen">Genesis</option>
+        <option value="Ex">Exodus</option>
+        <option value="Lev">Leviticus</option>
+        <option value="Num">Numbers</option>
+        <option value="Deut">Deuteronomy</option>
+      </select>
+      <span class="count-badge" id="readingCount">0</span>
+    </div>
+  </div>
+
+  <div class="bookmarks-panel" id="bookmarksPanel"></div>
+
+  <div class="search-row">
+    <div class="search-box">
+      <input
+        id="searchInput"
+        class="search-input"
+        type="text"
+        placeholder="Enter Bible verse (e.g. John ...)"
+        autocomplete="off"
+      >
+      <button id="clearSearchBtn" class="clear-btn" type="button" aria-label="Clear search">&times;</button>
+    </div>
+    <button id="searchBtn" class="search-btn" type="button" aria-label="Search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>
+    </button>
+  </div>
+
+  <ul class="reading-list" id="readingList">
+    <li class="empty-state">Loading readings...</li>
+  </ul>
+</div>
+
+<!-- Reading Detail / Bookmark Modal -->
+<div class="modal-backdrop" id="detailModal">
+  <div class="modal">
+    <h2 id="modalTitle"></h2>
+    <p><strong>Torah:</strong> <a class="ref-link" id="modalTorah" target="_blank" rel="noopener"></a></p>
+    <p><strong>Haftarah:</strong> <a class="ref-link" id="modalHaftarah" target="_blank" rel="noopener"></a></p>
+    <p><strong>Apostolic:</strong> <a class="ref-link" id="modalApostolic" target="_blank" rel="noopener"></a></p>
+    <p style="font-size:13px; color:#6b7280; margin-top:10px;">
+      Active version: <strong id="modalVersionText">KJV</strong> (tap a verse to open it)
+    </p>
+    <div class="modal-actions">
+      <button class="btn btn-amber" id="modalBookmarkBtn" type="button">Bookmark</button>
+      <button class="btn btn-primary" id="modalCopyBtn" type="button">Copy</button>
+      <button class="btn btn-secondary" id="modalCloseBtn" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bible Version Picker Modal -->
+<div class="modal-backdrop" id="versionModal">
+  <div class="modal">
+    <h2>Select Bible Version</h2>
+    <div class="version-list" id="versionList"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="versionCloseBtn" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Info Modal -->
+<div class="modal-backdrop" id="infoModal">
+  <div class="modal">
+    <h2>Parasha App</h2>
+    <p>Cross-platform web edition for Torah, Haftarah, and Apostolic readings.</p>
+    <p>Tap any reading to open its passages on Bible Gateway in your chosen translation (<strong>BV</strong>) or save a bookmark on this device.</p>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="infoCloseBtn" type="button">Got it</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
 
 <script>
-const readings = [
-  {
-    title: "Bereishit (In the Beginning)",
-    torah: "Genesis 1:1-2:3",
-    haftarah: "Isaiah 42:5-9",
-    apostolic: "Colossians 1:1-23"
-  },
-  {
-    title: "Dependency",
-    torah: "Genesis 2:4-3:24",
-    haftarah: "Ezekiel 28:11-26",
-    apostolic: "Romans 5:12-21"
-},
-{
-title: "Acceptable Worship",
-torah: "Genesis 4:1-26",
-haftarah: "Jeremiah 1:1-19",
-apostolic: "Romans 3:1-24"
-},
-{
-title: "Corruption and the Call to Walk with God",
-torah: "Genesis 5:1-6:8",
-haftarah: "Isaiah 30:8-15",
-apostolic: "Matthew 23:1-39"
-},
-{
-title: "The Righteous Man in a Corrupt World",
-torah: "Genesis 6:9-7:24",
-haftarah: "Isaiah 54:9-10",
-apostolic: "1 Peter 3:13-22"
+const BOOKMARKS_KEY = "parasha_bookmarks_v1";
+const VERSION_KEY = "parasha_bible_version_v1";
+
+let readings = [];
+let versions = [];
+let bookmarks = loadBookmarks();
+let selectedVersion = localStorage.getItem(VERSION_KEY) || "KJV";
+let activeReading = null;
+let toastTimer = null;
+
+function loadBookmarks() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(BOOKMARKS_KEY));
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
 }
-];
+
+function saveBookmarks() {
+  localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(bookmarks));
+}
+
+function isBookmarked(id) {
+  return bookmarks.includes(id);
+}
+
+function toggleBookmark(id) {
+  if (isBookmarked(id)) {
+    bookmarks = bookmarks.filter(item => item !== id);
+    showToast("Bookmark removed");
+  } else {
+    bookmarks.push(id);
+    showToast("Bookmarked");
+  }
+  saveBookmarks();
+  renderBookmarksPanel();
+  renderReadings();
+}
+
+function bibleGatewayUrl(reference) {
+  const cleaned = reference.replace(/\(E\)/gi, "").trim();
+  return `https://www.biblegateway.com/passage/?search=${encodeURIComponent(cleaned)}&version=${encodeURIComponent(selectedVersion)}`;
+}
+
+function formatReadingText(r) {
+  return `${r.parasha_number}. ${r.title}\nTorah: ${r.torah}\nHaftarah: ${r.haftarah}\nApostolic: ${r.apostolic}`;
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast("Copied to clipboard");
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    showToast("Copied to clipboard");
+  }
+}
+
+function showToast(message) {
+  const toast = document.getElementById("toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 1800);
+}
+
+function getFilteredReadings() {
+  const query = document.getElementById("searchInput").value.trim().toLowerCase();
+  const filter = document.getElementById("bookFilter").value;
+
+  return readings.filter(r => {
+    if (filter === "bookmarked" && !isBookmarked(r.parasha_number)) return false;
+    if (filter !== "all" && filter !== "bookmarked" && !r.torah.toLowerCase().startsWith(filter.toLowerCase())) {
+      return false;
+    }
+    if (!query) return true;
+    const haystack = `${r.parasha_number} ${r.title} ${r.torah} ${r.haftarah} ${r.apostolic}`.toLowerCase();
+    return haystack.includes(query);
+  });
+}
+
+function renderBookmarksPanel() {
+  const panel = document.getElementById("bookmarksPanel");
+  const saved = readings.filter(r => isBookmarked(r.parasha_number));
+
+  if (saved.length === 0) {
+    panel.innerHTML = "No bookmarks yet. Tap any reading to bookmark it.";
+    return;
+  }
+
+  panel.innerHTML = "<div><strong>Saved Bookmarks:</strong></div>";
+  const wrap = document.createElement("div");
+  wrap.className = "bookmark-chip-list";
+
+  saved.forEach(r => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "bookmark-chip";
+    chip.textContent = `${r.parasha_number}. ${r.title}`;
+    chip.onclick = () => openDetailModal(r);
+    wrap.appendChild(chip);
+  });
+
+  panel.appendChild(wrap);
+}
 
 function renderReadings() {
-const list = document.getElementById("list");
-list.innerHTML = "";
+  const list = document.getElementById("readingList");
+  const countEl = document.getElementById("readingCount");
+  const filtered = getFilteredReadings();
 
-readings.forEach((r, i) => {
-const card = document.createElement("div");
-card.className = "card";
+  countEl.textContent = filtered.length;
+  list.innerHTML = "";
 
-const heading = document.createElement("h2");
-heading.textContent = (i + 1) + ". " + r.title;
+  if (filtered.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "empty-state";
+    empty.textContent = "No matching readings found.";
+    list.appendChild(empty);
+    return;
+  }
 
+  filtered.forEach(r => {
+    const li = document.createElement("li");
+    li.className = "reading-item";
+    li.onclick = () => openDetailModal(r);
 
-const button = document.createElement("button");
-button.textContent = "Open Reading";
+    const content = document.createElement("div");
+    content.className = "reading-content";
 
-const details = document.createElement("div");
-details.className = "reading hidden";
+    const title = document.createElement("h2");
+    title.className = "reading-title";
+    title.textContent = `${r.parasha_number}. ${r.title}`;
+    if (isBookmarked(r.parasha_number)) {
+      const star = document.createElement("span");
+      star.className = "bookmark-indicator";
+      star.textContent = "★";
+      title.appendChild(star);
+    }
 
-["torah", "haftarah", "apostolic"].forEach(key => {
-const p = document.createElement("p");
-const label = document.createElement("strong");
-label.textContent =
-key.charAt(0).toUpperCase() + key.slice(1) + ": ";
+    const torah = document.createElement("p");
+    torah.className = "reading-ref";
+    torah.textContent = `Torah: ${r.torah}`;
 
-p.append(label, document.createTextNode(r[key]));
-details.appendChild(p);
-});
+    const haftarah = document.createElement("p");
+    haftarah.className = "reading-ref";
+    haftarah.textContent = `Haftarah: ${r.haftarah}`;
 
-button.onclick = () => {
-details.classList.toggle("hidden");
-button.textContent = details.classList.contains("hidden")
-? "Open Reading"
-: "Close Reading";
-};
+    const apostolic = document.createElement("p");
+    apostolic.className = "reading-ref";
+    apostolic.textContent = `Apostolic: ${r.apostolic}`;
 
-card.append(heading, button, details);
-list.appendChild(card);
-});
+    content.append(title, torah, haftarah, apostolic);
+
+    const actions = document.createElement("div");
+    actions.className = "reading-actions";
+
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "icon-btn";
+    copyBtn.title = "Copy reading";
+    copyBtn.setAttribute("aria-label", `Copy ${r.title}`);
+    copyBtn.innerHTML = `
+      <svg viewBox="0 0 24 24">
+        <rect x="9" y="9" width="11" height="11" rx="2"/>
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+      </svg>
+    `;
+    copyBtn.onclick = e => {
+      e.stopPropagation();
+      copyText(formatReadingText(r));
+    };
+
+    actions.appendChild(copyBtn);
+    li.append(content, actions);
+    list.appendChild(li);
+  });
 }
 
-function filterReadings() {
-const query = document.getElementById("search")
-.value.toLowerCase();
+function renderVersions() {
+  const list = document.getElementById("versionList");
+  list.innerHTML = "";
 
-document.querySelectorAll(".card").forEach(card => {
-card.style.display =
-card.textContent.toLowerCase().includes(query)
-? ""
-: "none";
-});
+  versions.forEach(v => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "version-option" + (v.code === selectedVersion ? " selected" : "");
+    btn.innerHTML = `<span class="version-code">${v.code}</span><span>${v.name.trim()}</span>`;
+    btn.onclick = () => {
+      selectedVersion = v.code;
+      localStorage.setItem(VERSION_KEY, selectedVersion);
+      document.getElementById("bvLabel").textContent = selectedVersion === "APSD-CEB" ? "CEB" : selectedVersion;
+      renderVersions();
+      document.getElementById("versionModal").classList.remove("open");
+      showToast(`Version set to ${selectedVersion}`);
+    };
+    list.appendChild(btn);
+  });
 }
 
-renderReadings();
+function openDetailModal(r) {
+  activeReading = r;
+  document.getElementById("modalTitle").textContent = `${r.parasha_number}. ${r.title}`;
+
+  const torahEl = document.getElementById("modalTorah");
+  torahEl.textContent = r.torah;
+  torahEl.href = bibleGatewayUrl(r.torah);
+
+  const haftarahEl = document.getElementById("modalHaftarah");
+  haftarahEl.textContent = r.haftarah;
+  haftarahEl.href = bibleGatewayUrl(r.haftarah);
+
+  const apostolicEl = document.getElementById("modalApostolic");
+  apostolicEl.textContent = r.apostolic;
+  apostolicEl.href = bibleGatewayUrl(r.apostolic);
+
+  document.getElementById("modalVersionText").textContent = selectedVersion;
+  document.getElementById("modalBookmarkBtn").textContent = isBookmarked(r.parasha_number)
+    ? "Remove Bookmark"
+    : "Bookmark";
+
+  document.getElementById("detailModal").classList.add("open");
+}
+
+async function init() {
+  try {
+    const [readingsRes, versionsRes] = await Promise.all([
+      fetch("parasha_readings.json"),
+      fetch("bible_versions.json")
+    ]);
+
+    const readingsData = await readingsRes.json();
+    readings = Object.values(readingsData).sort((a, b) => a.parasha_number - b.parasha_number);
+
+    const versionsData = await versionsRes.json();
+    versions = versionsData.versions || [];
+
+    document.getElementById("bvLabel").textContent = selectedVersion === "APSD-CEB" ? "CEB" : selectedVersion;
+    renderVersions();
+    renderBookmarksPanel();
+    renderReadings();
+  } catch (err) {
+    document.getElementById("readingList").innerHTML =
+      `<li class="empty-state">Could not load JSON files. Make sure <strong>parasha_readings.json</strong> and <strong>bible_versions.json</strong> are in the same folder as <strong>index.html</strong>.</li>`;
+    console.error(err);
+  }
+}
+
+// Event Listeners
+const searchInput = document.getElementById("searchInput");
+const clearSearchBtn = document.getElementById("clearSearchBtn");
+
+searchInput.addEventListener("input", () => {
+  clearSearchBtn.classList.toggle("visible", searchInput.value.length > 0);
+  renderReadings();
+});
+
+clearSearchBtn.addEventListener("click", () => {
+  searchInput.value = "";
+  clearSearchBtn.classList.remove("visible");
+  renderReadings();
+  searchInput.focus();
+});
+
+document.getElementById("searchBtn").addEventListener("click", () => {
+  const q = searchInput.value.trim();
+  renderReadings();
+  if (q && getFilteredReadings().length === 0) {
+    window.open(bibleGatewayUrl(q), "_blank", "noopener");
+  }
+});
+
+document.getElementById("bookFilter").addEventListener("change", renderReadings);
+
+const bookmarksToggle = document.getElementById("bookmarksToggle");
+const bookmarksPanel = document.getElementById("bookmarksPanel");
+bookmarksToggle.addEventListener("click", () => {
+  bookmarksToggle.classList.toggle("open");
+  bookmarksPanel.classList.toggle("open");
+});
+
+document.getElementById("bvBtn").addEventListener("click", () => {
+  document.getElementById("versionModal").classList.add("open");
+});
+
+document.getElementById("plBtn").addEventListener("click", () => {
+  document.getElementById("bookFilter").value = "all";
+  searchInput.value = "";
+  clearSearchBtn.classList.remove("visible");
+  renderReadings();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+document.getElementById("vmBtn").addEventListener("click", () => {
+  showToast("Verse Match (VM) ready to connect next");
+});
+
+document.getElementById("modalBookmarkBtn").addEventListener("click", () => {
+  if (!activeReading) return;
+  toggleBookmark(activeReading.parasha_number);
+  document.getElementById("modalBookmarkBtn").textContent = isBookmarked(activeReading.parasha_number)
+    ? "Remove Bookmark"
+    : "Bookmark";
+});
+
+document.getElementById("modalCopyBtn").addEventListener("click", () => {
+  if (!activeReading) return;
+  copyText(formatReadingText(activeReading));
+});
+
+document.getElementById("modalCloseBtn").addEventListener("click", () => {
+  document.getElementById("detailModal").classList.remove("open");
+});
+
+document.getElementById("versionCloseBtn").addEventListener("click", () => {
+  document.getElementById("versionModal").classList.remove("open");
+});
+
+document.getElementById("infoBtn").addEventListener("click", () => {
+  document.getElementById("infoModal").classList.add("open");
+});
+
+document.getElementById("infoCloseBtn").addEventListener("click", () => {
+  document.getElementById("infoModal").classList.remove("open");
+});
+
+["detailModal", "versionModal", "infoModal"].forEach(id => {
+  document.getElementById(id).addEventListener("click", e => {
+    if (e.target.id === id) e.currentTarget.classList.remove("open");
+  });
+});
+
+init();
 </script>
-
 </body>
 </html>
