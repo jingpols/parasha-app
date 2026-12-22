@@ -131,4 +131,81 @@ const readings = [
     title: "Dependency",
     torah: "Genesis 2:4-3:24",
     haftarah: "Ezekiel 28:11-26",
-    apostolic: "Romans 5:12-
+    apostolic: "Romans 5:12-21"
+},
+{
+title: "Acceptable Worship",
+torah: "Genesis 4:1-26",
+haftarah: "Jeremiah 1:1-19",
+apostolic: "Romans 3:1-24"
+},
+{
+title: "Corruption and the Call to Walk with God",
+torah: "Genesis 5:1-6:8",
+haftarah: "Isaiah 30:8-15",
+apostolic: "Matthew 23:1-39"
+},
+{
+title: "The Righteous Man in a Corrupt World",
+torah: "Genesis 6:9-7:24",
+haftarah: "Isaiah 54:9-10",
+apostolic: "1 Peter 3:13-22"
+}
+];
+
+function renderReadings() {
+const list = document.getElementById("list");
+list.innerHTML = "";
+
+readings.forEach((r, i) => {
+const card = document.createElement("div");
+card.className = "card";
+
+const heading = document.createElement("h2");
+heading.textContent = ${i + 1}. ${r.title};
+
+const button = document.createElement("button");
+button.textContent = "Open Reading";
+
+const details = document.createElement("div");
+details.className = "reading hidden";
+
+["torah", "haftarah", "apostolic"].forEach(key => {
+const p = document.createElement("p");
+const label = document.createElement("strong");
+label.textContent =
+key.charAt(0).toUpperCase() + key.slice(1) + ": ";
+
+p.append(label, document.createTextNode(r[key]));
+details.appendChild(p);
+});
+
+button.onclick = () => {
+details.classList.toggle("hidden");
+button.textContent = details.classList.contains("hidden")
+? "Open Reading"
+: "Close Reading";
+};
+
+card.append(heading, button, details);
+list.appendChild(card);
+});
+}
+
+function filterReadings() {
+const query = document.getElementById("search")
+.value.toLowerCase();
+
+document.querySelectorAll(".card").forEach(card => {
+card.style.display =
+card.textContent.toLowerCase().includes(query)
+? ""
+: "none";
+});
+}
+
+renderReadings();
+</script>
+
+</body>
+</html>
