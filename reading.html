@@ -591,100 +591,152 @@ function renderVersionChips() {
   });
 }
 
+
+      }
+
+async function fetchWithTimeout(url, ms = 7000) {
+  const ctrl = new AbortController();
+  const id = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await fetch(url, { signal: ctrl.signal });
+  } finally {
+    clearTimeout(id);
+  }
+}
+
 async function fetchPassageText(sectionKey, ref, container) {
   const bgUrl = bibleGatewayUrl(ref);
-  const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(bgUrl)}`;
+  const proxies = [
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(bgUrl)}`,
+    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(bgUrl)}`,
+    `https://corsproxy.io/?${encodeURIComponent(bgUrl)}`
+  ];
 
   container.innerHTML = `<p style="color:#6b7280;font-size:14px;">Loading ${expandBookName(ref)} (${selectedVersion})...</p>`;
 
-  try {
-    const res = await fetch(proxyUrl);
-    if (!res.ok) throw new Error("Proxy request failed");
+  let html = "";
+  for (const proxyUrl of proxies) {
+    try {
+      const res = await fetchWithTimeout(proxyUrl, 7000);
+      if (res.ok) {
+        const text = await res.text();
+        if (text.includes("passage-text")) {
+          html = text;
+          break;
+        }
+      }
+    } catch {
+      // try next proxy
+    }
+  }
 
-    const html = await res.text();
+  // Render BibleGateway HTML if retrieved
+  if (html) {
     const doc = new DOMParser().parseFromString(html, "text/html");
     const passageEl = doc.querySelector(".passage-text");
-    if (!passageEl) throw new Error("No passage HTML found");
+    if (passageEl) {
+      passageEl
+        .querySelectorAll(".footnotes, .crossrefs, .footnote, .crossreference, .full-chap-link, .passage-other-trans")
+        .forEach(el => el.remove());
 
-    // Clean out footnotes, cross-references, and duplicate labels
-    passageEl
-      .querySelectorAll(".footnotes, .crossrefs, .footnote, .crossreference, .full-chap-link, .passage-other-trans")
-      .forEach(el => el.remove());
+      const verseMap = new Map();
+      let currentKey = null;
 
-    // Group spans by chapter/verse number
-    const verseMap = new Map();
-    let currentKey = null;
-
-    passageEl.querySelectorAll("span.text, h3, h4").forEach(el => {
-      if (el.tagName === "H3" || el.tagName === "H4") {
-        const headingText = el.textContent.trim();
-        if (headingText) {
-          verseMap.set(`__h_${verseMap.size}`, { heading: headingText });
+      passageEl.querySelectorAll("span.text, h3, h4").forEach(el => {
+        if (el.tagName === "H3" || el.tagName === "H4") {
+          const headingText = el.textContent.trim();
+          if (headingText) verseMap.set(`__h_${verseMap.size}`, { heading: headingText });
+          return;
         }
-        return;
-      }
+        const vNumEl = el.querySelector(".versenum, .chapternum");
+        const clone = el.cloneNode(true);
+        clone.querySelectorAll(".versenum, .chapternum").forEach(n => n.remove());
+        const cleanText = clone.textContent.replace(/\s+/g, " ").trim();
+        if (!cleanText) return;
 
-      const vNumEl = el.querySelector(".versenum, .chapternum");
-      let text = el.cloneNode(true);
-      text.querySelectorAll(".versenum, .chapternum").forEach(n => n.remove());
-      const cleanText = text.textContent.replace(/\s+/g, " ").trim();
-      if (!cleanText) return;
+        if (vNumEl) {
+          const num = vNumEl.textContent.replace(/\D/g, "") || "1";
+          currentKey = `${el.className.split(" ")[1] || num}`;
+          verseMap.set(currentKey, { verse: num, text: cleanText });
+        } else if (currentKey && verseMap.has(currentKey)) {
+          verseMap.get(currentKey).text += " " + cleanText;
+        } else {
+          verseMap.set(`v_${verseMap.size}`, { verse: "", text: cleanText });
+        }
+      });
 
-      if (vNumEl) {
-        const num = vNumEl.textContent.replace(/\D/g, "") || "1";
-        currentKey = `${el.className.split(" ")[1] || num}`;
-        verseMap.set(currentKey, {
-          verse: num,
-          text: cleanText
+      if (verseMap.size > 0) {
+        container.innerHTML = "";
+        verseMap.forEach((item, rawKey) => {
+          if (item.heading) {
+            const h = document.createElement("div");
+            h.style.cssText = "font-weight:700;color:#0a2558;margin:14px 0 6px;font-size:16px;";
+            h.textContent = item.heading;
+            container.appendChild(h);
+            return;
+          }
+          const key = `${parashaId}_${sectionKey}_${rawKey}`;
+          const hlLevel = highlights[key] || 0;
+          const p = document.createElement("div");
+          p.className = "verse-line" + (hlLevel ? ` hl-${hlLevel}` : "");
+          p.innerHTML = item.verse
+            ? `<span class="verse-num">${item.verse}</span>${item.text}`
+            : item.text;
+          p.onclick = () => {
+            const next = ((highlights[key] || 0) + 1) % 6;
+            if (next === 0) delete highlights[key];
+            else highlights[key] = next;
+            saveHighlights();
+            p.className = "verse-line" + (next ? ` hl-${next}` : "");
+          };
+          container.appendChild(p);
         });
-      } else if (currentKey && verseMap.has(currentKey)) {
-        verseMap.get(currentKey).text += " " + cleanText;
-      } else {
-        const fallbackKey = `v_${verseMap.size}`;
-        verseMap.set(fallbackKey, { verse: "", text: cleanText });
-      }
-    });
-
-    if (verseMap.size === 0) throw new Error("Could not extract verses");
-
-    container.innerHTML = "";
-    verseMap.forEach((item, rawKey) => {
-      if (item.heading) {
-        const h = document.createElement("div");
-        h.style.cssText = "font-weight:700;color:#0a2558;margin:14px 0 6px;font-size:16px;";
-        h.textContent = item.heading;
-        container.appendChild(h);
         return;
       }
-
-      const key = `${parashaId}_${sectionKey}_${rawKey}`;
-      const hlLevel = highlights[key] || 0;
-
-      const p = document.createElement("div");
-      p.className = "verse-line" + (hlLevel ? ` hl-${hlLevel}` : "");
-      p.innerHTML = item.verse
-        ? `<span class="verse-num">${item.verse}</span>${item.text}`
-        : item.text;
-
-      p.onclick = () => {
-        const next = ((highlights[key] || 0) + 1) % 6;
-        if (next === 0) delete highlights[key];
-        else highlights[key] = next;
-        saveHighlights();
-        p.className = "verse-line" + (next ? ` hl-${next}` : "");
-      };
-      container.appendChild(p);
-    });
-  } catch {
-    container.innerHTML = `
-      <div class="fallback-note">
-        Could not fetch <strong>${selectedVersion}</strong> from BibleGateway right now.
-        <br>
-        <a class="open-ext-btn" href="${bgUrl}" target="_blank" rel="noopener">Open in ${selectedVersion}</a>
-      </div>
-    `;
+    }
   }
+
+  // Fallback for KJV if all proxies are busy/blocked
+  if (selectedVersion === "KJV") {
+    try {
+      const cleanRef = expandBookName(ref).split(";")[0].trim();
+      const res = await fetchWithTimeout(`https://bible-api.com/${encodeURIComponent(cleanRef)}?translation=kjv`, 7000);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.verses && data.verses.length) {
+          container.innerHTML = "";
+          data.verses.forEach(v => {
+            const key = `${parashaId}_${sectionKey}_${v.chapter}_${v.verse}`;
+            const hlLevel = highlights[key] || 0;
+            const p = document.createElement("div");
+            p.className = "verse-line" + (hlLevel ? ` hl-${hlLevel}` : "");
+            p.innerHTML = `<span class="verse-num">${v.verse}</span>${v.text.trim()}`;
+            p.onclick = () => {
+              const next = ((highlights[key] || 0) + 1) % 6;
+              if (next === 0) delete highlights[key];
+              else highlights[key] = next;
+              saveHighlights();
+              p.className = "verse-line" + (next ? ` hl-${next}` : "");
+            };
+            container.appendChild(p);
+          });
+          return;
+        }
+      }
+    } catch {
+      // fall through to button
+    }
+  }
+
+  container.innerHTML = `
+    <div class="fallback-note">
+      Could not fetch <strong>${selectedVersion}</strong> right now.
+      <br>
+      <a class="open-ext-btn" href="${bgUrl}" target="_blank" rel="noopener">Open in ${selectedVersion}</a>
+    </div>
+  `;
 }
+
 
 function renderSections() {
   const container = document.getElementById("sectionsContainer");
