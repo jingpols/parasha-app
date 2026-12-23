@@ -1063,10 +1063,17 @@ function renderSections() {
     const card = document.createElement("section");
     card.className = "section-card";
     card.id = `section-${part.key}`;
+    const chButtons = extractChapterButtons(part.ref)
+      .map(b => `<a class="ch-pill" href="reading.html?q=${encodeURIComponent(`${b.book} ${b.ch}`)}">${b.label}</a>`)
+      .join("");
 
     card.innerHTML = `
       <div class="chapter-title-row">
-        <h2 class="chapter-heading">${part.label}: ${expandBookName(part.ref)}</h2>
+                <div class="heading-left">
+          <h2 class="chapter-heading">${part.label}: ${expandBookName(part.ref)}</h2>
+          <div class="ch-pills">${chButtons}</div>
+        </div>
+
         <div class="header-actions">
           <a class="mini-link commentary-link" href="${commentaryUrl(part.ref, part.defaultCs)}" target="_blank" rel="noopener">Notes</a>
           <button class="mini-link refetch-btn" type="button">Refetch</button>
