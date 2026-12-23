@@ -187,18 +187,12 @@
   .nav-label {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     font-size: 14px;
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  .nav-label .book-tag {
-    font-weight: 700;
-    color: #ffffff;
-    letter-spacing: 0.3px;
   }
 
   .nav-label .version-tag {
@@ -807,17 +801,9 @@ function normalizeSearchRef(raw) {
   return expandBookName(s);
 }
 
-function shortBookCode(ref) {
-  const cleaned = ref.replace(/\(E\)/gi, "").trim();
-  const m = cleaned.match(/^((?:[1-3]\s*)?[A-Za-z]+)/);
-  if (!m) return "REF";
-  return m[1].replace(/\s+/g, "").slice(0, 3).toUpperCase();
-}
-
-function updateNavLabel(titleRef) {
-  const code = shortBookCode(titleRef);
+function updateNavLabel() {
   document.getElementById("navLabel").innerHTML =
-    `Navigation <span class="book-tag">${code}</span> <span class="version-tag">${selectedVersion}</span>`;
+    `Navigation <span class="version-tag">${selectedVersion}</span>`;
 }
 
 function parseSingleChapter(ref) {
@@ -912,7 +898,7 @@ function renderVersionChips() {
       selectedVersion = v.code;
       localStorage.setItem(VERSION_KEY, selectedVersion);
       document.getElementById("versionFullName").textContent = getVersionName(selectedVersion);
-      updateNavLabel(searchQuery ? normalizeSearchRef(searchQuery) : currentReading.torah);
+      updateNavLabel();
       renderVersionChips();
       renderSections();
       showToast(`Switched to ${v.code}`);
@@ -1225,7 +1211,7 @@ async function init() {
       document.title = displayTitle;
       badgeEl.classList.add("hidden");
       document.getElementById("parashaTitle").textContent = displayTitle;
-      updateNavLabel(displayTitle);
+      updateNavLabel();
 
       const parsed = parseSingleChapter(displayTitle);
       if (parsed) {
@@ -1254,7 +1240,7 @@ async function init() {
     badgeEl.classList.remove("hidden");
     document.title = `Parasha ${num}: ${currentReading.title}`;
     document.getElementById("parashaTitle").textContent = currentReading.title;
-    updateNavLabel(currentReading.torah);
+    updateNavLabel();
 
     document.getElementById("jumpTabs").classList.remove("hidden");
     document.getElementById("tabTorahRef").textContent = currentReading.torah;
@@ -1296,7 +1282,7 @@ window.addEventListener("pageshow", () => {
   if (saved !== selectedVersion) {
     selectedVersion = saved;
     document.getElementById("versionFullName").textContent = getVersionName(selectedVersion);
-    updateNavLabel(searchQuery ? normalizeSearchRef(searchQuery) : (currentReading ? currentReading.torah : ""));
+    updateNavLabel();
     renderVersionChips();
     renderSections();
   }
