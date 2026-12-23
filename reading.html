@@ -743,6 +743,57 @@ function parseSingleChapter(ref) {
   return { book: m[1].trim(), chapter: parseInt(m[2], 10) };
 }
 
+  function extractChapterButtons(ref) {
+  const results = [];
+  const seen = new Set();
+  const segments = ref.replace(/\(E\)/gi, "").split(";");
+  let lastBook = "";
+
+  segments.forEach(seg => {
+    const s = seg.trim();
+    if (!s) return;
+
+    const bookMatch = s.match(/^((?:[1-3]\s*)?[A-Za-z\.]+)\s+(.+)$/);
+    const book = bookMatch ? expandBookName(bookMatch[1].trim()) : lastBook;
+    const rangePart = bookMatch ? bookMatch[2].trim() : s;
+    if (!book) return;
+    lastBook = book;
+
+    // Matches cross-chapter ranges like "2:4-3:24" or "5:1-6:8"
+    const cross = rangePart.match(/^(\d+)(?::\d+)?\s*[-–]\s*(\d+)(?::\d+)?$/);
+    if (cross) {
+      const start = parseInt(cross[1], 10);
+      const end = parseInt(cross[2], 10);
+      if (end >= start && end - start <= 15 && rangePart.includes(":")) {
+        const hasTwoColons = (rangePart.match(/:/g) || []).length >= 2;
+        if (hasTwoColons) {
+          for (let ch = start; ch <= end; ch++) {
+            const key = `${book} ${ch}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              results.push({ book, ch, label: `Ch ${ch}` });
+            }
+          }
+          return;
+        }
+      }
+    }
+
+    // Single chapter (e.g. "20:1-18" or "61")
+    const firstCh = rangePart.match(/^(\d+)/);
+    if (firstCh) {
+      const ch = parseInt(firstCh[1], 10);
+      const key = `${book} ${ch}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        results.push({ book, ch, label: `Ch ${ch}` });
+      }
+    }
+  });
+
+  return results;
+}
+
 function bibleGatewayUrl(ref) {
   const q = ref.replace(/\(E\)/gi, "").trim();
   return `https://www.biblegateway.com/passage/?search=${encodeURIComponent(q)}&version=${encodeURIComponent(selectedVersion)}`;
