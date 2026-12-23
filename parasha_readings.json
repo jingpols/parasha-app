@@ -1,13 +1,13 @@
 {
-  "001": {
+  "1": {
     "parasha_number": 1,
-    "title": "Parasha 1 - Bereishit (In the Beginning)",
+    "title": "Creation and the Preeminence of Yahusha",
     "torah": "Gen 1:1-2:3",
     "haftarah": "Isa 42:5-9",
     "apostolic": "Col 1:1-23",
     "pdf": ""
   },
-  "002": {
+  "2": {
     "parasha_number": 2,
     "title": "Dependency",
     "torah": "Gen 2:4-3:24",
@@ -15,7 +15,7 @@
     "apostolic": "Rom 5:12-21",
     "pdf": ""
   },
-  "003": {
+  "3": {
     "parasha_number": 3,
     "title": "Acceptable Worship",
     "torah": "Gen 4:1-26",
@@ -23,15 +23,15 @@
     "apostolic": "Rom 3:1-24",
     "pdf": ""
   },
-  "004": {
+  "4": {
     "parasha_number": 4,
-    "title": "Corruption and the Call to Walk with God",
+    "title": "Corruption and the Call to Walk with Yahuah",
     "torah": "Gen 5:1-6:8",
     "haftarah": "Isa 30:8-15",
     "apostolic": "Matt 23:1-39",
     "pdf": ""
   },
-  "005": {
+  "5": {
     "parasha_number": 5,
     "title": "The Righteous Man in a Corrupt World",
     "torah": "Gen 6:9-7:24",
@@ -39,15 +39,15 @@
     "apostolic": "1Pt 3:13-22",
     "pdf": ""
   },
-  "006": {
+  "6": {
     "parasha_number": 6,
-    "title": "God Remembered",
+    "title": "Yahuah Remembered",
     "torah": "Gen 8:1-14",
     "haftarah": "Hab 3:1-5",
     "apostolic": "Rev 1:9-20",
     "pdf": ""
   },
-  "007": {
+  "7": {
     "parasha_number": 7,
     "title": "Starting Over",
     "torah": "Gen 8:15-9:17",
@@ -55,7 +55,7 @@
     "apostolic": "2Tim 2:8-19",
     "pdf": ""
   },
-  "008": {
+  "8": {
     "parasha_number": 8,
     "title": "The Disposition of Mankind",
     "torah": "Gen 9:18-10:32",
@@ -63,7 +63,7 @@
     "apostolic": "Rev 5:1-14",
     "pdf": ""
   },
-  "009": {
+  "9": {
     "parasha_number": 9,
     "title": "Tongues - the Torah Connection",
     "torah": "Gen 11:1-32",
@@ -71,7 +71,7 @@
     "apostolic": "1Co 14:20-33",
     "pdf": ""
   },
-  "010": {
+  "10": {
     "parasha_number": 10,
     "title": "The Abrahamic Covenant",
     "torah": "Gen 12:1-13:18",
@@ -79,7 +79,7 @@
     "apostolic": "Heb 11:1-10",
     "pdf": ""
   },
-  "011": {
+  "11": {
     "parasha_number": 11,
     "title": "Living Righteously in a Fallen World",
     "torah": "Gen 14:1-24",
@@ -87,7 +87,7 @@
     "apostolic": "Heb 7:1-19",
     "pdf": ""
   },
-  "012": {
+  "12": {
     "parasha_number": 12,
     "title": "He reckoned it to him as righteousness",
     "torah": "Gen 15:1-21",
@@ -95,7 +95,7 @@
     "apostolic": "Rom 4:1-9",
     "pdf": ""
   },
-  "013": {
+  "13": {
     "parasha_number": 13,
     "title": "Rationalizing Self-Reliance",
     "torah": "Gen 16:1-16",
@@ -103,7 +103,7 @@
     "apostolic": "Gal 4:21-31",
     "pdf": ""
   },
-  "014": {
+  "14": {
     "parasha_number": 14,
     "title": "The Sign of the Covenant in Your Flesh",
     "torah": "Gen 17:1-27",
@@ -111,31 +111,31 @@
     "apostolic": "Rom 4:10-25",
     "pdf": ""
   },
-  "015": {
+  "15": {
     "parasha_number": 15,
-    "title": "HaShem's Visitation",
+    "title": "Yahuah's Visitation",
     "torah": "Gen 18:1-33",
     "haftarah": "Isa 33:17-34:12",
     "apostolic": "Lk 8:40-56",
     "pdf": ""
   },
-  "016": {
+  "16": {
     "parasha_number": 16,
-    "title": "The Day of the Lord",
+    "title": "The Day of Yahuah",
     "torah": "Gen 19:1-38",
     "haftarah": "Isa 17:14-18:7",
     "apostolic": "Lk 17:20-37",
     "pdf": ""
   },
-  "017": {
+  "17": {
     "parasha_number": 17,
-    "title": "The Covenant Faithfulness of the God of Abraham",
+    "title": "The Covenant Faithfulness of Yahuah",
     "torah": "Gen 20:1-18",
     "haftarah": "Isa 61:1-10",
     "apostolic": "Gal 3:15-29",
     "pdf": ""
   },
-  "018": {
+  "18": {
     "parasha_number": 18,
     "title": "The Birth of the Promised Son",
     "torah": "Gen 21:1-34",
@@ -143,15 +143,15 @@
     "apostolic": "Matt 1:18-25",
     "pdf": ""
   },
-  "019": {
+  "19": {
     "parasha_number": 19,
-    "title": "The God Who Sees",
+    "title": "Yahuah Who Sees",
     "torah": "Gen 22:1-24",
     "haftarah": "Isa 33:7-22",
     "apostolic": "Matt 27:27-66",
     "pdf": ""
   },
-  "020": {
+  "20": {
     "parasha_number": 20,
     "title": "The Death & Burial of Sarah",
     "torah": "Gen 23:1-20",
@@ -159,7 +159,7 @@
     "apostolic": "Acts 7:1-18",
     "pdf": ""
   },
-  "021": {
+  "21": {
     "parasha_number": 21,
     "title": "Maintaining the Covenant",
     "torah": "Gen 24:1-41",
@@ -167,7 +167,7 @@
     "apostolic": "Eph 5:15-33",
     "pdf": ""
   },
-  "022": {
+  "22": {
     "parasha_number": 22,
     "title": "Marriage: Foundation of Covenant Community",
     "torah": "Gen 24:42-67",
@@ -175,7 +175,7 @@
     "apostolic": "James 4:13-17",
     "pdf": ""
   },
-  "023": {
+  "23": {
     "parasha_number": 23,
     "title": "The Birthright & Divine Purpose",
     "torah": "Gen 25:1-26:11",
@@ -183,7 +183,7 @@
     "apostolic": "Heb 12:14-29",
     "pdf": ""
   },
-  "024": {
+  "24": {
     "parasha_number": 24,
     "title": "Covenant Blessings in a Fallen World",
     "torah": "Gen 26:12-35",
@@ -191,23 +191,23 @@
     "apostolic": "Rom 9:6-18",
     "pdf": ""
   },
-  "025": {
+  "25": {
     "parasha_number": 25,
-    "title": "The Blessing and the Sovereign Purpose of God",
+    "title": "The Blessing and the Sovereign Purpose of Yahuah",
     "torah": "Gen 27:1-29",
     "haftarah": "Isa 46:3-11",
     "apostolic": "Heb 11:17-22",
     "pdf": ""
   },
-  "026": {
+  "26": {
     "parasha_number": 26,
-    "title": "God's Blessing",
+    "title": "Yahuah's Blessing",
     "torah": "Gen 27:30-28:9",
-    "haftarah": "Mic 1:1,5:1-15",
+    "haftarah": "Mic 1:1; 5:1-15",
     "apostolic": "Rom 5:1-11",
     "pdf": ""
   },
-  "027": {
+  "27": {
     "parasha_number": 27,
     "title": "Establishing the Covenant",
     "torah": "Gen 28:10-29:30",
@@ -215,15 +215,15 @@
     "apostolic": "Eph 5:5-10",
     "pdf": ""
   },
-  "028": {
+  "28": {
     "parasha_number": 28,
-    "title": "God's Mercy & Grace in a Fallen World",
+    "title": "Yahuah's Mercy & Grace in a Fallen World",
     "torah": "Gen 29:31-30:21",
     "haftarah": "Isa 60:15-18",
     "apostolic": "Rom 11:25-36",
     "pdf": ""
   },
-  "029": {
+  "29": {
     "parasha_number": 29,
     "title": "Opening the Womb, Opening the Way",
     "torah": "Gen 30:22-31:2",
@@ -231,23 +231,23 @@
     "apostolic": "Acts 13:16-41",
     "pdf": ""
   },
-  "030": {
+  "30": {
     "parasha_number": 30,
-    "title": "Returning Under God’s Hand",
+    "title": "Returning Under Yahuah’s Hand",
     "torah": "Gen 31:3-32:2",
     "haftarah": "Jer 30:10-16",
     "apostolic": "James 4:1-12",
     "pdf": ""
   },
-  "031": {
+  "31": {
     "parasha_number": 31,
-    "title": "Wrestling with God",
+    "title": "Wrestling with Yahuah",
     "torah": "Gen 32:3-33:17",
     "haftarah": "Obad 1:1-15",
     "apostolic": "James 1:1-12",
     "pdf": ""
   },
-  "032": {
+  "32": {
     "parasha_number": 32,
     "title": "Doing Right the Wrong Way",
     "torah": "Gen 33:18-35:8",
@@ -255,7 +255,7 @@
     "apostolic": "Matt 5:38-48",
     "pdf": ""
   },
-  "033": {
+  "33": {
     "parasha_number": 33,
     "title": "Re-affirming the Covenant",
     "torah": "Gen 35:9-36:43",
@@ -263,7 +263,7 @@
     "apostolic": "Matt 11:25-30",
     "pdf": ""
   },
-  "034": {
+  "34": {
     "parasha_number": 34,
     "title": "Joseph, Beloved of Jacob",
     "torah": "Gen 37:1-36",
@@ -271,23 +271,23 @@
     "apostolic": "Matt 3:13-17",
     "pdf": ""
   },
-  "035": {
+  "35": {
     "parasha_number": 35,
-    "title": "The Unfolding Promise of Messiah",
+    "title": "The Unfolding Promise of Yahusha",
     "torah": "Gen 38:1-30",
     "haftarah": "Isa 37:31-37",
     "apostolic": "Matt 1:1-17",
     "pdf": ""
   },
-  "036": {
+  "36": {
     "parasha_number": 36,
-    "title": "But...Adonai was with him",
+    "title": "But...Yahuah was with him",
     "torah": "Gen 39:1-23",
     "haftarah": "Isa 52:3-53:12",
     "apostolic": "Acts 16:16-40",
     "pdf": ""
   },
-  "037": {
+  "37": {
     "parasha_number": 37,
     "title": "My Times are in Your Hands",
     "torah": "Gen 40:1-23",
@@ -295,7 +295,7 @@
     "apostolic": "Matt 5:1-16",
     "pdf": ""
   },
-  "038": {
+  "38": {
     "parasha_number": 38,
     "title": "From the Prison to the Palace",
     "torah": "Gen 41:1-37",
@@ -303,7 +303,7 @@
     "apostolic": "Rev 7:1-17",
     "pdf": ""
   },
-  "039": {
+  "39": {
     "parasha_number": 39,
     "title": "The “King” and His Brothers",
     "torah": "Gen 41:38-42:17",
@@ -311,15 +311,15 @@
     "apostolic": "Lk 9:46-48",
     "pdf": ""
   },
-  "040": {
+  "40": {
     "parasha_number": 40,
-    "title": "I Fear God",
+    "title": "I Fear Yahuah",
     "torah": "Gen 42:18-43:23",
     "haftarah": "Isa 50:10-52:11",
     "apostolic": "Rev 21:9-27",
     "pdf": ""
   },
-  "041": {
+  "41": {
     "parasha_number": 41,
     "title": "For where your treasure is...",
     "torah": "Gen 43:24-44:17",
@@ -327,7 +327,7 @@
     "apostolic": "Matt 6:19-24",
     "pdf": ""
   },
-  "042": {
+  "42": {
     "parasha_number": 42,
     "title": "Joseph's Self-Revelation",
     "torah": "Gen 44:18-46:27",
@@ -335,7 +335,7 @@
     "apostolic": "Lk 24:13-27",
     "pdf": ""
   },
-  "043": {
+  "43": {
     "parasha_number": 43,
     "title": "The Reunion",
     "torah": "Gen 46:28-47:31",
@@ -343,7 +343,7 @@
     "apostolic": "Jn 19:28-30",
     "pdf": ""
   },
-  "044": {
+  "44": {
     "parasha_number": 44,
     "title": "A Company of Peoples",
     "torah": "Gen 48:1-49:26",
@@ -351,7 +351,7 @@
     "apostolic": "Jn 16:25-33",
     "pdf": ""
   },
-  "045": {
+  "45": {
     "parasha_number": 45,
     "title": "The Hope of Resurrection",
     "torah": "Gen 49:27-50:26",
@@ -359,23 +359,23 @@
     "apostolic": "Lk 23:13-34",
     "pdf": ""
   },
-  "046": {
+  "46": {
     "parasha_number": 46,
     "title": "Whom the Father Loves, He Chastens",
     "torah": "Ex 1:1-2:25",
     "haftarah": "Isa 27:6-13",
-    "apostolic": "Rom 6:1-2, Heb 11:23",
+    "apostolic": "Rom 6:1-2; Heb 11:23",
     "pdf": ""
   },
-  "047": {
+  "47": {
     "parasha_number": 47,
-    "title": "The Name (HaShem)",
+    "title": "The Name (Yahuah)",
     "torah": "Ex 3:1-4:13",
     "haftarah": "Isa 40:11-19",
     "apostolic": "Acts 10:9-28",
     "pdf": ""
   },
-  "048": {
+  "48": {
     "parasha_number": 48,
     "title": "Preparing Moses",
     "torah": "Ex 4:14-6:1",
@@ -383,7 +383,7 @@
     "apostolic": "Acts 7:35-37",
     "pdf": ""
   },
-  "049": {
+  "49": {
     "parasha_number": 49,
     "title": "The Character of the Redeemed Soul",
     "torah": "Ex 6:2-7:18",
@@ -391,7 +391,7 @@
     "apostolic": "Acts 7:17-22",
     "pdf": ""
   },
-  "050": {
+  "50": {
     "parasha_number": 50,
     "title": "The Unseen Battle",
     "torah": "Ex 7:19-8:19(E)",
@@ -399,23 +399,23 @@
     "apostolic": "Rom 9:17-18",
     "pdf": ""
   },
-  "051": {
+  "51": {
     "parasha_number": 51,
-    "title": "Serving the Almighty: His View vs. Man’ s View",
+    "title": "Serving Yahuah: His View vs. Man’s View",
     "torah": "Ex 8:20-9:35(E)",
     "haftarah": "Isa 34:11-35:4",
     "apostolic": "Heb 12:14-17",
     "pdf": ""
   },
-  "052": {
+  "52": {
     "parasha_number": 52,
-    "title": "The Awesome God of Israel",
+    "title": "Yahuah of Israel",
     "torah": "Ex 10:1-12:12",
     "haftarah": "Isa 19:1-17",
     "apostolic": "Jn 1:29-34",
     "pdf": ""
   },
-  "053": {
+  "53": {
     "parasha_number": 53,
     "title": "Lessons from Pesach",
     "torah": "Ex 12:13-28",
@@ -423,7 +423,7 @@
     "apostolic": "Col 1:13-14",
     "pdf": ""
   },
-  "054": {
+  "54": {
     "parasha_number": 54,
     "title": "The Night of Deliverance",
     "torah": "Ex 12:29-51",
@@ -431,7 +431,7 @@
     "apostolic": "1Thess 4:13-18",
     "pdf": ""
   },
-  "055": {
+  "55": {
     "parasha_number": 55,
     "title": "Remembering our Redemption",
     "torah": "Ex 13:1-20",
@@ -439,15 +439,15 @@
     "apostolic": "Col 1:15-23",
     "pdf": ""
   },
-  "056": {
+  "56": {
     "parasha_number": 56,
-    "title": "Gods Mysterious Leading",
+    "title": "Yahuah's Mysterious Leading",
     "torah": "Ex 13:21-15:18",
     "haftarah": "Jer 49:1-22",
     "apostolic": "Rom 8:1-14",
     "pdf": ""
   },
-  "057": {
+  "57": {
     "parasha_number": 57,
     "title": "The Bread from Heaven",
     "torah": "Ex 15:19-16:24",
@@ -455,7 +455,7 @@
     "apostolic": "Jn 6:31-51",
     "pdf": ""
   },
-  "058": {
+  "58": {
     "parasha_number": 58,
     "title": "The Torah Teaches Faith",
     "torah": "Ex 16:25-17:16",
@@ -463,7 +463,7 @@
     "apostolic": "Mk 2:27-28",
     "pdf": ""
   },
-  "059": {
+  "59": {
     "parasha_number": 59,
     "title": "Amalekites vs. Kenites",
     "torah": "Ex 18:1-20:26",
@@ -471,7 +471,7 @@
     "apostolic": "Lk 4:16-30",
     "pdf": ""
   },
-  "060": {
+  "60": {
     "parasha_number": 60,
     "title": "Relationships",
     "torah": "Ex 21:1-22:24",
@@ -479,7 +479,7 @@
     "apostolic": "1Co 6:9-11",
     "pdf": ""
   },
-  "061": {
+  "61": {
     "parasha_number": 61,
     "title": "These are the Ordinances (con’t.)",
     "torah": "Ex 22:25-23:33",
@@ -487,7 +487,7 @@
     "apostolic": "James 1:26-2:4",
     "pdf": ""
   },
-  "062": {
+  "62": {
     "parasha_number": 62,
     "title": "The Covenant at Sinai",
     "torah": "Ex 24:1-18",
@@ -495,15 +495,15 @@
     "apostolic": "Matt 26:27-28",
     "pdf": ""
   },
-  "063": {
+  "63": {
     "parasha_number": 63,
-    "title": "God Among His People",
+    "title": "Yahuah Among His People",
     "torah": "Ex 25:1-26:30",
     "haftarah": "Isa 66:1-13",
     "apostolic": "1Co 6:12-20",
     "pdf": ""
   },
-  "064": {
+  "64": {
     "parasha_number": 64,
     "title": "...that I May Dwell Among Them",
     "torah": "Ex 26:31-27:19",
@@ -511,7 +511,7 @@
     "apostolic": "Heb 8:1-6",
     "pdf": ""
   },
-  "065": {
+  "65": {
     "parasha_number": 65,
     "title": "The Garments of the High Priest",
     "torah": "Ex 27:20-28:43",
@@ -519,7 +519,7 @@
     "apostolic": "Heb 4:14-16",
     "pdf": ""
   },
-  "066": {
+  "66": {
     "parasha_number": 66,
     "title": "Filling the Hands of Aaron & His Sons",
     "torah": "Ex 29:1-46",
@@ -527,15 +527,15 @@
     "apostolic": "Heb 2:10-18",
     "pdf": ""
   },
-  "067": {
+  "67": {
     "parasha_number": 67,
     "title": "The Altar of Incense",
     "torah": "Ex 30:1-10",
     "haftarah": "Mal 1:11-2:7",
-    "apostolic": "Rev. 8:1-5",
+    "apostolic": "Rev 8:1-5",
     "pdf": ""
   },
-  "068": {
+  "68": {
     "parasha_number": 68,
     "title": "The Half-Shekel, the Laver, the Anointing Oil, and the Incense",
     "torah": "Ex 30:11-38",
@@ -543,15 +543,15 @@
     "apostolic": "2Co 9:6-11",
     "pdf": ""
   },
-  "069": {
+  "69": {
     "parasha_number": 69,
-    "title": "The Golden Calf and the Jealous God",
+    "title": "The Golden Calf and Jealous Yahuah",
     "torah": "Ex 31:1-32:14",
     "haftarah": "Ezek 20:1-17",
     "apostolic": "Col 3:1-5",
     "pdf": ""
   },
-  "070": {
+  "70": {
     "parasha_number": 70,
     "title": "The Trap of Idolatry",
     "torah": "Ex 32:15-34:26",
@@ -559,15 +559,15 @@
     "apostolic": "Rom 9:14-16",
     "pdf": ""
   },
-  "071": {
+  "71": {
     "parasha_number": 71,
     "title": "Renewing the Covenant",
     "torah": "Ex 34:27-36:38",
     "haftarah": "Jer 31:31-40",
-    "apostolic": " 1Co 12:1-13",
+    "apostolic": "1Co 12:1-13",
     "pdf": ""
   },
-  "072": {
+  "72": {
     "parasha_number": 72,
     "title": "Crafted for Holiness",
     "torah": "Ex 37:1-38:20",
@@ -575,7 +575,7 @@
     "apostolic": "1Pt 2:4-10",
     "pdf": ""
   },
-  "073": {
+  "73": {
     "parasha_number": 73,
     "title": "Faithful Stewardship of the Sanctuary",
     "torah": "Ex 38:21-31",
@@ -583,15 +583,15 @@
     "apostolic": "Rom 12:1-13",
     "pdf": ""
   },
-  "074": {
+  "74": {
     "parasha_number": 74,
-    "title": "A Place for the Dwelling of God",
+    "title": "A Place for the Dwelling of Yahuah",
     "torah": "Ex 39:1-40:38",
     "haftarah": "Isa 33:20-34:8",
     "apostolic": "Eph 2:11-22",
     "pdf": ""
   },
-  "075": {
+  "75": {
     "parasha_number": 75,
     "title": "The Laws of the Sacrifices",
     "torah": "Lev 1:1-2:16",
@@ -599,15 +599,15 @@
     "apostolic": "Eph 5:1-10",
     "pdf": ""
   },
-  "076": {
+  "76": {
     "parasha_number": 76,
-    "title": "Peace with God",
+    "title": "Peace with Yahuah",
     "torah": "Lev 3:1-17",
     "haftarah": "Isa 43:21-28",
     "apostolic": "James 1:13-15",
     "pdf": ""
   },
-  "077": {
+  "77": {
     "parasha_number": 77,
     "title": "Sin, Responsibility, and the Atoning Lamb",
     "torah": "Lev 4:1-35",
@@ -615,15 +615,15 @@
     "apostolic": "Rev 5:6-10",
     "pdf": ""
   },
-  "078": {
+  "78": {
     "parasha_number": 78,
-    "title": "The Mercy of God in the Sin-Offerings",
+    "title": "The Mercy of Yahuah in the Sin-Offerings",
     "torah": "Lev 5:1-19",
     "haftarah": "Zech 5:3-6:15",
-    "apostolic": "James 5:16-20, Matt 18:15-17",
+    "apostolic": "James 5:16-20; Matt 18:15-17",
     "pdf": ""
   },
-  "079": {
+  "79": {
     "parasha_number": 79,
     "title": "Defrauding & the Guilty Conscience",
     "torah": "Lev 6:1-11(E)",
@@ -631,7 +631,7 @@
     "apostolic": "1Pt 2:21-25",
     "pdf": ""
   },
-  "080": {
+  "80": {
     "parasha_number": 80,
     "title": "The Priesthood and the Offerings",
     "torah": "Lev 6:12-7:38(E)",
@@ -639,7 +639,7 @@
     "apostolic": "Lk 6:39-49",
     "pdf": ""
   },
-  "081": {
+  "81": {
     "parasha_number": 81,
     "title": "The Ordination of Aaron and his Sons",
     "torah": "Lev 8:1-36",
@@ -647,7 +647,7 @@
     "apostolic": "Heb 7:11-28",
     "pdf": ""
   },
-  "082": {
+  "82": {
     "parasha_number": 82,
     "title": "Holiness in Worship and Daily Life",
     "torah": "Lev 9:1-11:47",
@@ -655,7 +655,7 @@
     "apostolic": "Mk 7:9-23",
     "pdf": ""
   },
-  "083": {
+  "83": {
     "parasha_number": 83,
     "title": "The Laws of Skin Disease",
     "torah": "Lev 12:1-13:28",
@@ -663,7 +663,7 @@
     "apostolic": "Jude 1:17-23",
     "pdf": ""
   },
-  "084": {
+  "84": {
     "parasha_number": 84,
     "title": "Sickness as an Analogy of Spiritual Death",
     "torah": "Lev 13:29-59",
@@ -671,7 +671,7 @@
     "apostolic": "Lk 5:12-15",
     "pdf": ""
   },
-  "085": {
+  "85": {
     "parasha_number": 85,
     "title": "Restoration of the Outcast",
     "torah": "Lev 14:1-57",
@@ -679,23 +679,23 @@
     "apostolic": "Lk 17:11-19",
     "pdf": ""
   },
-  "086": {
+  "86": {
     "parasha_number": 86,
-    "title": "Clean, Unclean, and the God of Life",
+    "title": "Clean, Unclean, and Yahuah of Life",
     "torah": "Lev 15:1-33",
     "haftarah": "Hos 6:1-9",
     "apostolic": "Matt 23:25-26",
     "pdf": ""
   },
-  "087": {
+  "87": {
     "parasha_number": 87,
-    "title": "God’ s Way of Atonement",
+    "title": "Yahuah’s Way of Atonement",
     "torah": "Lev 16:1-34",
     "haftarah": "Isa 60:15-22",
     "apostolic": "Tit 3:4-7",
     "pdf": ""
   },
-  "088": {
+  "88": {
     "parasha_number": 88,
     "title": "Life in the Blood",
     "torah": "Lev 17:1-16",
@@ -703,23 +703,23 @@
     "apostolic": "Jn 6:52-59",
     "pdf": ""
   },
-  "089": {
+  "89": {
     "parasha_number": 89,
-    "title": "Living by HaShem’ s Statutes",
+    "title": "Living by Yahuah’s Statutes",
     "torah": "Lev 18:1-30",
     "haftarah": "Ezek 22:1-12",
     "apostolic": "Rom 1:21-32",
     "pdf": ""
   },
-  "090": {
+  "90": {
     "parasha_number": 90,
-    "title": "Be Holy, For I, the Lord am Holy",
+    "title": "Be Holy, For I, Yahuah, am Holy",
     "torah": "Lev 19:1-20:27",
     "haftarah": "Amos 9:7-15",
     "apostolic": "Eph 4:17-24",
     "pdf": ""
   },
-  "091": {
+  "91": {
     "parasha_number": 91,
     "title": "The Sanctity of the Priests",
     "torah": "Lev 21:1-24",
@@ -727,15 +727,15 @@
     "apostolic": "Lk 11:30-44",
     "pdf": ""
   },
-  "092": {
+  "92": {
     "parasha_number": 92,
-    "title": "The Holiness of God’ s Presence",
+    "title": "The Holiness of Yahuah’s Presence",
     "torah": "Lev 22:1-23:44",
     "haftarah": "Zech 14:1-19",
     "apostolic": "Col 2:16-23",
     "pdf": ""
   },
-  "093": {
+  "93": {
     "parasha_number": 93,
     "title": "Justice, Mercy, and the Power of Speech",
     "torah": "Lev 24:1-23",
@@ -743,7 +743,7 @@
     "apostolic": "James 3:8-18",
     "pdf": ""
   },
-  "094": {
+  "94": {
     "parasha_number": 94,
     "title": "Holiness in the Land and Among the People",
     "torah": "Lev 25:1-38",
@@ -751,7 +751,7 @@
     "apostolic": "Matt 5:38-42",
     "pdf": ""
   },
-  "095": {
+  "95": {
     "parasha_number": 95,
     "title": "The Laws of Slavery",
     "torah": "Lev 25:39-26:2",
@@ -759,33 +759,33 @@
     "apostolic": "Jn 13:12-20",
     "pdf": ""
   },
-  "096": {
+  "96": {
     "parasha_number": 96,
-    "title": "The Covenant & God's Faithfulness",
+    "title": "The Covenant & Yahuah's Faithfulness",
     "torah": "Lev 26:3-27:34",
     "haftarah": "Jer 16:19-21",
     "apostolic": "Lk 9:57-62",
     "pdf": ""
   },
-  "097": {
+  "97": {
     "parasha_number": 97,
-    "title": "HaShem-Bringing Us into His Abode",
+    "title": "Yahuah-Bringing Us into His Abode",
     "torah": "Num 1:1-2:13",
     "haftarah": "Ezek 47:13-23",
     "apostolic": "Lk 15:1-7",
     "pdf": ""
   },
-  "098": {
+  "98": {
     "parasha_number": 98,
-    "title": "God's Dwelling in the Midst of His People",
+    "title": "Yahuah's Dwelling in the Midst of His People",
     "torah": "Num 2:14-3:13",
     "haftarah": "Isa 8:18-22",
     "apostolic": "John 6:26-51",
     "pdf": ""
   },
-  "099": {
+  "99": {
     "parasha_number": 99,
-    "title": "The Levites-God's Legion",
+    "title": "The Levites-Yahuah's Legion",
     "torah": "Num 3:14-4:16",
     "haftarah": "Isa 43:8-13",
     "apostolic": "Eph 4:11-16",
@@ -801,7 +801,7 @@
   },
   "101": {
     "parasha_number": 101,
-    "title": "Order, Purity, and the Body of God's People",
+    "title": "Order, Purity, and the Body of Yahuah's People",
     "torah": "Num 4:21-5:10",
     "haftarah": "2Kings 15:1-7",
     "apostolic": "1Co 12:12-18",
@@ -809,7 +809,7 @@
   },
   "102": {
     "parasha_number": 102,
-    "title": "Faithfulness and the God Who Sees",
+    "title": "Faithfulness and Yahuah Who Sees",
     "torah": "Num 5:11-31",
     "haftarah": "Hos 4:11-19",
     "apostolic": "Eph 5:25-33",
@@ -841,7 +841,7 @@
   },
   "106": {
     "parasha_number": 106,
-    "title": "Following God in the Wilderness",
+    "title": "Following Yahuah in the Wilderness",
     "torah": "Num 9:22-10:36",
     "haftarah": "Isa 27:7-13",
     "apostolic": "Rev 8:1-6",
@@ -857,7 +857,7 @@
   },
   "108": {
     "parasha_number": 108,
-    "title": "Humility Before the God Who Speaks",
+    "title": "Humility Before Yahuah Who Speaks",
     "torah": "Num 12:1-16",
     "haftarah": "Isa 59:1-21",
     "apostolic": "Jn 1:17-18",
@@ -881,7 +881,7 @@
   },
   "111": {
     "parasha_number": 111,
-    "title": "Community Solidarity within the Covenant of HaShem",
+    "title": "Community Solidarity within the Covenant of Yahuah",
     "torah": "Num 15:1-41",
     "haftarah": "Isa 56:1-8",
     "apostolic": "Gal 3:24-29",
@@ -897,7 +897,7 @@
   },
   "113": {
     "parasha_number": 113,
-    "title": "Aaron's House & the Levites - HaShem's Chosen Ministers",
+    "title": "Aaron's House & the Levites - Yahuah's Chosen Ministers",
     "torah": "Num 17:1-18:32",
     "haftarah": "Ezek 44:15-28",
     "apostolic": "Heb 5:1-6",
@@ -905,7 +905,7 @@
   },
   "114": {
     "parasha_number": 114,
-    "title": "The Red Heifer - (Parashah  חֻּקַת  ,Chukat)",
+    "title": "The Red Heifer - (Parashah חֻּקַת, Chukat)",
     "torah": "Num 19:1-20:13",
     "haftarah": "Ezek 36:16-36",
     "apostolic": "Matt 6:19-24",
@@ -913,7 +913,7 @@
   },
   "115": {
     "parasha_number": 115,
-    "title": "Traveling with God",
+    "title": "Traveling with Yahuah",
     "torah": "Num 20:14-22:1",
     "haftarah": "Obadiah 1:1-21",
     "apostolic": "Jn 3:1-21",
@@ -977,7 +977,7 @@
   },
   "123": {
     "parasha_number": 123,
-    "title": "Journeys Under God's Hand",
+    "title": "Journeys Under Yahuah's Hand",
     "torah": "Num 33:1-56",
     "haftarah": "Isa 11:16-12:6",
     "apostolic": "Eph 6:10-18",
@@ -985,7 +985,7 @@
   },
   "124": {
     "parasha_number": 124,
-    "title": "Ha'Aretz: God Defines the Land",
+    "title": "Ha'Aretz: Yahuah Defines the Land",
     "torah": "Num 34:1-35:8",
     "haftarah": "Ezek 45:1-8",
     "apostolic": "Col 1:13-14",
@@ -995,7 +995,7 @@
     "parasha_number": 125,
     "title": "Cities of Refuge and the Law of Life",
     "torah": "Num 35:9-36:13",
-    "haftarah": "josh 20:1-6",
+    "haftarah": "Josh 20:1-6",
     "apostolic": "Rom 8:1-8",
     "pdf": ""
   },
@@ -1009,7 +1009,7 @@
   },
   "127": {
     "parasha_number": 127,
-    "title": "HaShem is a Warrior",
+    "title": "Yahuah is a Warrior",
     "torah": "Deut 2:1-3:22",
     "haftarah": "Hab 3:8-19",
     "apostolic": "Rev 19:11-21",
@@ -1017,7 +1017,7 @@
   },
   "128": {
     "parasha_number": 128,
-    "title": "Moses' Plea and God's Unchanging Purpose",
+    "title": "Moses' Plea and Yahuah's Unchanging Purpose",
     "torah": "Deut 3:23-29",
     "haftarah": "Jer 32:16-23",
     "apostolic": "Jn 5:28-29",
@@ -1027,13 +1027,13 @@
     "parasha_number": 129,
     "title": "The Gift of the Torah",
     "torah": "Deut 4:1-49",
-    "haftarah": "Jer. 20:4-11",
+    "haftarah": "Jer 20:4-11",
     "apostolic": "Heb 3:7-19",
     "pdf": ""
   },
   "130": {
     "parasha_number": 130,
-    "title": "Hearing the Voice of God Again",
+    "title": "Hearing the Voice of Yahuah Again",
     "torah": "Deut 5:1-6:3",
     "haftarah": "Josh 1:1-9",
     "apostolic": "Matt 5:17-20",
@@ -1041,7 +1041,7 @@
   },
   "131": {
     "parasha_number": 131,
-    "title": "Loving God",
+    "title": "Loving Yahuah",
     "torah": "Deut 6:4-7:26",
     "haftarah": "Zech 14:1-9",
     "apostolic": "Mk 12:28-34",
@@ -1057,7 +1057,7 @@
   },
   "133": {
     "parasha_number": 133,
-    "title": "Israel’ s Greatness is God’ s Faithfulness",
+    "title": "Israel’s Greatness is Yahuah’s Faithfulness",
     "torah": "Deut 9:1-29",
     "haftarah": "Jer 2:1-13",
     "apostolic": "Jms 4:1-10",
@@ -1065,7 +1065,7 @@
   },
   "134": {
     "parasha_number": 134,
-    "title": "Living as HaShem’ s Community",
+    "title": "Living as Yahuah’s Community",
     "torah": "Deut 10:1-11:25",
     "haftarah": "2Ki 13:22-25",
     "apostolic": "1Thess 1:8-9",
@@ -1073,7 +1073,7 @@
   },
   "135": {
     "parasha_number": 135,
-    "title": "The Unique Worship of HaShem",
+    "title": "The Unique Worship of Yahuah",
     "torah": "Deut 11:26-12:19",
     "haftarah": "Isa 54:11-55:6",
     "apostolic": "1Tim 6:13-16",
@@ -1081,7 +1081,7 @@
   },
   "136": {
     "parasha_number": 136,
-    "title": "“You are the sons of the Lord your God”",
+    "title": "“You are the sons of Yahuah”",
     "torah": "Deut 12:20-15:6",
     "haftarah": "Isa 54:2-8",
     "apostolic": "Col 3:5-11",
@@ -1100,7 +1100,7 @@
     "title": "Joy in this Life",
     "torah": "Deut 16:13-22",
     "haftarah": "Mic 6:6-8",
-    "apostolic": "Jn 7:14:24",
+    "apostolic": "Jn 7:14-24",
     "pdf": ""
   },
   "139": {
@@ -1153,7 +1153,7 @@
   },
   "145": {
     "parasha_number": 145,
-    "title": "Life within God’ s Covenant",
+    "title": "Life within Yahuah’s Covenant",
     "torah": "Deut 26:1-29:9",
     "haftarah": "Isa 60:1-22",
     "apostolic": "Col 3:1-17",
@@ -1169,7 +1169,7 @@
   },
   "147": {
     "parasha_number": 147,
-    "title": "Trusting God",
+    "title": "Trusting Yahuah",
     "torah": "Deut 31:1-13",
     "haftarah": "Isa 48:18-19",
     "apostolic": "2Ti 3:12-17",
@@ -1177,7 +1177,7 @@
   },
   "148": {
     "parasha_number": 148,
-    "title": "HaShem’ s Presence",
+    "title": "Yahuah’s Presence",
     "torah": "Deut 31:14-30",
     "haftarah": "1Ki 2:1-12",
     "apostolic": "1Tim 4:6-8",
@@ -1201,7 +1201,7 @@
   },
   "151": {
     "parasha_number": 151,
-    "title": "Parasha 151 - Vayelech (And He Went)",
+    "title": "The Word of Yahuah Remains Forever",
     "torah": "Deut 34:1-12; Gen 1:1",
     "haftarah": "Isa 2:1-4",
     "apostolic": "1Pt 1:22-25",
