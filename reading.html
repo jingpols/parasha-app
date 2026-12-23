@@ -992,6 +992,9 @@ async function fetchPassageText(sectionKey, ref, container) {
           return;
         }
 
+        // Skip text spans that are already inside a heading
+        if (el.closest("h1, h2, h3, h4, h5, h6")) return;
+
         const chapNumEl = el.querySelector(".chapternum");
         const vNumEl = el.querySelector(".versenum");
         const xrefEls = Array.from(el.querySelectorAll(".crossreference"));
