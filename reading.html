@@ -1188,8 +1188,8 @@ function expandXrefList(rawRefs, sourceLabel) {
       .map(s => s.trim())
       .filter(Boolean)
       .forEach(part => {
-        // Strip leading "ch." / "chap." / "vv." / "ver." / "see" / "cf."
-        let s = part.replace(/^(?:ch|chap|cf|see|compare|and|also)\.?\s+/i, "").trim();
+        // Strip leading prefixes (supports stacked prefixes like "See also Cited in")
+        let s = part.replace(/^(?:(?:see|cf|compare|comp|cp|cited|quoted|ch|chap|and|also|or)(?:\s+in)?\.?\s+)+/i, "").trim();
         if (!s) return;
 
         // Pattern 1: Full book + chap:verse(s), e.g. "1 Sam. 15:7" or "Gen. 10:7, 29"
@@ -1279,7 +1279,7 @@ function formatChapterFromRef(ref, contextRef = "") {
 
   let s = (ref || "")
     .replace(/[\[\]()]/g, "")
-    .replace(/^(?:see|cf|compare|and|also)\.?\s+/i, "")
+    .replace(/^(?:(?:see|cf|compare|comp|cp|cited|quoted|and|also|or)(?:\s+in)?\.?\s+)+/i, "")
     .trim();
 
   // "ver. 12, 17" / "vv. 12" -> use parent book + chapter
@@ -1433,6 +1433,7 @@ async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse
                   const restRefs = list.slice(1);
                   const headLink = `<a href="reading.html?q=${encodeURIComponent(formatChapterFromRef(headRef))}">${headRef}</a>`;
                   const restLinks = restRefs
+                    .flatMap(r => r.split(";").map(s => s.trim()).filter(Boolean))
                     .map(r => `<a href="reading.html?q=${encodeURIComponent(formatChapterFromRef(r, headRef))}">${r}</a>`)
                     .join("; ");
                   subItems.push(`<li>${headLink}${restLinks ? ` : ${restLinks}` : ""}</li>`);
@@ -1597,7 +1598,7 @@ function expandBookName(ref) {
 }
 
 function normalizeSearchRef(raw) {
-  let s = raw.replace(/\s+/g, " ").trim();
+  let s = raw.replace(/\s+/g, " ").replace(/^(?:(?:see|cf|compare|comp|cp|cited|quoted|and|also|or)(?:\s+in)?\.?\s+)+/i, "").trim();
   s = s.replace(/\bjoh\b/i, "John")
        .replace(/^ps\b/i, "Psalms")
        .replace(/^pro\b/i, "Proverbs")
