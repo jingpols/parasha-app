@@ -586,30 +586,28 @@
     margin-left: 0;
   }
 
-  /* Modern pill-style cross-reference links */
+  /* Clean inline superscript (A) cross-reference anchors */
   .xref {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    display: inline;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-    font-size: 0.62em;
+    font-size: 0.72em;
     font-weight: 700;
-    line-height: 1;
+    line-height: 0;
     color: var(--green-dark);
-    background: var(--green-light);
-    border: 1px solid var(--green-border);
-    border-radius: 999px;
-    padding: 2px 5px;
-    margin: 0 3px 0 1px;
-    vertical-align: 0.32em;
+    background: transparent;
+    border: none;
+    padding: 0 2px;
+    margin: 0 1px;
+    vertical-align: super;
     user-select: none;
     cursor: pointer;
-    transition: background 0.15s ease;
   }
 
   .xref:hover,
   .xref:active {
-    background: #c8e6c9;
+    text-decoration: underline;
+    background: var(--green-light);
+    border-radius: 3px;
   }
 
   .hl-1 { background: var(--hl-yellow); }
@@ -1525,33 +1523,48 @@ function renderPassageFromHtml(html, sectionKey, container) {
 
     const chapNumEl = el.querySelector(".chapternum");
     const vNumEl = el.querySelector(".versenum");
-    const xrefEls = Array.from(el.querySelectorAll(".crossreference"));
-    const xrefItems = xrefEls
-      .map(x => {
-        const rawTarget = x.getAttribute("data-cr") || x.querySelector("a")?.getAttribute("href") || "";
-        const crId = rawTarget.replace(/^#/, "").trim();
-        const label = x.textContent.replace(/[()]/g, "").trim();
-        const refs = xrefMap[crId] || [];
-        return { label, refs, crId };
-      })
-      .filter(x => x.label);
+    const isNewVerse = Boolean(chapNumEl || vNumEl || !currentObj);
+    const idxOffset = isNewVerse ? 0 : currentObj.xrefItems.length;
 
     const clone = el.cloneNode(true);
-    clone.querySelectorAll(".versenum, .chapternum, .crossreference").forEach(n => n.remove());
-    const cleanText = clone.textContent.replace(/\s+/g, " ").trim();
-    if (!cleanText) return;
+    clone.querySelectorAll(".versenum, .chapternum").forEach(n => n.remove());
+
+    const xrefItems = [];
+    clone.querySelectorAll(".crossreference").forEach(x => {
+      const rawTarget = x.getAttribute("data-cr") || x.querySelector("a")?.getAttribute("href") || "";
+      const crId = rawTarget.replace(/^#/, "").trim();
+      const label = x.textContent.replace(/[()]/g, "").trim();
+      const refs = xrefMap[crId] || [];
+
+      if (!label) {
+        x.remove();
+        return;
+      }
+
+      const idx = idxOffset + xrefItems.length;
+      xrefItems.push({ label, refs, crId });
+
+      const marker = doc.createElement("span");
+      marker.className = "xref";
+      marker.setAttribute("data-xref-idx", String(idx));
+      marker.textContent = `(${label})`;
+      x.replaceWith(marker);
+    });
+
+    const cleanHtml = clone.innerHTML.replace(/\s+/g, " ").trim();
+    if (!cleanHtml) return;
 
     if (chapNumEl || vNumEl) {
       const chapNum = chapNumEl ? chapNumEl.textContent.replace(/\D/g, "") : "";
       const verseNum = vNumEl ? vNumEl.textContent.replace(/\D/g, "") : (chapNum ? "1" : "");
       const key = `${el.className.split(" ")[1] || verseNum || items.length}`;
-      currentObj = { key, chapNum, verse: verseNum, xrefItems, text: cleanText };
+      currentObj = { key, chapNum, verse: verseNum, xrefItems, html: cleanHtml };
       items.push(currentObj);
     } else if (currentObj) {
-      currentObj.text += " " + cleanText;
+      currentObj.html += " " + cleanHtml;
       if (xrefItems.length) currentObj.xrefItems.push(...xrefItems);
     } else {
-      currentObj = { key: `v_${items.length}`, chapNum: "", verse: "", xrefItems, text: cleanText };
+      currentObj = { key: `v_${items.length}`, chapNum: "", verse: "", xrefItems, html: cleanHtml };
       items.push(currentObj);
     }
   });
@@ -1584,13 +1597,11 @@ function renderPassageFromHtml(html, sectionKey, container) {
     span.className = "verse-inline";
     const prefixChap = item.chapNum ? `<span class="chap-num-big">${item.chapNum}</span>` : "";
     const prefixVerse = item.verse ? `<span class="verse-num">${item.verse}</span>` : "";
-    const xrefHtml = item.xrefItems && item.xrefItems.length
-      ? item.xrefItems.map(x => `<span class="xref">${x.label}</span>`).join("")
-      : "";
-    span.innerHTML = `${prefixChap}${prefixVerse}${xrefHtml}${item.text} `;
+    span.innerHTML = `${prefixChap}${prefixVerse}${item.html} `;
 
-    span.querySelectorAll(".xref").forEach((pill, i) => {
-      const itemRef = item.xrefItems && item.xrefItems[i];
+    span.querySelectorAll(".xref").forEach(pill => {
+      const idx = parseInt(pill.getAttribute("data-xref-idx") || "-1", 10);
+      const itemRef = idx >= 0 && item.xrefItems ? item.xrefItems[idx] : null;
       if (!itemRef || !itemRef.refs.length) return;
       pill.onclick = e => {
         e.stopPropagation();
