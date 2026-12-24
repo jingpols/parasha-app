@@ -466,6 +466,38 @@
     cursor: pointer;
   }
 
+  .source-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    line-height: 1.3;
+    border: 1px solid var(--border);
+    background: #f3f4f6;
+    color: var(--muted);
+  }
+
+  .source-badge.cached {
+    background: var(--green-light);
+    border-color: var(--green-border);
+    color: var(--green-dark);
+  }
+
+  .source-badge.online {
+    background: #e0f2fe;
+    border-color: #bae6fd;
+    color: #0369a1;
+  }
+
+  .source-badge.fallback {
+    background: #fef3c7;
+    border-color: #fde68a;
+    color: #92400e;
+  }
+
   /* Modern Flowing Editorial Bible Typography */
   .verses-wrap {
     max-width: 68ch;
@@ -1027,8 +1059,17 @@ function renderPassageFromHtml(html, sectionKey, container) {
   return true;
 }
 
+function setSourceBadge(container, status, label) {
+  const card = container.closest(".section-card");
+  const badge = card ? card.querySelector(".source-badge") : null;
+  if (!badge) return;
+  badge.className = `source-badge ${status}`;
+  badge.textContent = label;
+}
+
 async function fetchPassageText(sectionKey, ref, container, forceOnline = false) {
   const bgUrl = bibleGatewayUrl(ref);
+  setSourceBadge(container, "", "Loading…");
   container.innerHTML = `<p style="color:#6b7280;font-family:-apple-system,sans-serif;font-size:14px;">Loading ${expandBookName(ref)} (${selectedVersion})...</p>`;
 
   // 1. Try parasha-data cache first (fast, offline-friendly)
@@ -1040,6 +1081,7 @@ async function fetchPassageText(sectionKey, ref, container, forceOnline = false)
       if (res.ok) {
         const data = await res.json();
         if (data && data.html_content && renderPassageFromHtml(data.html_content, sectionKey, container)) {
+          setSourceBadge(container, "cached", "Cached");
           return;
         }
       }
@@ -1071,6 +1113,7 @@ async function fetchPassageText(sectionKey, ref, container, forceOnline = false)
   }
 
   if (html && renderPassageFromHtml(html, sectionKey, container)) {
+    setSourceBadge(container, "online", "Online");
     return;
   }
 
@@ -1095,6 +1138,7 @@ async function fetchPassageText(sectionKey, ref, container, forceOnline = false)
             flow.appendChild(span);
           });
           container.appendChild(flow);
+          setSourceBadge(container, "online", "Online (KJV API)");
           return;
         }
       }
@@ -1103,6 +1147,7 @@ async function fetchPassageText(sectionKey, ref, container, forceOnline = false)
     }
   }
 
+  setSourceBadge(container, "fallback", "Unavailable");
   container.innerHTML = `
     <div class="fallback-note">
       Could not fetch <strong>${selectedVersion}</strong> right now.
@@ -1123,6 +1168,7 @@ function renderSearchSection(query) {
     <div class="chapter-title-row">
       <h2 class="chapter-heading">${ref}</h2>
       <div class="header-actions">
+        <span class="source-badge">Loading…</span>
         <a class="mini-link" href="${commentaryUrl(ref, 'Clarke')}" target="_blank" rel="noopener">Commentary</a>
         <button class="mini-link refetch-btn" type="button">Refetch</button>
       </div>
@@ -1183,6 +1229,7 @@ function renderSections() {
           <option value="Henry">Matthew Henry</option>
         </select>
         <a class="mini-link" href="${bibleGatewayUrl(part.ref)}" target="_blank" rel="noopener">BibleGateway</a>
+        <span class="source-badge">Loading…</span>
       </div>
       <div class="verses-wrap"></div>
     `;
