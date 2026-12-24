@@ -654,6 +654,135 @@
     opacity: 1;
     transform: translateX(-50%) translateY(0);
   }
+
+  /* Clickable Title & Floating Chapter Jumper Modal */
+  .clickable-title {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .clickable-title::after {
+    content: "▾";
+    font-size: 0.78em;
+    opacity: 0.85;
+  }
+
+  .jump-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 80;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 12px;
+  }
+
+  .jump-modal-backdrop.open {
+    display: flex;
+  }
+
+  .jump-modal {
+    width: 100%;
+    max-width: 520px;
+    max-height: 78dvh;
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 14px 14px calc(16px + env(safe-area-inset-bottom));
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .jump-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+
+  .jump-modal-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--green-dark);
+  }
+
+  .jump-modal-close {
+    border: none;
+    background: #f3f4f6;
+    color: #374151;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .jump-modal-body {
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
+  .book-jump-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .book-jump-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--heading);
+  }
+
+  .book-select {
+    flex: 1;
+    max-width: 220px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #1f2937;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 7px 10px;
+    cursor: pointer;
+  }
+
+  .chap-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 7px;
+  }
+
+  .chap-jump-btn {
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    color: #1f2937;
+    border-radius: 8px;
+    padding: 9px 0;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .chap-jump-btn.active {
+    background: var(--green);
+    border-color: var(--green);
+    color: #ffffff;
+  }
 </style>
 </head>
 <body>
@@ -725,6 +854,22 @@
   <main id="sectionsContainer"></main>
 </div>
 
+<div class="jump-modal-backdrop" id="chapJumpModal" role="dialog" aria-modal="true" aria-label="Jump to chapter">
+  <div class="jump-modal">
+    <div class="jump-modal-header">
+      <h2 class="jump-modal-title" id="chapJumpLabel">Jump to chapter</h2>
+      <button class="jump-modal-close" id="chapJumpClose" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="jump-modal-body">
+      <div class="book-jump-row">
+        <span class="book-jump-label">Book</span>
+        <select class="book-select" id="bookJumpSelect" aria-label="Select book"></select>
+      </div>
+      <div class="chap-grid" id="chapJumpGrid"></div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -772,6 +917,63 @@ function getAdjacentChapter(bookName, chapter, dir) {
   }
   return null;
 }
+
+let jumperState = null;
+
+function buildChapterGrid(bookName, activeChapter) {
+  const label = document.getElementById("chapJumpLabel");
+  const grid = document.getElementById("chapJumpGrid");
+  const entry = BIBLE_BOOKS.find(([b]) => b.toLowerCase() === bookName.toLowerCase());
+  if (!entry) return;
+
+  const [matchedBook, totalChaps] = entry;
+  label.textContent = `${matchedBook} (${totalChaps} chapter${totalChaps === 1 ? "" : "s"})`;
+  grid.innerHTML = "";
+
+  for (let ch = 1; ch <= totalChaps; ch++) {
+    const a = document.createElement("a");
+    a.className = `chap-jump-btn${matchedBook === jumperState?.book && ch === activeChapter ? " active" : ""}`;
+    a.textContent = ch;
+    a.href = `reading.html?q=${encodeURIComponent(`${matchedBook} ${ch}`)}`;
+    grid.appendChild(a);
+  }
+}
+
+function openChapterJumper(bookName, activeChapter) {
+  const modal = document.getElementById("chapJumpModal");
+  const select = document.getElementById("bookJumpSelect");
+  const entry = BIBLE_BOOKS.find(([b]) => b.toLowerCase() === bookName.toLowerCase());
+  if (!entry) return;
+
+  const [matchedBook] = entry;
+  jumperState = { book: matchedBook, chapter: activeChapter };
+
+  if (!select.options.length) {
+    BIBLE_BOOKS.forEach(([b]) => {
+      const opt = document.createElement("option");
+      opt.value = b;
+      opt.textContent = b;
+      select.appendChild(opt);
+    });
+  }
+
+  select.value = matchedBook;
+  select.onchange = () => {
+    buildChapterGrid(select.value, jumperState.chapter);
+  };
+
+  buildChapterGrid(matchedBook, activeChapter);
+  modal.classList.add("open");
+}
+
+function closeChapterJumper() {
+  document.getElementById("chapJumpModal").classList.remove("open");
+}
+
+document.getElementById("chapJumpClose").addEventListener("click", closeChapterJumper);
+document.getElementById("chapJumpModal").addEventListener("click", e => {
+  if (e.target.id === "chapJumpModal") closeChapterJumper();
+});
 
 const params = new URLSearchParams(window.location.search);
 const parashaId = parseInt(params.get("id") || "1", 10);
@@ -1217,6 +1419,13 @@ function renderSearchSection(query) {
   `;
 
   const versesWrap = card.querySelector(".verses-wrap");
+  const parsedRef = parseSingleChapter(ref);
+  if (parsedRef) {
+    const headingEl = card.querySelector(".chapter-heading");
+    headingEl.classList.add("clickable-title");
+    headingEl.onclick = () => openChapterJumper(parsedRef.book, parsedRef.chapter);
+  }
+
   card.querySelector(".refetch-btn").onclick = () => {
     fetchPassageText("search", ref, versesWrap, true);
     showToast(`Refreshing ${ref}`);
@@ -1321,7 +1530,8 @@ async function init() {
       const displayTitle = normalizeSearchRef(searchQuery);
       document.title = displayTitle;
       badgeEl.classList.add("hidden");
-      document.getElementById("parashaTitle").textContent = displayTitle;
+      const titleEl = document.getElementById("parashaTitle");
+      titleEl.textContent = displayTitle;
       updateNavLabel();
 
       const parsed = parseSingleChapter(displayTitle);
@@ -1347,6 +1557,9 @@ async function init() {
             window.location.href = `reading.html?q=${encodeURIComponent(`${nextTarget.book} ${nextTarget.chapter}`)}`;
           }
         };
+
+        titleEl.classList.add("clickable-title");
+        titleEl.onclick = () => openChapterJumper(parsed.book, parsed.chapter);
       }
 
       renderVersionChips();
