@@ -603,6 +603,13 @@
     margin: 0 3px 0 1px;
     vertical-align: 0.32em;
     user-select: none;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .xref:hover,
+  .xref:active {
+    background: #c8e6c9;
   }
 
   .hl-1 { background: var(--hl-yellow); }
@@ -783,6 +790,155 @@
     border-color: var(--green);
     color: #ffffff;
   }
+
+  /* Cross References Modal */
+  .xref-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 85;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .xref-modal-backdrop.open {
+    display: flex;
+  }
+
+  .xref-modal {
+    width: 100%;
+    max-width: 440px;
+    max-height: 82dvh;
+    background: #f5f3fa;
+    border-radius: 22px;
+    padding: 20px 18px 16px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .xref-modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .xref-modal-title {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 500;
+    line-height: 1.28;
+    color: #1f2937;
+  }
+
+  .xref-mode-badge {
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b7280;
+    padding-top: 4px;
+    flex-shrink: 0;
+  }
+
+  .xref-modal-body {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-right: 2px;
+  }
+
+  .xref-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #e9eff7;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+  }
+
+  .xref-card-ref {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1b6ca8;
+  }
+
+  .xref-open-btn {
+    border: none;
+    background: transparent;
+    color: #4b5563;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .xref-open-btn:active {
+    background: rgba(0, 0, 0, 0.08);
+  }
+
+  .xref-card-text {
+    font-size: 15px;
+    line-height: 1.6;
+    color: #1f2937;
+    margin: 0 0 10px;
+  }
+
+  .xref-card-text sup {
+    font-size: 0.72em;
+    font-weight: 700;
+    color: #4b5563;
+    margin-right: 3px;
+  }
+
+  .xref-sublist {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: #2f5e8a;
+  }
+
+  .xref-sublist li {
+    margin-bottom: 4px;
+  }
+
+  .xref-sublist a {
+    color: #2f5e8a;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .xref-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 12px;
+  }
+
+  .xref-close-btn {
+    border: none;
+    background: transparent;
+    color: #4c5a8a;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .xref-close-btn:active {
+    background: rgba(76, 90, 138, 0.12);
+  }
 </style>
 </head>
 <body>
@@ -866,6 +1022,19 @@
         <select class="book-select" id="bookJumpSelect" aria-label="Select book"></select>
       </div>
       <div class="chap-grid" id="chapJumpGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div class="xref-modal-backdrop" id="xrefModal" role="dialog" aria-modal="true" aria-label="Cross References">
+  <div class="xref-modal">
+    <div class="xref-modal-header">
+      <h2 class="xref-modal-title" id="xrefModalTitle">Cross References</h2>
+      <span class="xref-mode-badge" id="xrefModeBadge">Live</span>
+    </div>
+    <div class="xref-modal-body" id="xrefModalBody"></div>
+    <div class="xref-modal-footer">
+      <button class="xref-close-btn" id="xrefModalClose" type="button">Close</button>
     </div>
   </div>
 </div>
@@ -973,6 +1142,125 @@ function closeChapterJumper() {
 document.getElementById("chapJumpClose").addEventListener("click", closeChapterJumper);
 document.getElementById("chapJumpModal").addEventListener("click", e => {
   if (e.target.id === "chapJumpModal") closeChapterJumper();
+});
+
+function extractXrefMap(doc) {
+  const map = {};
+  doc.querySelectorAll(".crossrefs li").forEach(li => {
+    const id = li.id || "";
+    const links = Array.from(li.querySelectorAll("a.bibleref"))
+      .map(a => a.textContent.trim())
+      .filter(Boolean);
+    if (id && links.length) {
+      map[id] = links;
+    }
+  });
+  return map;
+}
+
+function formatChapterFromRef(ref) {
+  const m = ref.match(/^((?:[1-3]\s*)?[A-Za-z\.]+(?:\s+[A-Za-z]+)?)\s+(\d+)/);
+  if (!m) return expandBookName(ref);
+  return `${expandBookName(m[1].trim())} ${m[2]}`;
+}
+
+async function openXrefModal(sourceLabel, refs, isCachedSource) {
+  const modal = document.getElementById("xrefModal");
+  const titleEl = document.getElementById("xrefModalTitle");
+  const badgeEl = document.getElementById("xrefModeBadge");
+  const bodyEl = document.getElementById("xrefModalBody");
+
+  titleEl.textContent = `Cross References for ${sourceLabel}`;
+  badgeEl.textContent = isCachedSource ? "Cached" : "Live";
+  bodyEl.innerHTML = `<p style="color:#6b7280;font-size:14px;margin:0;">Loading cross references...</p>`;
+  modal.classList.add("open");
+
+  const uniqueRefs = [...new Set(refs)].slice(0, 6);
+  const cardsHtml = [];
+
+  for (const rawRef of uniqueRefs) {
+    const expandedRef = expandBookName(rawRef);
+    const chapTarget = formatChapterFromRef(expandedRef);
+    const openUrl = `reading.html?q=${encodeURIComponent(chapTarget)}`;
+    const bgUrl = bibleGatewayUrl(expandedRef);
+
+    let verseHtml = "";
+    let subRefsHtml = "";
+
+    const proxies = [
+      `https://calm-lab-82e3.rjacobp.workers.dev/?url=${encodeURIComponent(bgUrl)}`,
+      `https://api.allorigins.win/raw?url=${encodeURIComponent(bgUrl)}`
+    ];
+
+    for (const proxyUrl of proxies) {
+      try {
+        const res = await fetchWithTimeout(proxyUrl, 6000);
+        if (res.ok) {
+          const text = await res.text();
+          if (text.includes("passage-text")) {
+            const doc = new DOMParser().parseFromString(text, "text/html");
+            const pEl = doc.querySelector(".passage-text");
+            if (pEl) {
+              const xrefMap = extractXrefMap(doc);
+              const subItems = [];
+              pEl.querySelectorAll(".crossreference").forEach(sup => {
+                const crId = (sup.getAttribute("data-cr") || "").replace(/^#/, "");
+                const list = xrefMap[crId];
+                if (list && list.length) {
+                  const links = list
+                    .map(r => `<a href="reading.html?q=${encodeURIComponent(formatChapterFromRef(r))}">${r}</a>`)
+                    .join("; ");
+                  subItems.push(`<li>${links}</li>`);
+                }
+              });
+
+              pEl.querySelectorAll(".footnotes, .footnote, .full-chap-link, .passage-other-trans, .crossrefs, h3, h4").forEach(n => n.remove());
+              const cleanText = pEl.textContent.replace(/\s+/g, " ").trim();
+              verseHtml = `<p class="xref-card-text">${cleanText}</p>`;
+              if (subItems.length) {
+                subRefsHtml = `<ol class="xref-sublist">${subItems.slice(0, 4).join("")}</ol>`;
+              }
+              break;
+            }
+          }
+        }
+      } catch {
+        // try next proxy
+      }
+    }
+
+    if (!verseHtml) {
+      verseHtml = `<p class="xref-card-text" style="color:#6b7280;">Tap the icon above to open ${expandedRef}.</p>`;
+    }
+
+    cardsHtml.push(`
+      <div>
+        <div class="xref-card-head">
+          <span class="xref-card-ref">${expandedRef}</span>
+          <a class="xref-open-btn" href="${openUrl}" title="Open chapter" aria-label="Open ${expandedRef}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+              <polyline points="15 3 21 3 21 9"/>
+              <line x1="10" y1="14" x2="21" y2="3"/>
+            </svg>
+          </a>
+        </div>
+        ${verseHtml}
+        ${subRefsHtml}
+      </div>
+    `);
+  }
+
+  bodyEl.innerHTML = cardsHtml.join("");
+}
+
+function closeXrefModal() {
+  document.getElementById("xrefModal").classList.remove("open");
+}
+
+document.getElementById("xrefModalClose").addEventListener("click", closeXrefModal);
+document.getElementById("xrefModal").addEventListener("click", e => {
+  if (e.target.id === "xrefModal") closeXrefModal();
 });
 
 const params = new URLSearchParams(window.location.search);
@@ -1212,6 +1500,8 @@ function renderPassageFromHtml(html, sectionKey, container) {
   const passageEl = doc.querySelector(".passage-text");
   if (!passageEl) return false;
 
+  const xrefMap = extractXrefMap(doc);
+
   passageEl
     .querySelectorAll(".footnotes, .footnote, .full-chap-link, .passage-other-trans, .crossrefs")
     .forEach(el => el.remove());
@@ -1235,9 +1525,12 @@ function renderPassageFromHtml(html, sectionKey, container) {
     const chapNumEl = el.querySelector(".chapternum");
     const vNumEl = el.querySelector(".versenum");
     const xrefEls = Array.from(el.querySelectorAll(".crossreference"));
-    const xrefs = xrefEls
-      .map(x => x.textContent.replace(/[()]/g, "").trim())
-      .filter(Boolean);
+    const xrefItems = xrefEls
+      .map(x => ({
+        label: x.textContent.replace(/[()]/g, "").trim(),
+        refs: xrefMap[(x.getAttribute("data-cr") || "").replace(/^#/, "")] || []
+      }))
+      .filter(x => x.label && x.refs.length);
 
     const clone = el.cloneNode(true);
     clone.querySelectorAll(".versenum, .chapternum, .crossreference").forEach(n => n.remove());
@@ -1248,13 +1541,13 @@ function renderPassageFromHtml(html, sectionKey, container) {
       const chapNum = chapNumEl ? chapNumEl.textContent.replace(/\D/g, "") : "";
       const verseNum = vNumEl ? vNumEl.textContent.replace(/\D/g, "") : (chapNum ? "1" : "");
       const key = `${el.className.split(" ")[1] || verseNum || items.length}`;
-      currentObj = { key, chapNum, verse: verseNum, xrefs, text: cleanText };
+      currentObj = { key, chapNum, verse: verseNum, xrefItems, text: cleanText };
       items.push(currentObj);
     } else if (currentObj) {
       currentObj.text += " " + cleanText;
-      if (xrefs.length) currentObj.xrefs.push(...xrefs);
+      if (xrefItems.length) currentObj.xrefItems.push(...xrefItems);
     } else {
-      currentObj = { key: `v_${items.length}`, chapNum: "", verse: "", xrefs, text: cleanText };
+      currentObj = { key: `v_${items.length}`, chapNum: "", verse: "", xrefItems, text: cleanText };
       items.push(currentObj);
     }
   });
@@ -1287,10 +1580,21 @@ function renderPassageFromHtml(html, sectionKey, container) {
     span.className = "verse-inline";
     const prefixChap = item.chapNum ? `<span class="chap-num-big">${item.chapNum}</span>` : "";
     const prefixVerse = item.verse ? `<span class="verse-num">${item.verse}</span>` : "";
-    const xrefHtml = item.xrefs && item.xrefs.length
-      ? `<span class="xref">${item.xrefs.slice(0, 1).join("")}</span>`
+    const xrefHtml = item.xrefItems && item.xrefItems.length
+      ? item.xrefItems.map(x => `<span class="xref">${x.label}</span>`).join("")
       : "";
     span.innerHTML = `${prefixChap}${prefixVerse}${xrefHtml}${item.text} `;
+
+    span.querySelectorAll(".xref").forEach((pill, i) => {
+      const itemRef = item.xrefItems && item.xrefItems[i];
+      if (!itemRef) return;
+      pill.onclick = e => {
+        e.stopPropagation();
+        const sourceTitle = expandBookName(item.key.replace(/-/g, " "));
+        const isCached = Boolean(container.closest(".section-card")?.querySelector(".source-badge.cached"));
+        openXrefModal(sourceTitle, itemRef.refs, isCached);
+      };
+    });
 
     const key = `${searchQuery ? "q_" + searchQuery : parashaId}_${sectionKey}_${item.key}`;
     attachHighlight(span, key);
