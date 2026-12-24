@@ -492,6 +492,32 @@
     min-width: 78px;
   }
 
+  .install-btn {
+    width: 100%;
+    margin-top: 14px;
+    padding: 11px 14px;
+    border: none;
+    border-radius: 8px;
+    background: #4c9a3d;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .install-btn:active {
+    background: #3e8031;
+  }
+
+  .install-btn:disabled {
+    opacity: 0.65;
+    cursor: default;
+  }
+
   .modal-actions {
     display: flex;
     flex-wrap: wrap;
@@ -654,6 +680,9 @@
     <h2>Parasha App</h2>
     <p>Cross-platform web edition for Torah, Haftarah, and Apostolic readings.</p>
     <p>Tap any reading to open its passages on Bible Gateway in your chosen translation (<strong>BV</strong>) or save a bookmark on this device.</p>
+    <button class="install-btn" id="installAppBtn" type="button">
+      Add to Home Screen
+    </button>
     <div class="modal-actions">
       <button class="btn btn-primary" id="infoCloseBtn" type="button">Got it</button>
     </div>
@@ -1007,11 +1036,52 @@ document.getElementById("infoCloseBtn").addEventListener("click", () => {
   });
 });
 
+// One-tap Add to Home Screen / PWA Install
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+
+let deferredInstallPrompt = null;
+const installAppBtn = document.getElementById("installAppBtn");
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  if (installAppBtn) installAppBtn.textContent = "Install App / Add to Home Screen";
+});
+
+if (installAppBtn) {
+  installAppBtn.addEventListener("click", async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (outcome === "accepted") {
+        showToast("Installing Parasha...");
+        document.getElementById("infoModal").classList.remove("open");
+      }
+    } else {
+      alert(
+        "To add Parasha to your home screen:\n\n" +
+        "• Edge (Android): Menu (≡) → Add to phone\n" +
+        "• Chrome (Android): Menu (⋮) → Add to Home screen\n" +
+        "• Safari (iPhone): Share → Add to Home Screen"
+      );
+    }
+  });
+}
+
+window.addEventListener("appinstalled", () => {
+  if (installAppBtn) {
+    installAppBtn.textContent = "Already Installed";
+    installAppBtn.disabled = true;
+  }
+});
+
 init();
-  openDetailModal = function(r) {
+openDetailModal = function(r) {
   window.location.href = `reading.html?id=${r.parasha_number}`;
 };
-
 </script>
 </body>
 </html>
