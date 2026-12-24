@@ -1147,10 +1147,10 @@ document.getElementById("chapJumpModal").addEventListener("click", e => {
 function extractXrefMap(doc) {
   const map = {};
   doc.querySelectorAll(".crossrefs li").forEach(li => {
-    const id = li.id || "";
-    const links = Array.from(li.querySelectorAll("a.bibleref"))
+    const id = (li.id || li.getAttribute("data-cr") || "").replace(/^#/, "").trim();
+    const links = Array.from(li.querySelectorAll("a.bibleref, a"))
       .map(a => a.textContent.trim())
-      .filter(Boolean);
+      .filter(t => t && /\d/.test(t));
     if (id && links.length) {
       map[id] = links;
     }
@@ -1204,7 +1204,8 @@ async function openXrefModal(sourceLabel, refs, isCachedSource) {
               const xrefMap = extractXrefMap(doc);
               const subItems = [];
               pEl.querySelectorAll(".crossreference").forEach(sup => {
-                const crId = (sup.getAttribute("data-cr") || "").replace(/^#/, "");
+                const rawTarget = sup.getAttribute("data-cr") || sup.querySelector("a")?.getAttribute("href") || "";
+                const crId = rawTarget.replace(/^#/, "").trim();
                 const list = xrefMap[crId];
                 if (list && list.length) {
                   const links = list
@@ -1526,11 +1527,14 @@ function renderPassageFromHtml(html, sectionKey, container) {
     const vNumEl = el.querySelector(".versenum");
     const xrefEls = Array.from(el.querySelectorAll(".crossreference"));
     const xrefItems = xrefEls
-      .map(x => ({
-        label: x.textContent.replace(/[()]/g, "").trim(),
-        refs: xrefMap[(x.getAttribute("data-cr") || "").replace(/^#/, "")] || []
-      }))
-      .filter(x => x.label && x.refs.length);
+      .map(x => {
+        const rawTarget = x.getAttribute("data-cr") || x.querySelector("a")?.getAttribute("href") || "";
+        const crId = rawTarget.replace(/^#/, "").trim();
+        const label = x.textContent.replace(/[()]/g, "").trim();
+        const refs = xrefMap[crId] || [];
+        return { label, refs, crId };
+      })
+      .filter(x => x.label);
 
     const clone = el.cloneNode(true);
     clone.querySelectorAll(".versenum, .chapternum, .crossreference").forEach(n => n.remove());
@@ -1587,7 +1591,7 @@ function renderPassageFromHtml(html, sectionKey, container) {
 
     span.querySelectorAll(".xref").forEach((pill, i) => {
       const itemRef = item.xrefItems && item.xrefItems[i];
-      if (!itemRef) return;
+      if (!itemRef || !itemRef.refs.length) return;
       pill.onclick = e => {
         e.stopPropagation();
         const sourceTitle = expandBookName(item.key.replace(/-/g, " "));
