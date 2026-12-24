@@ -699,6 +699,7 @@
 const VERSION_KEY = "parasha_bible_version_v1";
 const HIGHLIGHTS_KEY = "parasha_highlights_v1";
 const FONT_SIZE_KEY = "parasha_font_size_v1";
+const PARASHA_CACHE_BASE = "https://jingpols.github.io/parasha-data/parasha_cache";
 
 const params = new URLSearchParams(window.location.search);
 const parashaId = parseInt(params.get("id") || "1", 10);
@@ -932,14 +933,126 @@ function attachHighlight(el, key) {
   };
 }
 
-async function fetchPassageText(sectionKey, ref, container) {
+function renderPassageFromHtml(html, sectionKey, container) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const passageEl = doc.querySelector(".passage-text");
+  if (!passageEl) return false;
+
+  passageEl
+    .querySelectorAll(".footnotes, .footnote, .full-chap-link, .passage-other-trans, .crossrefs")
+    .forEach(el => el.remove());
+
+  const items = [];
+  let currentObj = null;
+
+  passageEl.querySelectorAll("span.text, h3, h4").forEach(el => {
+    if (el.tagName === "H3" || el.tagName === "H4") {
+      const headingText = el.textContent.trim();
+      if (headingText) {
+        items.push({ heading: headingText });
+        currentObj = null;
+      }
+      return;
+    }
+
+    // Skip text spans that are already inside a heading
+    if (el.closest("h1, h2, h3, h4, h5, h6")) return;
+
+    const chapNumEl = el.querySelector(".chapternum");
+    const vNumEl = el.querySelector(".versenum");
+    const xrefEls = Array.from(el.querySelectorAll(".crossreference"));
+    const xrefs = xrefEls
+      .map(x => x.textContent.replace(/[()]/g, "").trim())
+      .filter(Boolean);
+
+    const clone = el.cloneNode(true);
+    clone.querySelectorAll(".versenum, .chapternum, .crossreference").forEach(n => n.remove());
+    const cleanText = clone.textContent.replace(/\s+/g, " ").trim();
+    if (!cleanText) return;
+
+    if (chapNumEl || vNumEl) {
+      const chapNum = chapNumEl ? chapNumEl.textContent.replace(/\D/g, "") : "";
+      const verseNum = vNumEl ? vNumEl.textContent.replace(/\D/g, "") : (chapNum ? "1" : "");
+      const key = `${el.className.split(" ")[1] || verseNum || items.length}`;
+      currentObj = { key, chapNum, verse: verseNum, xrefs, text: cleanText };
+      items.push(currentObj);
+    } else if (currentObj) {
+      currentObj.text += " " + cleanText;
+      if (xrefs.length) currentObj.xrefs.push(...xrefs);
+    } else {
+      currentObj = { key: `v_${items.length}`, chapNum: "", verse: "", xrefs, text: cleanText };
+      items.push(currentObj);
+    }
+  });
+
+  if (items.length === 0) return false;
+
+  container.innerHTML = "";
+  let flow = document.createElement("p");
+  flow.className = "passage-flow";
+
+  const flushFlow = () => {
+    if (flow.childNodes.length) {
+      container.appendChild(flow);
+      flow = document.createElement("p");
+      flow.className = "passage-flow";
+    }
+  };
+
+  items.forEach(item => {
+    if (item.heading) {
+      flushFlow();
+      const h = document.createElement("h3");
+      h.className = "passage-subheading";
+      h.textContent = item.heading;
+      container.appendChild(h);
+      return;
+    }
+
+    const span = document.createElement("span");
+    span.className = "verse-inline";
+    const prefixChap = item.chapNum ? `<span class="chap-num-big">${item.chapNum}</span>` : "";
+    const prefixVerse = item.verse ? `<span class="verse-num">${item.verse}</span>` : "";
+    const xrefHtml = item.xrefs && item.xrefs.length
+      ? `<span class="xref">${item.xrefs.slice(0, 1).join("")}</span>`
+      : "";
+    span.innerHTML = `${prefixChap}${prefixVerse}${xrefHtml}${item.text} `;
+
+    const key = `${searchQuery ? "q_" + searchQuery : parashaId}_${sectionKey}_${item.key}`;
+    attachHighlight(span, key);
+    flow.appendChild(span);
+  });
+
+  flushFlow();
+  return true;
+}
+
+async function fetchPassageText(sectionKey, ref, container, forceOnline = false) {
   const bgUrl = bibleGatewayUrl(ref);
+  container.innerHTML = `<p style="color:#6b7280;font-family:-apple-system,sans-serif;font-size:14px;">Loading ${expandBookName(ref)} (${selectedVersion})...</p>`;
+
+  // 1. Try parasha-data cache first (fast, offline-friendly)
+  if (sectionKey !== "search" && !forceOnline) {
+    const paddedId = String(parashaId).padStart(3, "0");
+    const cacheUrl = `${PARASHA_CACHE_BASE}/${encodeURIComponent(selectedVersion)}/${paddedId}/${sectionKey}.json`;
+    try {
+      const res = await fetchWithTimeout(cacheUrl, 5000);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.html_content && renderPassageFromHtml(data.html_content, sectionKey, container)) {
+          return;
+        }
+      }
+    } catch {
+      // fall through to online proxies
+    }
+  }
+
+  // 2. Fallback to online proxies
   const proxies = [
     `https://calm-lab-82e3.rjacobp.workers.dev/?url=${encodeURIComponent(bgUrl)}`,
     `https://api.allorigins.win/raw?url=${encodeURIComponent(bgUrl)}`
   ];
-
-  container.innerHTML = `<p style="color:#6b7280;font-family:-apple-system,sans-serif;font-size:14px;">Loading ${expandBookName(ref)} (${selectedVersion})...</p>`;
 
   let html = "";
   for (const proxyUrl of proxies) {
@@ -957,100 +1070,11 @@ async function fetchPassageText(sectionKey, ref, container) {
     }
   }
 
-  if (html) {
-    const doc = new DOMParser().parseFromString(html, "text/html");
-    const passageEl = doc.querySelector(".passage-text");
-    if (passageEl) {
-      passageEl
-        .querySelectorAll(".footnotes, .footnote, .full-chap-link, .passage-other-trans, .crossrefs")
-        .forEach(el => el.remove());
-
-      const items = [];
-      let currentObj = null;
-
-      passageEl.querySelectorAll("span.text, h3, h4").forEach(el => {
-        if (el.tagName === "H3" || el.tagName === "H4") {
-          const headingText = el.textContent.trim();
-          if (headingText) {
-            items.push({ heading: headingText });
-            currentObj = null;
-          }
-          return;
-        }
-
-        // Skip text spans that are already inside a heading
-        if (el.closest("h1, h2, h3, h4, h5, h6")) return;
-
-        const chapNumEl = el.querySelector(".chapternum");
-        const vNumEl = el.querySelector(".versenum");
-        const xrefEls = Array.from(el.querySelectorAll(".crossreference"));
-        const xrefs = xrefEls
-          .map(x => x.textContent.replace(/[()]/g, "").trim())
-          .filter(Boolean);
-
-        const clone = el.cloneNode(true);
-        clone.querySelectorAll(".versenum, .chapternum, .crossreference").forEach(n => n.remove());
-        const cleanText = clone.textContent.replace(/\s+/g, " ").trim();
-        if (!cleanText) return;
-
-        if (chapNumEl || vNumEl) {
-          const chapNum = chapNumEl ? chapNumEl.textContent.replace(/\D/g, "") : "";
-          const verseNum = vNumEl ? vNumEl.textContent.replace(/\D/g, "") : (chapNum ? "1" : "");
-          const key = `${el.className.split(" ")[1] || verseNum || items.length}`;
-          currentObj = { key, chapNum, verse: verseNum, xrefs, text: cleanText };
-          items.push(currentObj);
-        } else if (currentObj) {
-          currentObj.text += " " + cleanText;
-          if (xrefs.length) currentObj.xrefs.push(...xrefs);
-        } else {
-          currentObj = { key: `v_${items.length}`, chapNum: "", verse: "", xrefs, text: cleanText };
-          items.push(currentObj);
-        }
-      });
-
-      if (items.length > 0) {
-        container.innerHTML = "";
-        let flow = document.createElement("p");
-        flow.className = "passage-flow";
-
-        const flushFlow = () => {
-          if (flow.childNodes.length) {
-            container.appendChild(flow);
-            flow = document.createElement("p");
-            flow.className = "passage-flow";
-          }
-        };
-
-        items.forEach(item => {
-          if (item.heading) {
-            flushFlow();
-            const h = document.createElement("h3");
-            h.className = "passage-subheading";
-            h.textContent = item.heading;
-            container.appendChild(h);
-            return;
-          }
-
-          const span = document.createElement("span");
-          span.className = "verse-inline";
-          const prefixChap = item.chapNum ? `<span class="chap-num-big">${item.chapNum}</span>` : "";
-          const prefixVerse = item.verse ? `<span class="verse-num">${item.verse}</span>` : "";
-          const xrefHtml = item.xrefs && item.xrefs.length
-            ? `<span class="xref">${item.xrefs.slice(0, 1).join("")}</span>`
-            : "";
-          span.innerHTML = `${prefixChap}${prefixVerse}${xrefHtml}${item.text} `;
-
-          const key = `${searchQuery ? "q_" + searchQuery : parashaId}_${sectionKey}_${item.key}`;
-          attachHighlight(span, key);
-          flow.appendChild(span);
-        });
-
-        flushFlow();
-        return;
-      }
-    }
+  if (html && renderPassageFromHtml(html, sectionKey, container)) {
+    return;
   }
 
+  // 3. Final fallback for KJV
   if (selectedVersion === "KJV") {
     try {
       const cleanRef = expandBookName(ref).split(";")[0].trim();
@@ -1108,7 +1132,7 @@ function renderSearchSection(query) {
 
   const versesWrap = card.querySelector(".verses-wrap");
   card.querySelector(".refetch-btn").onclick = () => {
-    fetchPassageText("search", ref, versesWrap);
+    fetchPassageText("search", ref, versesWrap, true);
     showToast(`Refreshing ${ref}`);
   };
 
@@ -1171,7 +1195,7 @@ function renderSections() {
 
     const versesWrap = card.querySelector(".verses-wrap");
     card.querySelector(".refetch-btn").onclick = () => {
-      fetchPassageText(part.key, part.ref, versesWrap);
+      fetchPassageText(part.key, part.ref, versesWrap, true);
       showToast(`Refreshing ${part.label}`);
     };
 
