@@ -76,35 +76,26 @@
     gap: 10px;
   }
 
-  .mode-pill {
-    display: inline-flex;
-    align-items: center;
-    background: var(--blue);
-    border-radius: 999px;
-    padding: 3px;
-    gap: 2px;
-  }
-
-  .mode-btn {
+  .version-pill-btn {
     border: none;
-    background: transparent;
+    background: var(--blue);
     color: #ffffff;
     font-size: 13px;
     font-weight: 700;
-    padding: 6px 10px;
+    padding: 8px 14px;
     border-radius: 999px;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
     transition: background 0.15s ease;
   }
 
-  .mode-btn.active {
-    background: rgba(255, 255, 255, 0.24);
+  .version-pill-btn:active {
+    background: var(--blue-dark);
   }
 
-  .mode-btn svg {
+  .version-pill-btn svg {
     width: 14px;
     height: 14px;
     stroke: currentColor;
@@ -756,20 +747,10 @@
     <h1 class="app-title">Parasha</h1>
 
     <div class="topbar-right">
-      <div class="mode-pill" role="group" aria-label="View modes">
-        <button class="mode-btn active" id="plBtn" type="button" title="Parasha List">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2 1-1.2 1.8"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>
-          PL
-        </button>
-        <button class="mode-btn" id="bvBtn" type="button" title="Bible Version">
-          <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
-          <span id="bvLabel">BV</span>
-        </button>
-        <button class="mode-btn" id="vmBtn" type="button" title="Verse Match">
-          <svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>
-          VM
-        </button>
-      </div>
+      <button class="version-pill-btn" id="bvBtn" type="button" title="Bible Version">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        <span id="bvLabel">BV</span>
+      </button>
 
       <button class="info-btn" id="infoBtn" type="button" aria-label="About Parasha App">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
@@ -1080,11 +1061,6 @@ function deleteBookmarkByIndex(rawIndex) {
 function isBookmarked(id) {
   const target = Number(id);
   return getNormalizedBookmarks().some(b => b.parashaId !== "" && Number(b.parashaId) === target);
-}
-
-function bibleGatewayUrl(reference) {
-  const cleaned = reference.replace(/\(E\)/gi, "").trim();
-  return `https://www.biblegateway.com/passage/?search=${encodeURIComponent(cleaned)}&version=${encodeURIComponent(selectedVersion)}`;
 }
 
 function formatReadingText(r) {
@@ -1404,9 +1380,7 @@ document.getElementById("searchBtn").addEventListener("click", () => {
   const q = searchInput.value.trim();
   if (q) {
     try {
-      if (typeof VERSION_KEY !== "undefined" && typeof selectedVersion !== "undefined") {
-        localStorage.setItem(VERSION_KEY, selectedVersion);
-      }
+      localStorage.setItem(VERSION_KEY, selectedVersion);
     } catch (e) {}
     window.location.href = `reading.html?q=${encodeURIComponent(q)}`;
   } else {
@@ -1427,20 +1401,6 @@ bookmarksToggle.addEventListener("click", () => {
 
 document.getElementById("bvBtn").addEventListener("click", () => {
   document.getElementById("versionModal").classList.add("open");
-});
-
-document.getElementById("plBtn").addEventListener("click", () => {
-  document.getElementById("bookFilter").value = "all";
-  activeTagFilter = "";
-  searchInput.value = "";
-  clearSearchBtn.classList.remove("visible");
-  renderBookmarksPanel();
-  renderReadings();
-  window.scrollTo({ top: 0, behavior: "smooth" });
-});
-
-document.getElementById("vmBtn").addEventListener("click", () => {
-  showToast("Verse Match (VM) ready to connect next");
 });
 
 document.getElementById("modalCopyBtn").addEventListener("click", () => {
