@@ -854,7 +854,8 @@ function getFilteredReadings() {
 function renderBookmarksPanel() {
   const panel = document.getElementById("bookmarksPanel");
   const filter = document.getElementById("bookFilter").value;
-  let saved = getNormalizedBookmarks();
+  const allSaved = getNormalizedBookmarks();
+  let saved = allSaved;
 
   if (filter !== "all" && filter !== "bookmarked") {
     saved = saved.filter(b => {
@@ -864,7 +865,14 @@ function renderBookmarksPanel() {
   }
 
   if (!saved.length) {
-    panel.innerHTML = "No bookmarks yet. Open a reading to bookmark a passage, tag it, or add a note.";
+    const rawLen = (localStorage.getItem(BOOKMARKS_KEY) || "").length;
+    if (allSaved.length > 0) {
+      panel.innerHTML = `No bookmarks match the <strong>${escHtml(filter)}</strong> filter (${allSaved.length} saved overall).`;
+    } else if (rawLen > 0) {
+      panel.innerHTML = `Bookmarks found in storage (${rawLen} chars), but none matched the current format or filter.`;
+    } else {
+      panel.innerHTML = "No bookmarks yet. Open a reading to bookmark a passage, tag it, or add a note.";
+    }
     return;
   }
 
@@ -1013,11 +1021,23 @@ async function init() {
   }
 }
 
-// Refresh drawer when returning from reading.html via back/forward cache
+// Refresh drawer when returning from reading.html via back/forward cache or another tab
 window.addEventListener("pageshow", () => {
   if (readings.length) {
     renderBookmarksPanel();
     renderReadings();
+  }
+});
+
+window.addEventListener("storage", (e) => {
+  if (e.key === BOOKMARKS_KEY && readings.length) {
+    renderBookmarksPanel();
+    renderReadings();
+  }
+  if (e.key === VERSION_KEY && e.newValue) {
+    selectedVersion = e.newValue;
+    document.getElementById("bvLabel").textContent = selectedVersion === "APSD-CEB" ? "CEB" : selectedVersion;
+    renderVersions();
   }
 });
 
