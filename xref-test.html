@@ -178,12 +178,13 @@
   .lookup-form {
     display: flex;
     gap: 8px;
-    flex-wrap: wrap;
+    align-items: center;
     margin-bottom: 10px;
   }
 
   .text-input {
-    flex: 1 1 200px;
+    flex: 1 1 auto;
+    min-width: 0;
     border: 1px solid #cbd5e1;
     border-radius: 10px;
     padding: 10px 12px;
@@ -197,10 +198,12 @@
     background: #ffffff;
     color: var(--heading);
     border-radius: 10px;
-    padding: 9px 14px;
+    padding: 10px 12px;
     font-size: 13px;
     font-weight: 700;
     cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .btn.primary {
@@ -376,7 +379,7 @@
         id="refInput"
         type="text"
         class="text-input"
-        placeholder="e.g. Isaiah 28:6, Genesis 1:1, John 3:16"
+        placeholder="e.g. Psalms 23:1 or Isaiah 28:6"
         autocomplete="off"
       >
       <button type="submit" class="btn primary">Lookup</button>
@@ -386,12 +389,13 @@
     <div class="quick-row">
       <span style="font-size:12px;color:#6b7280;align-self:center;">Try:</span>
       <button type="button" class="pill" data-sample="Isaiah 28:6">Isaiah 28:6</button>
+      <button type="button" class="pill" data-sample="Psalms 23:1">Psalms 23:1</button>
       <button type="button" class="pill" data-sample="Genesis 1:1">Genesis 1:1</button>
       <button type="button" class="pill" data-sample="John 3:16">John 3:16</button>
       <button type="button" class="pill" data-sample="Psalm 118:22">Psalm 118:22</button>
       <button type="button" class="pill" data-sample="Galatians 5:14">Galatians 5:14</button>
     </div>
-    <p class="status-line" id="datasetStatus">Checking external xrefs.json...</p>
+    <p class="status-line" id="datasetStatus">Loading ./data/xrefs.json...</p>
   </section>
 
   <section class="card" id="resultsSection">
@@ -408,19 +412,17 @@
 </div>
 
 <script>
-const STATIC_XREFS_URL = "https://jingpols.github.io/parasha-data/xrefs.json";
+const STATIC_XREFS_URL = "./data/xrefs.json";
 
-// Built-in starter map so this page works immediately before uploading xrefs.json
 const BUILTIN_SAMPLE_XREFS = {
   "isaiah 28:6": ["1 Peter 2:6", "Romans 9:33", "Isaiah 11:2", "Zechariah 4:6", "Exodus 17:12"],
-  "genesis 1:1": ["John 1:1", "John 1:3", "Hebrews 11:3", "Colossians 1:16", "Psalm 33:6"],
+  "genesis 1:1": ["John 1:1", "John 1:3", "Hebrews 11:3", "Colossians 1:16", "Psalms 33:6"],
   "john 3:16": ["Romans 5:8", "1 John 4:9", "Romans 8:32", "Genesis 22:2", "Numbers 21:8"],
   "psalm 118:22": ["Matthew 21:42", "Acts 4:11", "1 Peter 2:7", "Isaiah 28:16", "Ephesians 2:20"],
-  "psalms 118:22": ["Matthew 21:42", "Acts 4:11", "1 Peter 2:7", "Isaiah 28:16", "Ephesians 2:20"],
   "galatians 5:14": ["Leviticus 19:18", "Matthew 22:39", "Romans 13:8", "Romans 13:9", "James 2:8"]
 };
 
-let mergedXrefs = { ...BUILTIN_SAMPLE_XREFS };
+let mergedXrefs = {};
 let lookupHistory = [];
 
 function escapeHtml(str) {
@@ -454,8 +456,17 @@ function expandBookName(ref) {
 }
 
 function normalizeKey(ref) {
-  return expandBookName(ref).toLowerCase().replace(/\s+/g, " ").replace(/\.$/, "").trim();
+  return expandBookName(ref)
+    .replace(/\bPsalms\b/gi, "Psalm")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .replace(/\.$/, "")
+    .trim();
 }
+
+Object.entries(BUILTIN_SAMPLE_XREFS).forEach(([k, v]) => {
+  mergedXrefs[normalizeKey(k)] = v;
+});
 
 function getVersion() {
   return document.getElementById("versionSelect").value || "KJV";
@@ -466,7 +477,7 @@ function bibleGatewayUrl(ref, version = getVersion()) {
 }
 
 function formatChapterFromRef(ref) {
-  const m = expandBookName(ref).match(/^((?:[1-3]\s*)?[A-Za-z]+)\s+(\d+)/);
+  const m = expandBookName(ref).match(/^((?:[1-3]\s*)?[A-Za-z]+(?:\s+of\s+[A-Za-z]+)?)\s+(\d+)/i);
   return m ? `${m[1]} ${m[2]}` : expandBookName(ref);
 }
 
@@ -504,8 +515,8 @@ async function fetchProxyHtml(targetUrl, timeoutMs = 6500) {
 async function loadExternalXrefs() {
   const statusEl = document.getElementById("datasetStatus");
   try {
-    const res = await fetchWithTimeout(STATIC_XREFS_URL, 4000);
-    if (!res.ok) throw new Error("Not found");
+    const res = await fetchWithTimeout(STATIC_XREFS_URL, 8000);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     let count = 0;
     Object.entries(data || {}).forEach(([k, v]) => {
@@ -514,26 +525,39 @@ async function loadExternalXrefs() {
         count++;
       }
     });
-    statusEl.textContent = `Loaded ${count.toLocaleString()} entries from xrefs.json (+ built-in samples).`;
+    statusEl.textContent = `Loaded ${count.toLocaleString()} verse keys from ./data/xrefs.json.`;
   } catch {
-    statusEl.textContent = `Using built-in sample dataset (${Object.keys(BUILTIN_SAMPLE_XREFS).length} keys). Upload xrefs.json later to expand.`;
+    statusEl.textContent = `Using built-in sample dataset (${Object.keys(BUILTIN_SAMPLE_XREFS).length} keys). Could not load ./data/xrefs.json.`;
   }
 }
 
-function extractLiveXrefsFromHtml(html) {
+function extractLiveXrefsFromHtml(html, targetVerse = "") {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const out = [];
   const seen = new Set();
+
+  const pushRef = (raw) => {
+    const full = expandBookName(raw);
+    if (!full || !/\d/.test(full)) return;
+    const k = normalizeKey(full);
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push(full);
+    }
+  };
+
   doc.querySelectorAll(".crossrefs li").forEach(li => {
-    const links = Array.from(li.querySelectorAll("a.bibleref, a"))
-      .map(a => a.textContent.trim())
-      .filter(t => t && /\d/.test(t));
-    links.forEach(l => {
-      const full = expandBookName(l);
-      const k = normalizeKey(full);
-      if (!seen.has(k)) { seen.add(k); out.push(full); }
-    });
+    const vNum = li.querySelector(".versenum, .chapternum")?.textContent?.trim();
+    if (targetVerse && vNum && String(vNum) !== String(targetVerse)) return;
+    li.querySelectorAll("a.bibleref, a").forEach(a => pushRef(a.textContent.trim()));
   });
+
+  if (!out.length) {
+    doc.querySelectorAll("a.crossreference, .crossreference a, [data-cr]").forEach(el => {
+      pushRef(el.textContent || el.getAttribute("data-cr"));
+    });
+  }
+
   return out.slice(0, 12);
 }
 
@@ -580,9 +604,19 @@ async function runLookup(rawRef, pushPrev = false, currentRefForHistory = "") {
   const mainText = mainHtml ? extractVerseTextFromHtml(mainHtml) : "";
 
   if (!refs.length && mainHtml) {
-    refs = extractLiveXrefsFromHtml(mainHtml);
-    source = "online";
-    badgeText = "Live Fallback";
+    const verseMatch = ref.match(/:(\d+)/);
+    const targetVerse = verseMatch ? verseMatch[1] : "";
+    refs = extractLiveXrefsFromHtml(mainHtml, targetVerse);
+
+    if (!refs.length) {
+      const chapHtml = await fetchProxyHtml(bibleGatewayUrl(formatChapterFromRef(ref), version), 6500);
+      if (chapHtml) refs = extractLiveXrefsFromHtml(chapHtml, targetVerse);
+    }
+
+    if (refs.length) {
+      source = "online";
+      badgeText = "Live Fallback";
+    }
   }
 
   if (!refs.length) {
@@ -635,7 +669,6 @@ async function runLookup(rawRef, pushPrev = false, currentRefForHistory = "") {
     });
   });
 
-  // Load previews for each cross-referenced verse in parallel
   refs.forEach(async (r, i) => {
     const cardText = document.querySelector(`#xc-${i} .xref-text`);
     if (!cardText) return;
