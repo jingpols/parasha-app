@@ -321,6 +321,49 @@
     color: var(--text);
   }
 
+  .nested-xrefs {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+  }
+
+  .nested-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .nested-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .nested-pill {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: var(--blue);
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .nested-pill.available {
+    border-color: var(--green-border);
+    background: var(--green-light);
+    color: var(--green-dark);
+  }
+
+  .nested-empty {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
   @media (max-width: 520px) {
     .ac-list {
       max-height: 36dvh;
@@ -457,6 +500,21 @@ function normalizeRef(raw) {
 function resolveAvailableVerse(raw) {
   const norm = normalizeRef(raw);
   return exactKeyMap.get(norm) || null;
+}
+
+function getTargetsForKey(key) {
+  const raw = staticXrefs[key];
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map(entry => (typeof entry === "string" ? entry : (entry?.ref || entry?.verse || "")))
+    .map(s => String(s || "").trim())
+    .filter(Boolean);
+}
+
+function getNestedXrefs(ref) {
+  const matched = resolveAvailableVerse(ref);
+  if (!matched) return { matchedKey: null, refs: [] };
+  return { matchedKey: matched, refs: getTargetsForKey(matched) };
 }
 
 function buildAvailableBooks() {
@@ -604,6 +662,27 @@ async function fetchPreviewText(ref, version) {
   }
 }
 
+function renderNestedXrefsHtml(ref) {
+  const { matchedKey, refs } = getNestedXrefs(ref);
+  if (!refs.length) {
+    return `<div class="nested-xrefs"><div class="nested-label">Cross-references of ${escapeHtml(ref)}</div><span class="nested-empty">None in xrefs.json</span></div>`;
+  }
+
+  const pills = refs.map(subRef => {
+    const available = Boolean(resolveAvailableVerse(subRef));
+    const cls = available ? "nested-pill available" : "nested-pill";
+    const title = available ? "Lookup in tester" : "Not in xrefs.json (opens reader)";
+    return `<button type="button" class="${cls}" data-subref="${escapeHtml(subRef)}" data-available="${available ? "1" : "0"}" title="${escapeHtml(title)}">${escapeHtml(subRef)}</button>`;
+  }).join("");
+
+  return `
+    <div class="nested-xrefs">
+      <div class="nested-label">Cross-references of ${escapeHtml(matchedKey || ref)} (${refs.length})</div>
+      <div class="nested-pills">${pills}</div>
+    </div>
+  `;
+}
+
 async function runLookup(rawRef) {
   const matchedKey = resolveAvailableVerse(rawRef);
   if (!matchedKey) {
@@ -613,7 +692,7 @@ async function runLookup(rawRef) {
   }
 
   verseInput.value = matchedKey;
-  const targets = Array.isArray(staticXrefs[matchedKey]) ? staticXrefs[matchedKey] : [];
+  const targets = getTargetsForKey(matchedKey);
   const version = versionSelect.value;
 
   statusBadge.textContent = "Static";
@@ -625,8 +704,7 @@ async function runLookup(rawRef) {
   }
 
   const capped = targets.slice(0, 15);
-  resultsWrap.innerHTML = capped.map(entry => {
-    const ref = typeof entry === "string" ? entry : (entry?.ref || entry?.verse || "");
+  resultsWrap.innerHTML = capped.map(ref => {
     const openHref = `reading.html?q=${encodeURIComponent(ref)}`;
     return `
       <article class="xref-card" data-ref="${escapeHtml(ref)}">
@@ -635,9 +713,22 @@ async function runLookup(rawRef) {
           <span class="xref-badge">Loading preview…</span>
         </div>
         <p class="xref-text">Fetching ${escapeHtml(version)} text…</p>
+        ${renderNestedXrefsHtml(ref)}
       </article>
     `;
   }).join("");
+
+  resultsWrap.querySelectorAll(".nested-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const subRef = btn.dataset.subref;
+      const isAvail = btn.dataset.available === "1";
+      if (isAvail) {
+        fillAndLookup(subRef);
+      } else {
+        window.location.href = `reading.html?q=${encodeURIComponent(subRef)}`;
+      }
+    });
+  });
 
   await Promise.all(
     Array.from(resultsWrap.querySelectorAll(".xref-card")).map(async card => {
