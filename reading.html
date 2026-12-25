@@ -1267,7 +1267,7 @@
       <h2 class="xref-modal-title" id="xrefModalTitle">Cross References</h2>
       <div class="xref-header-meta">
         <button class="xref-back-btn hidden" id="xrefBackBtn" type="button">← Back</button>
-        <span class="xref-mode-badge" id="xrefModeBadge">Live</span>
+        <span class="xref-mode-badge" id="xrefModeBadge">Static</span>
       </div>
     </div>
     <div class="xref-modal-body" id="xrefModalBody"></div>
@@ -1340,6 +1340,88 @@ const HIGHLIGHTS_KEY = "parasha_highlights_v1";
 const FONT_SIZE_KEY = "parasha_font_size_v1";
 const BOOKMARKS_KEY = "parasha_bookmarks_v1";
 const PARASHA_CACHE_BASE = "https://jingpols.github.io/parasha-data/parasha_cache";
+const STATIC_XREFS_URL = "./data/xrefs.json";
+
+let staticXrefMapPromise = null;
+
+function expandBookName(ref) {
+  const clean = String(ref || "").replace(/\(E\)/gi, "").trim();
+  const map = [
+    [/^Gen(?:\.|\b)/i, "Genesis"], [/^Ex(?:od)?(?:\.|\b)/i, "Exodus"], [/^Lev(?:\.|\b)/i, "Leviticus"],
+    [/^Num(?:\.|\b)/i, "Numbers"], [/^Deut(?:\.|\b)/i, "Deuteronomy"], [/^Josh(?:\.|\b)/i, "Joshua"],
+    [/^Judg(?:\.|\b)/i, "Judges"], [/^1\s*(?:Sam|Sa)(?:\.|\b)/i, "1 Samuel"], [/^2\s*(?:Sam|Sa)(?:\.|\b)/i, "2 Samuel"],
+    [/^1\s*(?:Ki|Kgs)(?:\.|\b)/i, "1 Kings"], [/^2\s*(?:Ki|Kgs)(?:\.|\b)/i, "2 Kings"],
+    [/^1\s*(?:Chr|Chron)(?:\.|\b)/i, "1 Chronicles"], [/^2\s*(?:Chr|Chron)(?:\.|\b)/i, "2 Chronicles"],
+    [/^Neh(?:\.|\b)/i, "Nehemiah"], [/^Esth(?:\.|\b)/i, "Esther"], [/^Ps(?:alms?|a)?(?:\.|\b)/i, "Psalms"],
+    [/^Pr(?:ov|o)(?:\.|\b)/i, "Proverbs"], [/^Ecc(?:l|les)?(?:\.|\b)/i, "Ecclesiastes"], [/^Isa(?:\.|\b)/i, "Isaiah"],
+    [/^Jer(?:\.|\b)/i, "Jeremiah"], [/^Lam(?:\.|\b)/i, "Lamentations"], [/^Ezek(?:\.|\b)/i, "Ezekiel"],
+    [/^Dan(?:\.|\b)/i, "Daniel"], [/^Hos(?:\.|\b)/i, "Hosea"], [/^Obad(?:\.|\b)/i, "Obadiah"],
+    [/^Mic(?:\.|\b)/i, "Micah"], [/^Nah(?:\.|\b)/i, "Nahum"], [/^Hab(?:\.|\b)/i, "Habakkuk"],
+    [/^Zeph(?:\.|\b)/i, "Zephaniah"], [/^Hag(?:\.|\b)/i, "Haggai"], [/^Zech(?:\.|\b)/i, "Zechariah"],
+    [/^Mal(?:\.|\b)/i, "Malachi"], [/^Matt(?:\.|\b)/i, "Matthew"], [/^Mk(?:\.|\b)/i, "Mark"],
+    [/^Lk(?:\.|\b)/i, "Luke"], [/^Joh(?:n)?(?:\.|\b)/i, "John"], [/^Rom(?:\.|\b)/i, "Romans"],
+    [/^1\s*(?:Cor|Co)(?:\.|\b)/i, "1 Corinthians"], [/^2\s*(?:Cor|Co)(?:\.|\b)/i, "2 Corinthians"],
+    [/^Gal(?:\.|\b)/i, "Galatians"], [/^Eph(?:\.|\b)/i, "Ephesians"], [/^Phil(?:\.|\b)/i, "Philippians"],
+    [/^Col(?:\.|\b)/i, "Colossians"], [/^1\s*Thess(?:\.|\b)/i, "1 Thessalonians"], [/^2\s*Thess(?:\.|\b)/i, "2 Thessalonians"],
+    [/^1\s*Tim(?:\.|\b)/i, "1 Timothy"], [/^2\s*(?:Tim|Ti)(?:\.|\b)/i, "2 Timothy"], [/^Tit(?:\.|\b)/i, "Titus"],
+    [/^Philem(?:\.|\b)/i, "Philemon"], [/^Heb(?:\.|\b)/i, "Hebrews"], [/^(?:Jms|Jas)(?:\.|\b)/i, "James"],
+    [/^1\s*(?:Pet|Pt)(?:\.|\b)/i, "1 Peter"], [/^2\s*(?:Pet|Pt)(?:\.|\b)/i, "2 Peter"], [/^1\s*Jn(?:\.|\b)/i, "1 John"],
+    [/^2\s*Jn(?:\.|\b)/i, "2 John"], [/^3\s*Jn(?:\.|\b)/i, "3 John"], [/^Rev(?:\.|\b)/i, "Revelation"]
+  ];
+  let out = clean;
+  map.forEach(([regex, full]) => { out = out.replace(regex, full); });
+  return out;
+}
+
+function normalizeStaticXrefKey(ref) {
+  return expandBookName(ref || "")
+    .replace(/\bPsalms\b/gi, "Psalm")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .replace(/\.$/, "")
+    .trim();
+}
+
+async function loadStaticXrefMap() {
+  if (!staticXrefMapPromise) {
+    staticXrefMapPromise = fetch(STATIC_XREFS_URL, { cache: "default" })
+      .then(res => (res.ok ? res.json() : {}))
+      .then(raw => {
+        const map = new Map();
+        if (raw && typeof raw === "object") {
+          Object.entries(raw).forEach(([k, v]) => {
+            const normKey = normalizeStaticXrefKey(k);
+            if (!normKey) return;
+            const list = Array.isArray(v)
+              ? v.map(entry => {
+                  if (typeof entry === "string") return expandBookName(entry);
+                  if (entry && typeof entry === "object") {
+                    return expandBookName(entry.ref || entry.verse || "");
+                  }
+                  return "";
+                }).filter(Boolean)
+              : [];
+            if (list.length) map.set(normKey, list);
+          });
+        }
+        return map;
+      })
+      .catch(() => new Map());
+  }
+  return staticXrefMapPromise;
+}
+
+async function lookupStaticXrefs(sourceLabel) {
+  const map = await loadStaticXrefMap();
+  if (!map.size) return [];
+  const key = normalizeStaticXrefKey(sourceLabel);
+  if (map.has(key)) return map.get(key);
+  const rangeStartMatch = key.match(/^(.+?:\d+)[-–]\d+$/);
+  if (rangeStartMatch && map.has(rangeStartMatch[1])) {
+    return map.get(rangeStartMatch[1]);
+  }
+  return [];
+}
 
 function escapeHtml(str) {
   return String(str || "")
@@ -1712,30 +1794,42 @@ async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse
   const badgeEl = document.getElementById("xrefModeBadge");
   const bodyEl = document.getElementById("xrefModalBody");
 
-  titleEl.textContent = `Cross References for ${sourceLabel}`;
-  badgeEl.textContent = isCachedSource ? "Cached" : "Live";
+  const expandedSource = expandBookName(sourceLabel);
+  titleEl.textContent = `Cross References for ${expandedSource}`;
+  badgeEl.textContent = "Static";
   bodyEl.innerHTML = `<p style="color:#6b7280;font-size:14px;margin:0;">Loading cross references...</p>`;
   modal.classList.add("open");
 
   const letterHint = options.letterHint || "";
-  let resolvedRefs = Array.isArray(refs) ? [...refs] : [];
-  if (!resolvedRefs.length) {
-    badgeEl.textContent = "Live";
-    resolvedRefs = await fetchLiveXrefsForVerse(sourceLabel, xrefIndexInVerse, letterHint);
+  const staticRefs = await lookupStaticXrefs(expandedSource);
+  let resolvedRefs = [];
+  let modeLabel = "Static";
+
+  if (staticRefs.length) {
+    resolvedRefs = [...staticRefs];
+    modeLabel = "Static";
+  } else if (Array.isArray(refs) && refs.length) {
+    resolvedRefs = [...refs];
+    modeLabel = isCachedSource ? "Cached" : "Live";
   } else {
-    const liveExtras = await fetchLiveXrefsForVerse(sourceLabel, xrefIndexInVerse, letterHint);
-    if (liveExtras.length) {
-      badgeEl.textContent = "Live";
-      resolvedRefs = [...resolvedRefs, ...liveExtras];
-    }
+    resolvedRefs = await fetchLiveXrefsForVerse(expandedSource, xrefIndexInVerse, letterHint);
+    modeLabel = "Live";
   }
 
-  const uniqueRefs = expandXrefList(resolvedRefs, sourceLabel).slice(0, 15);
-  const currentSnapshot = { sourceLabel, refs: uniqueRefs, isCachedSource, xrefIndexInVerse, letterHint };
+  badgeEl.textContent = modeLabel;
+
+  const uniqueRefs = expandXrefList(resolvedRefs, expandedSource).slice(0, 15);
+  const currentSnapshot = {
+    sourceLabel: expandedSource,
+    refs: uniqueRefs,
+    isCachedSource: modeLabel === "Static" || Boolean(isCachedSource),
+    xrefIndexInVerse,
+    letterHint
+  };
 
   if (!uniqueRefs.length) {
-    const bgUrl = safeUrl(bibleGatewayUrl(sourceLabel));
-    bodyEl.innerHTML = `<p class="xref-card-text" style="color:#6b7280;">No cross-reference verses were found for ${escapeHtml(sourceLabel)}.<br><br><a href="${bgUrl}" target="_blank" rel="noopener" style="color:#1b6ca8;font-weight:600;">View on BibleGateway</a></p>`;
+    const bgUrl = safeUrl(bibleGatewayUrl(expandedSource));
+    bodyEl.innerHTML = `<p class="xref-card-text" style="color:#6b7280;">No cross-reference verses were found for ${escapeHtml(expandedSource)}.<br><br><a href="${bgUrl}" target="_blank" rel="noopener" style="color:#1b6ca8;font-weight:600;">View on BibleGateway</a></p>`;
     return;
   }
 
@@ -2071,35 +2165,6 @@ function showToast(msg) {
   el.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
-}
-
-function expandBookName(ref) {
-  const clean = ref.replace(/\(E\)/gi, "").trim();
-  const map = [
-    [/^Gen(?:\.|\b)/i, "Genesis"], [/^Ex(?:od)?(?:\.|\b)/i, "Exodus"], [/^Lev(?:\.|\b)/i, "Leviticus"],
-    [/^Num(?:\.|\b)/i, "Numbers"], [/^Deut(?:\.|\b)/i, "Deuteronomy"], [/^Josh(?:\.|\b)/i, "Joshua"],
-    [/^Judg(?:\.|\b)/i, "Judges"], [/^1\s*(?:Sam|Sa)(?:\.|\b)/i, "1 Samuel"], [/^2\s*(?:Sam|Sa)(?:\.|\b)/i, "2 Samuel"],
-    [/^1\s*(?:Ki|Kgs)(?:\.|\b)/i, "1 Kings"], [/^2\s*(?:Ki|Kgs)(?:\.|\b)/i, "2 Kings"],
-    [/^1\s*(?:Chr|Chron)(?:\.|\b)/i, "1 Chronicles"], [/^2\s*(?:Chr|Chron)(?:\.|\b)/i, "2 Chronicles"],
-    [/^Neh(?:\.|\b)/i, "Nehemiah"], [/^Esth(?:\.|\b)/i, "Esther"], [/^Ps(?:a)?(?:\.|\b)/i, "Psalms"],
-    [/^Pr(?:ov|o)(?:\.|\b)/i, "Proverbs"], [/^Ecc(?:l|les)?(?:\.|\b)/i, "Ecclesiastes"], [/^Isa(?:\.|\b)/i, "Isaiah"],
-    [/^Jer(?:\.|\b)/i, "Jeremiah"], [/^Lam(?:\.|\b)/i, "Lamentations"], [/^Ezek(?:\.|\b)/i, "Ezekiel"],
-    [/^Dan(?:\.|\b)/i, "Daniel"], [/^Hos(?:\.|\b)/i, "Hosea"], [/^Obad(?:\.|\b)/i, "Obadiah"],
-    [/^Mic(?:\.|\b)/i, "Micah"], [/^Nah(?:\.|\b)/i, "Nahum"], [/^Hab(?:\.|\b)/i, "Habakkuk"],
-    [/^Zeph(?:\.|\b)/i, "Zephaniah"], [/^Hag(?:\.|\b)/i, "Haggai"], [/^Zech(?:\.|\b)/i, "Zechariah"],
-    [/^Mal(?:\.|\b)/i, "Malachi"], [/^Matt(?:\.|\b)/i, "Matthew"], [/^Mk(?:\.|\b)/i, "Mark"],
-    [/^Lk(?:\.|\b)/i, "Luke"], [/^Jn(?:\.|\b)/i, "John"], [/^Rom(?:\.|\b)/i, "Romans"],
-    [/^1\s*(?:Cor|Co)(?:\.|\b)/i, "1 Corinthians"], [/^2\s*(?:Cor|Co)(?:\.|\b)/i, "2 Corinthians"],
-    [/^Gal(?:\.|\b)/i, "Galatians"], [/^Eph(?:\.|\b)/i, "Ephesians"], [/^Phil(?:\.|\b)/i, "Philippians"],
-    [/^Col(?:\.|\b)/i, "Colossians"], [/^1\s*Thess(?:\.|\b)/i, "1 Thessalonians"], [/^2\s*Thess(?:\.|\b)/i, "2 Thessalonians"],
-    [/^1\s*Tim(?:\.|\b)/i, "1 Timothy"], [/^2\s*(?:Tim|Ti)(?:\.|\b)/i, "2 Timothy"], [/^Tit(?:\.|\b)/i, "Titus"],
-    [/^Philem(?:\.|\b)/i, "Philemon"], [/^Heb(?:\.|\b)/i, "Hebrews"], [/^(?:Jms|Jas)(?:\.|\b)/i, "James"],
-    [/^1\s*(?:Pet|Pt)(?:\.|\b)/i, "1 Peter"], [/^2\s*(?:Pet|Pt)(?:\.|\b)/i, "2 Peter"], [/^1\s*Jn(?:\.|\b)/i, "1 John"],
-    [/^2\s*Jn(?:\.|\b)/i, "2 John"], [/^3\s*Jn(?:\.|\b)/i, "3 John"], [/^Rev(?:\.|\b)/i, "Revelation"]
-  ];
-  let out = clean;
-  map.forEach(([regex, full]) => { out = out.replace(regex, full); });
-  return out;
 }
 
 function normalizeSearchRef(raw) {
@@ -2515,6 +2580,7 @@ function toggleDrawer() {
 async function init() {
   applyFontSize(fontSize);
   updateBookmarkBadge();
+  loadStaticXrefMap();
 
   try {
     const [readingsRes, versionsRes] = await Promise.all([fetch("parasha_readings.json"), fetch("bible_versions.json")]);
