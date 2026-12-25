@@ -1,0 +1,47 @@
+name: Build Cross-References JSON
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 1 * *"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download and extract OpenBible dataset
+        run: |
+          curl -fsSL "https://a.openbible.info/data/cross-references.zip" -o /tmp/xrefs.zip
+          unzip -o /tmp/xrefs.zip -d /tmp/xref_data
+          find /tmp/xref_data -name "cross_references*.txt" -exec cp {} cross_references.txt \;
+
+      - name: Generate compact xrefs.json
+        run: |
+          python build_xrefs.py
+          mkdir -p data
+          if [ -f "parasha-data/xrefs.json" ]; then
+            cp parasha-data/xrefs.json data/xrefs.json
+          fi
+
+      - name: Commit updated xrefs.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f data/xrefs.json
+          if git diff --cached --quiet; then
+            echo "No changes to data/xrefs.json"
+          else
+            git commit -m "chore: update static xrefs.json"
+            git push
+          fi
