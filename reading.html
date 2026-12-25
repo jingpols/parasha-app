@@ -308,7 +308,7 @@
     text-overflow: ellipsis;
   }
 
-  /* Collapsible Drawer (Versions + Font Slider) */
+  /* Collapsible Drawer (Versions + Font Slider + Bookmarks Trigger) */
   .nav-drawer {
     display: none;
     background: #f3f5f6;
@@ -330,6 +330,32 @@
     letter-spacing: 0.5px;
     color: var(--muted);
     margin: 0 0 8px;
+  }
+
+  .drawer-actions {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .drawer-btn {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: var(--heading);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .drawer-btn.primary {
+    background: var(--green);
+    border-color: var(--green);
+    color: #ffffff;
   }
 
   .versions-grid {
@@ -443,6 +469,11 @@
     text-decoration: none;
     cursor: pointer;
     padding: 2px 0;
+  }
+
+  .bookmark-btn.saved {
+    color: var(--green-dark);
+    font-weight: 700;
   }
 
   .section-meta {
@@ -560,6 +591,10 @@
     transition: background 0.14s ease;
   }
 
+  .verse-inline.bookmarked-verse {
+    box-shadow: inset 0 -2px 0 var(--green);
+  }
+
   .chap-num-big {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
     font-size: 1.28em;
@@ -652,7 +687,7 @@
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.2s ease, transform 0.2s ease;
-    z-index: 60;
+    z-index: 95;
   }
 
   .toast.show {
@@ -945,6 +980,195 @@
   .xref-close-btn:active {
     background: rgba(76, 90, 138, 0.12);
   }
+
+  /* Bookmark Editor & Library Modals */
+  .bm-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    z-index: 90;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+
+  .bm-backdrop.open {
+    display: flex;
+  }
+
+  .bm-modal {
+    width: 100%;
+    max-width: 520px;
+    max-height: 85dvh;
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 18px 16px 14px;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .bm-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+
+  .bm-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--heading);
+  }
+
+  .bm-body {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 2px;
+  }
+
+  .bm-field-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .bm-input,
+  .bm-textarea {
+    width: 100%;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--text);
+    background: #ffffff;
+  }
+
+  .bm-textarea {
+    min-height: 84px;
+    resize: vertical;
+  }
+
+  .bm-preset-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .bm-preset-chip {
+    border: 1px solid var(--green-border);
+    background: var(--green-light);
+    color: var(--green-dark);
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .bm-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    background: #fafafa;
+  }
+
+  .bm-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .bm-card-ref {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--green-dark);
+    text-decoration: none;
+  }
+
+  .bm-card-meta {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .bm-tags-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 6px 0;
+  }
+
+  .bm-tag-pill {
+    font-size: 11px;
+    font-weight: 700;
+    background: #e0f2fe;
+    color: #0369a1;
+    border-radius: 999px;
+    padding: 2px 8px;
+    cursor: pointer;
+    border: none;
+  }
+
+  .bm-card-note {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text);
+    white-space: pre-wrap;
+    margin: 4px 0 8px;
+  }
+
+  .bm-card-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+
+  .bm-btn {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: var(--heading);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .bm-btn.primary {
+    background: var(--green);
+    border-color: var(--green);
+    color: #ffffff;
+  }
+
+  .bm-btn.danger {
+    border-color: #fecaca;
+    background: #fef2f2;
+    color: #b91c1c;
+  }
+
+  .bm-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    margin-top: 10px;
+  }
 </style>
 </head>
 <body>
@@ -1001,6 +1225,16 @@
     </div>
 
     <div class="nav-drawer" id="navDrawer">
+      <p class="drawer-row-label">Study Tools</p>
+      <div class="drawer-actions">
+        <button class="drawer-btn primary" id="openBookmarksBtn" type="button">
+          Bookmarks (<span id="bookmarkCountBadge">0</span>)
+        </button>
+        <button class="drawer-btn" id="bookmarkCurrentPageBtn" type="button">
+          + Bookmark Reading
+        </button>
+      </div>
+
       <p class="drawer-row-label">Font Size</p>
       <div class="font-controls">
         <button class="font-step-btn" id="fontMinus" type="button">A-</button>
@@ -1045,12 +1279,70 @@
   </div>
 </div>
 
+<!-- Bookmark Editor Modal -->
+<div class="bm-backdrop" id="bmEditModal" role="dialog" aria-modal="true" aria-label="Edit Bookmark">
+  <div class="bm-modal">
+    <div class="bm-header">
+      <h2 class="bm-title" id="bmEditTitle">Bookmark</h2>
+      <button class="jump-modal-close" id="bmEditClose" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="bm-body">
+      <div>
+        <label class="bm-field-label" for="bmRefInput">Reference / Title</label>
+        <input class="bm-input" id="bmRefInput" type="text" readonly>
+      </div>
+      <div>
+        <label class="bm-field-label" for="bmTagsInput">Tags (comma-separated)</label>
+        <input class="bm-input" id="bmTagsInput" type="text" placeholder="e.g. covenant, prophecy, sermon">
+        <div class="bm-preset-tags" id="bmPresetTags">
+          <button type="button" class="bm-preset-chip" data-tag="covenant">covenant</button>
+          <button type="button" class="bm-preset-chip" data-tag="prophecy">prophecy</button>
+          <button type="button" class="bm-preset-chip" data-tag="messiah">messiah</button>
+          <button type="button" class="bm-preset-chip" data-tag="cross-ref">cross-ref</button>
+          <button type="button" class="bm-preset-chip" data-tag="study">study</button>
+        </div>
+      </div>
+      <div>
+        <label class="bm-field-label" for="bmNoteInput">Notes</label>
+        <textarea class="bm-textarea" id="bmNoteInput" placeholder="Write your study note, reflection, or cross-reference thoughts..."></textarea>
+      </div>
+    </div>
+    <div class="bm-footer">
+      <button class="bm-btn danger" id="bmDeleteBtn" type="button">Remove</button>
+      <div style="display:flex;gap:8px;">
+        <button class="bm-btn" id="bmCancelBtn" type="button">Cancel</button>
+        <button class="bm-btn primary" id="bmSaveBtn" type="button">Save Bookmark</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bookmarks Library Modal -->
+<div class="bm-backdrop" id="bmLibraryModal" role="dialog" aria-modal="true" aria-label="Bookmarks Library">
+  <div class="bm-modal">
+    <div class="bm-header">
+      <h2 class="bm-title">Saved Bookmarks</h2>
+      <button class="jump-modal-close" id="bmLibraryClose" type="button" aria-label="Close">✕</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:10px;">
+      <input class="bm-input" id="bmSearchInput" type="text" placeholder="Filter by reference, tag, or note...">
+    </div>
+    <div class="bm-tags-row" id="bmTagFilterBar" style="margin-bottom:8px;"></div>
+    <div class="bm-body" id="bmLibraryList"></div>
+    <div class="bm-footer">
+      <button class="bm-btn" id="bmExportBtn" type="button">Export JSON</button>
+      <button class="bm-btn primary" id="bmLibraryDone" type="button">Done</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
 const VERSION_KEY = "parasha_bible_version_v1";
 const HIGHLIGHTS_KEY = "parasha_highlights_v1";
 const FONT_SIZE_KEY = "parasha_font_size_v1";
+const BOOKMARKS_KEY = "parasha_bookmarks_v1";
 const PARASHA_CACHE_BASE = "https://jingpols.github.io/parasha-data/parasha_cache";
 
 const BIBLE_BOOKS = [
@@ -1188,11 +1480,9 @@ function expandXrefList(rawRefs, sourceLabel) {
       .map(s => s.trim())
       .filter(Boolean)
       .forEach(part => {
-        // Strip leading prefixes (supports stacked prefixes like "See also Cited in")
         let s = part.replace(/^(?:(?:see|cf|compare|comp|cp|cited|quoted|ch|chap|and|also|or)(?:\s+in)?\.?\s+)+/i, "").trim();
         if (!s) return;
 
-        // Pattern 1: Full book + chap:verse(s), e.g. "1 Sam. 15:7" or "Gen. 10:7, 29"
         const bookChapVerse = s.match(/^((?:[1-3]\s*)?[A-Za-z\.]+(?:\s+of\s+[A-Za-z]+)?)\s+(\d+):(.+)$/i);
         if (bookChapVerse) {
           lastBook = expandBookName(bookChapVerse[1].trim());
@@ -1203,7 +1493,6 @@ function expandXrefList(rawRefs, sourceLabel) {
           return;
         }
 
-        // Pattern 2: Full book + chapter only, e.g. "Isa. 53"
         const bookChap = s.match(/^((?:[1-3]\s*)?[A-Za-z\.]+(?:\s+of\s+[A-Za-z]+)?)\s+(\d+(?:-\d+)?)$/i);
         if (bookChap) {
           lastBook = expandBookName(bookChap[1].trim());
@@ -1212,7 +1501,6 @@ function expandXrefList(rawRefs, sourceLabel) {
           return;
         }
 
-        // Pattern 3: chap:verse(s) using lastBook, e.g. "10:7, 29" or "25:18"
         const chapVerse = s.match(/^(\d+):(.+)$/);
         if (chapVerse && lastBook) {
           lastChap = chapVerse[1];
@@ -1222,7 +1510,6 @@ function expandXrefList(rawRefs, sourceLabel) {
           return;
         }
 
-        // Pattern 4: bare verse number(s) using lastBook & lastChap
         if (/^\d+(?:-\d+)?(?:\s*,\s*\d+(?:-\d+)?)*$/.test(s) && lastBook && lastChap) {
           s.split(",").map(v => v.trim()).filter(Boolean).forEach(v => {
             addRef(`${lastBook} ${lastChap}:${v}`);
@@ -1255,7 +1542,6 @@ function extractXrefMap(doc, extraData = null) {
     }
   });
 
-  // Also check if cached JSON stored crossrefs in a separate property
   const extraXrefs = extraData?.crossrefs || extraData?.xrefs;
   if (extraXrefs && typeof extraXrefs === "object") {
     Object.entries(extraXrefs).forEach(([k, v]) => {
@@ -1282,24 +1568,20 @@ function formatChapterFromRef(ref, contextRef = "") {
     .replace(/^(?:(?:see|cf|compare|comp|cp|cited|quoted|and|also|or)(?:\s+in)?\.?\s+)+/i, "")
     .trim();
 
-  // "ver. 12, 17" / "vv. 12" -> use parent book + chapter
   if (/^(?:ver|vv|v)\.?\s+\d+/i.test(s) && ctxBook && ctxChap) {
     return `${ctxBook} ${ctxChap}`;
   }
 
-  // "ch. 3:6" / "chap. 6:17" -> use parent book + new chapter
   const chOnly = s.match(/^(?:ch|chap)\.?\s+(\d+)/i);
   if (chOnly && ctxBook) {
     return `${ctxBook} ${chOnly[1]}`;
   }
 
-  // Bare chapter/verse like "3:6" or "12:1" -> use parent book
   const bareChap = s.match(/^(\d+)(?::\d+)?$/);
   if (bareChap && ctxBook) {
     return `${ctxBook} ${bareChap[1]}`;
   }
 
-  // Full reference like "1 Pet. 3:20"
   const m = s.match(/^((?:[1-3]\s*)?[A-Za-z\.]+(?:\s+of\s+[A-Za-z]+)?)\s+(\d+)/);
   if (!m) return expandBookName(s);
   return `${expandBookName(m[1].trim())} ${m[2]}`;
@@ -1498,6 +1780,9 @@ let currentReading = null;
 let versions = [];
 let selectedVersion = localStorage.getItem(VERSION_KEY) || "KJV";
 let highlights = loadHighlights();
+let bookmarks = loadBookmarks();
+let activeBookmarkTagFilter = "";
+let editingBookmarkId = null;
 let fontSize = parseInt(localStorage.getItem(FONT_SIZE_KEY) || "17", 10);
 let toastTimer = null;
 
@@ -1512,6 +1797,298 @@ function loadHighlights() {
 function saveHighlights() {
   localStorage.setItem(HIGHLIGHTS_KEY, JSON.stringify(highlights));
 }
+
+function loadBookmarks() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(BOOKMARKS_KEY));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveBookmarks() {
+  localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(bookmarks));
+  updateBookmarkBadge();
+  refreshBookmarkButtons();
+}
+
+function updateBookmarkBadge() {
+  const badge = document.getElementById("bookmarkCountBadge");
+  if (badge) badge.textContent = String(bookmarks.length);
+}
+
+function normalizeTags(raw) {
+  const arr = Array.isArray(raw) ? raw : String(raw || "").split(",");
+  const seen = new Set();
+  const out = [];
+  arr.forEach(t => {
+    const clean = t.trim().toLowerCase().replace(/^#+/, "");
+    if (clean && !seen.has(clean)) {
+      seen.add(clean);
+      out.push(clean);
+    }
+  });
+  return out;
+}
+
+function findBookmarkById(id) {
+  return bookmarks.find(b => b.id === id) || null;
+}
+
+function refreshBookmarkButtons() {
+  document.querySelectorAll(".bookmark-btn[data-bookmark-id]").forEach(btn => {
+    const id = btn.getAttribute("data-bookmark-id");
+    const bm = findBookmarkById(id);
+    if (bm) {
+      btn.classList.add("saved");
+      btn.textContent = "Bookmarked";
+    } else {
+      btn.classList.remove("saved");
+      btn.textContent = "Bookmark";
+    }
+  });
+
+  document.querySelectorAll(".verse-inline[data-verse-bookmark-id]").forEach(el => {
+    const id = el.getAttribute("data-verse-bookmark-id");
+    el.classList.toggle("bookmarked-verse", Boolean(findBookmarkById(id)));
+  });
+}
+
+function openBookmarkEditor({ id, ref, url, kind, version, defaultTags = [], defaultNote = "" }) {
+  const existing = findBookmarkById(id);
+  editingBookmarkId = id;
+
+  document.getElementById("bmEditTitle").textContent = existing ? "Edit Bookmark" : "Add Bookmark";
+  document.getElementById("bmRefInput").value = existing?.ref || ref;
+  document.getElementById("bmTagsInput").value = (existing?.tags || defaultTags).join(", ");
+  document.getElementById("bmNoteInput").value = existing?.note || defaultNote;
+
+  const delBtn = document.getElementById("bmDeleteBtn");
+  delBtn.style.visibility = existing ? "visible" : "hidden";
+
+  document.getElementById("bmEditModal").dataset.url = existing?.url || url || window.location.href;
+  document.getElementById("bmEditModal").dataset.kind = existing?.kind || kind || "section";
+  document.getElementById("bmEditModal").dataset.version = existing?.version || version || selectedVersion;
+
+  document.getElementById("bmEditModal").classList.add("open");
+  document.getElementById("bmTagsInput").focus();
+}
+
+function closeBookmarkEditor() {
+  document.getElementById("bmEditModal").classList.remove("open");
+  editingBookmarkId = null;
+}
+
+document.getElementById("bmEditClose").addEventListener("click", closeBookmarkEditor);
+document.getElementById("bmCancelBtn").addEventListener("click", closeBookmarkEditor);
+document.getElementById("bmEditModal").addEventListener("click", e => {
+  if (e.target.id === "bmEditModal") closeBookmarkEditor();
+});
+
+document.querySelectorAll("#bmPresetTags .bm-preset-chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    const tag = chip.dataset.tag;
+    const input = document.getElementById("bmTagsInput");
+    const merged = normalizeTags([...input.value.split(","), tag]);
+    input.value = merged.join(", ");
+  });
+});
+
+document.getElementById("bmSaveBtn").addEventListener("click", () => {
+  if (!editingBookmarkId) return;
+  const modal = document.getElementById("bmEditModal");
+  const ref = document.getElementById("bmRefInput").value.trim();
+  const tags = normalizeTags(document.getElementById("bmTagsInput").value);
+  const note = document.getElementById("bmNoteInput").value.trim();
+  const now = new Date().toISOString();
+
+  const idx = bookmarks.findIndex(b => b.id === editingBookmarkId);
+  const record = {
+    id: editingBookmarkId,
+    ref,
+    url: modal.dataset.url || window.location.href,
+    kind: modal.dataset.kind || "section",
+    version: modal.dataset.version || selectedVersion,
+    tags,
+    note,
+    createdAt: idx >= 0 ? bookmarks[idx].createdAt : now,
+    updatedAt: now
+  };
+
+  if (idx >= 0) bookmarks[idx] = record;
+  else bookmarks.unshift(record);
+
+  saveBookmarks();
+  closeBookmarkEditor();
+  showToast("Bookmark saved");
+  if (document.getElementById("bmLibraryModal").classList.contains("open")) {
+    renderBookmarksLibrary();
+  }
+});
+
+document.getElementById("bmDeleteBtn").addEventListener("click", () => {
+  if (!editingBookmarkId) return;
+  bookmarks = bookmarks.filter(b => b.id !== editingBookmarkId);
+  saveBookmarks();
+  closeBookmarkEditor();
+  showToast("Bookmark removed");
+  if (document.getElementById("bmLibraryModal").classList.contains("open")) {
+    renderBookmarksLibrary();
+  }
+});
+
+function renderBookmarksLibrary() {
+  const query = (document.getElementById("bmSearchInput").value || "").trim().toLowerCase();
+  const filterBar = document.getElementById("bmTagFilterBar");
+  const listEl = document.getElementById("bmLibraryList");
+
+  const allTags = Array.from(new Set(bookmarks.flatMap(b => b.tags || []))).sort();
+  filterBar.innerHTML = "";
+  if (allTags.length) {
+    const allChip = document.createElement("button");
+    allChip.type = "button";
+    allChip.className = `v-chip${activeBookmarkTagFilter === "" ? " active" : ""}`;
+    allChip.style.padding = "3px 9px";
+    allChip.style.fontSize = "11px";
+    allChip.textContent = "All";
+    allChip.onclick = () => {
+      activeBookmarkTagFilter = "";
+      renderBookmarksLibrary();
+    };
+    filterBar.appendChild(allChip);
+
+    allTags.forEach(tag => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = `v-chip${activeBookmarkTagFilter === tag ? " active" : ""}`;
+      chip.style.padding = "3px 9px";
+      chip.style.fontSize = "11px";
+      chip.textContent = `#${tag}`;
+      chip.onclick = () => {
+        activeBookmarkTagFilter = activeBookmarkTagFilter === tag ? "" : tag;
+        renderBookmarksLibrary();
+      };
+      filterBar.appendChild(chip);
+    });
+  }
+
+  const filtered = bookmarks.filter(b => {
+    if (activeBookmarkTagFilter && !(b.tags || []).includes(activeBookmarkTagFilter)) return false;
+    if (!query) return true;
+    const hay = `${b.ref} ${(b.tags || []).join(" ")} ${b.note || ""} ${b.version || ""}`.toLowerCase();
+    return hay.includes(query);
+  });
+
+  if (!filtered.length) {
+    listEl.innerHTML = `<p class="fallback-note" style="margin:0;">No matching bookmarks yet. Tap <strong>Bookmark</strong> on any section or long-press a verse to save tags and notes.</p>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(b => {
+    const tagPills = (b.tags || [])
+      .map(t => `<button type="button" class="bm-tag-pill" data-filter-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`)
+      .join("");
+    const dateLabel = b.updatedAt ? new Date(b.updatedAt).toLocaleDateString() : "";
+    return `
+      <div class="bm-card" data-id="${escapeHtml(b.id)}">
+        <div class="bm-card-top">
+          <a class="bm-card-ref" href="${escapeHtml(b.url)}">${escapeHtml(b.ref)}</a>
+          <span class="bm-card-meta">${escapeHtml(b.version || "")}${dateLabel ? ` · ${dateLabel}` : ""}</span>
+        </div>
+        ${tagPills ? `<div class="bm-tags-row">${tagPills}</div>` : ""}
+        ${b.note ? `<div class="bm-card-note">${escapeHtml(b.note)}</div>` : ""}
+        <div class="bm-card-actions">
+          <button type="button" class="bm-btn bm-edit-item">Edit</button>
+          <button type="button" class="bm-btn danger bm-del-item">Delete</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  listEl.querySelectorAll(".bm-tag-pill").forEach(pill => {
+    pill.onclick = () => {
+      activeBookmarkTagFilter = pill.dataset.filterTag || "";
+      renderBookmarksLibrary();
+    };
+  });
+
+  listEl.querySelectorAll(".bm-edit-item").forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.closest(".bm-card").dataset.id;
+      const bm = findBookmarkById(id);
+      if (bm) openBookmarkEditor(bm);
+    };
+  });
+
+  listEl.querySelectorAll(".bm-del-item").forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.closest(".bm-card").dataset.id;
+      bookmarks = bookmarks.filter(b => b.id !== id);
+      saveBookmarks();
+      renderBookmarksLibrary();
+      showToast("Bookmark deleted");
+    };
+  });
+}
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function openBookmarksLibrary() {
+  renderBookmarksLibrary();
+  document.getElementById("bmLibraryModal").classList.add("open");
+}
+
+function closeBookmarksLibrary() {
+  document.getElementById("bmLibraryModal").classList.remove("open");
+}
+
+document.getElementById("openBookmarksBtn").addEventListener("click", () => {
+  document.getElementById("navDrawer").classList.remove("open");
+  document.getElementById("chevronBtn").classList.remove("open");
+  openBookmarksLibrary();
+});
+document.getElementById("bookmarkCurrentPageBtn").addEventListener("click", () => {
+  if (searchQuery) {
+    const ref = normalizeSearchRef(searchQuery);
+    openBookmarkEditor({
+      id: `search_${normalizeVerseKey(ref)}`,
+      ref,
+      url: window.location.href,
+      kind: "search",
+      version: selectedVersion
+    });
+  } else if (currentReading) {
+    openBookmarkEditor({
+      id: `parasha_${currentReading.parasha_number}`,
+      ref: `Parasha ${currentReading.parasha_number}: ${currentReading.title}`,
+      url: window.location.href,
+      kind: "parasha",
+      version: selectedVersion
+    });
+  }
+});
+document.getElementById("bmLibraryClose").addEventListener("click", closeBookmarksLibrary);
+document.getElementById("bmLibraryDone").addEventListener("click", closeBookmarksLibrary);
+document.getElementById("bmLibraryModal").addEventListener("click", e => {
+  if (e.target.id === "bmLibraryModal") closeBookmarksLibrary();
+});
+document.getElementById("bmSearchInput").addEventListener("input", renderBookmarksLibrary);
+document.getElementById("bmExportBtn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(bookmarks, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "parasha-bookmarks.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast("Exported bookmarks JSON");
+});
 
 function applyFontSize(size) {
   fontSize = Math.max(13, Math.min(28, size));
@@ -1634,7 +2211,6 @@ function extractChapterButtons(ref) {
     if (!book) return;
     lastBook = book;
 
-    // Matches cross-chapter ranges like "2:4-3:24" or "5:1-6:8"
     const cross = rangePart.match(/^(\d+)(?::\d+)?\s*[-–]\s*(\d+)(?::\d+)?$/);
     if (cross) {
       const start = parseInt(cross[1], 10);
@@ -1654,7 +2230,6 @@ function extractChapterButtons(ref) {
       }
     }
 
-    // Single chapter (e.g. "20:1-18" or "61")
     const firstCh = rangePart.match(/^(\d+)/);
     if (firstCh) {
       const ch = parseInt(firstCh[1], 10);
@@ -1723,15 +2298,49 @@ async function fetchWithTimeout(url, ms = 7000) {
   }
 }
 
-function attachHighlight(el, key) {
-  const level = highlights[key] || 0;
+function attachHighlightAndBookmark(el, hlKey, verseBookmarkMeta) {
+  const level = highlights[hlKey] || 0;
   if (level) el.classList.add(`hl-${level}`);
+
+  el.setAttribute("data-verse-bookmark-id", verseBookmarkMeta.id);
+  if (findBookmarkById(verseBookmarkMeta.id)) {
+    el.classList.add("bookmarked-verse");
+  }
+
+  let pressTimer = null;
+  let longPressed = false;
+
+  const startPress = () => {
+    longPressed = false;
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(() => {
+      longPressed = true;
+      openBookmarkEditor(verseBookmarkMeta);
+    }, 520);
+  };
+
+  const cancelPress = () => clearTimeout(pressTimer);
+
+  el.addEventListener("pointerdown", startPress);
+  el.addEventListener("pointerup", cancelPress);
+  el.addEventListener("pointercancel", cancelPress);
+  el.addEventListener("pointerleave", cancelPress);
+
+  el.addEventListener("contextmenu", e => {
+    e.preventDefault();
+    openBookmarkEditor(verseBookmarkMeta);
+  });
+
   el.onclick = () => {
-    const next = ((highlights[key] || 0) + 1) % 6;
+    if (longPressed) {
+      longPressed = false;
+      return;
+    }
+    const next = ((highlights[hlKey] || 0) + 1) % 6;
     el.classList.remove("hl-1", "hl-2", "hl-3", "hl-4", "hl-5");
-    if (next === 0) delete highlights[key];
+    if (next === 0) delete highlights[hlKey];
     else {
-      highlights[key] = next;
+      highlights[hlKey] = next;
       el.classList.add(`hl-${next}`);
     }
     saveHighlights();
@@ -1763,7 +2372,6 @@ function renderPassageFromHtml(html, sectionKey, container, extraData = null) {
       return;
     }
 
-    // Skip text spans that are already inside a heading
     if (el.closest("h1, h2, h3, h4, h5, h6")) return;
 
     const chapNumEl = el.querySelector(".chapternum");
@@ -1847,7 +2455,15 @@ function renderPassageFromHtml(html, sectionKey, container, extraData = null) {
     span.innerHTML = `${prefixChap}${prefixVerse}${item.html} `;
 
     const key = `${searchQuery ? "q_" + searchQuery : parashaId}_${sectionKey}_${item.key}`;
-    attachHighlight(span, key);
+    const verseLabel = formatSourceVerseLabel(item.key);
+    const verseBookmarkMeta = {
+      id: `verse_${normalizeVerseKey(verseLabel)}`,
+      ref: verseLabel,
+      url: `reading.html?q=${encodeURIComponent(verseLabel)}`,
+      kind: "verse",
+      version: selectedVersion
+    };
+    attachHighlightAndBookmark(span, key, verseBookmarkMeta);
 
     span.querySelectorAll(".xref").forEach(pill => {
       pill.onclick = e => {
@@ -1881,7 +2497,6 @@ async function fetchPassageText(sectionKey, ref, container, forceOnline = false)
   setSourceBadge(container, "", "Loading…");
   container.innerHTML = `<p style="color:#6b7280;font-family:-apple-system,sans-serif;font-size:14px;">Loading ${expandBookName(ref)} (${selectedVersion})...</p>`;
 
-  // 1. Try parasha-data cache first (fast, offline-friendly)
   if (sectionKey !== "search" && !forceOnline) {
     const paddedId = String(parashaId).padStart(3, "0");
     const cacheUrl = `${PARASHA_CACHE_BASE}/${encodeURIComponent(selectedVersion)}/${paddedId}/${sectionKey}.json`;
@@ -1899,7 +2514,6 @@ async function fetchPassageText(sectionKey, ref, container, forceOnline = false)
     }
   }
 
-  // 2. Fallback to online proxies
   const proxies = [
     `https://calm-lab-82e3.rjacobp.workers.dev/?url=${encodeURIComponent(bgUrl)}`,
     `https://api.allorigins.win/raw?url=${encodeURIComponent(bgUrl)}`
@@ -1926,7 +2540,6 @@ async function fetchPassageText(sectionKey, ref, container, forceOnline = false)
     return;
   }
 
-  // 3. Final fallback for KJV
   if (selectedVersion === "KJV") {
     try {
       const cleanRef = expandBookName(ref).split(";")[0].trim();
@@ -1943,7 +2556,14 @@ async function fetchPassageText(sectionKey, ref, container, forceOnline = false)
             const chap = idx === 0 && v.verse === 1 ? `<span class="chap-num-big">${v.chapter}</span>` : "";
             span.innerHTML = `${chap}<span class="verse-num">${v.verse}</span>${v.text.trim()} `;
             const key = `${searchQuery ? "q_" + searchQuery : parashaId}_${sectionKey}_${v.chapter}_${v.verse}`;
-            attachHighlight(span, key);
+            const vRef = `${expandBookName(cleanRef)} ${v.chapter}:${v.verse}`;
+            attachHighlightAndBookmark(span, key, {
+              id: `verse_${normalizeVerseKey(vRef)}`,
+              ref: vRef,
+              url: `reading.html?q=${encodeURIComponent(vRef)}`,
+              kind: "verse",
+              version: selectedVersion
+            });
             flow.appendChild(span);
           });
           container.appendChild(flow);
@@ -1970,6 +2590,7 @@ function renderSearchSection(query) {
   const container = document.getElementById("sectionsContainer");
   container.innerHTML = "";
   const ref = normalizeSearchRef(query);
+  const bmId = `search_${normalizeVerseKey(ref)}`;
 
   const card = document.createElement("section");
   card.className = "section-card";
@@ -1978,6 +2599,7 @@ function renderSearchSection(query) {
       <h2 class="chapter-heading">${ref}</h2>
       <div class="header-actions">
         <span class="source-badge">Loading…</span>
+        <button class="mini-link bookmark-btn" data-bookmark-id="${escapeHtml(bmId)}" type="button">Bookmark</button>
         <a class="mini-link" href="${commentaryUrl(ref, 'Clarke')}" target="_blank" rel="noopener">Commentary</a>
         <button class="mini-link refetch-btn" type="button">Refetch</button>
       </div>
@@ -1993,12 +2615,23 @@ function renderSearchSection(query) {
     headingEl.onclick = () => openChapterJumper(parsedRef.book, parsedRef.chapter);
   }
 
+  card.querySelector(".bookmark-btn").onclick = () => {
+    openBookmarkEditor({
+      id: bmId,
+      ref,
+      url: `reading.html?q=${encodeURIComponent(ref)}`,
+      kind: "search",
+      version: selectedVersion
+    });
+  };
+
   card.querySelector(".refetch-btn").onclick = () => {
     fetchPassageText("search", ref, versesWrap, true);
     showToast(`Refreshing ${ref}`);
   };
 
   container.appendChild(card);
+  refreshBookmarkButtons();
   fetchPassageText("search", ref, versesWrap);
 }
 
@@ -2024,6 +2657,8 @@ function renderSections() {
     const chButtons = extractChapterButtons(part.ref)
       .map(b => `<a class="ch-pill" href="reading.html?q=${encodeURIComponent(`${b.book} ${b.ch}`)}">${b.label}</a>`)
       .join("");
+    const bmId = `parasha_${currentReading.parasha_number}_${part.key}`;
+    const bmRef = `Parasha ${currentReading.parasha_number} · ${part.label}: ${expandBookName(part.ref)}`;
 
     card.innerHTML = `
       <div class="chapter-title-row">
@@ -2033,6 +2668,7 @@ function renderSections() {
         </div>
 
         <div class="header-actions">
+          <button class="mini-link bookmark-btn" data-bookmark-id="${escapeHtml(bmId)}" type="button">Bookmark</button>
           <a class="mini-link commentary-link" href="${commentaryUrl(part.ref, part.defaultCs)}" target="_blank" rel="noopener">Notes</a>
           <button class="mini-link refetch-btn" type="button">Refetch</button>
         </div>
@@ -2056,6 +2692,17 @@ function renderSections() {
       commentaryLink.href = commentaryUrl(part.ref, csSelect.value);
     };
 
+    card.querySelector(".bookmark-btn").onclick = () => {
+      openBookmarkEditor({
+        id: bmId,
+        ref: bmRef,
+        url: `reading.html?id=${currentReading.parasha_number}#section-${part.key}`,
+        kind: "section",
+        version: selectedVersion,
+        defaultTags: [part.key.toLowerCase()]
+      });
+    };
+
     const versesWrap = card.querySelector(".verses-wrap");
     card.querySelector(".refetch-btn").onclick = () => {
       fetchPassageText(part.key, part.ref, versesWrap, true);
@@ -2065,6 +2712,8 @@ function renderSections() {
     container.appendChild(card);
     fetchPassageText(part.key, part.ref, versesWrap);
   });
+
+  refreshBookmarkButtons();
 }
 
 function toggleDrawer() {
@@ -2076,6 +2725,7 @@ function toggleDrawer() {
 
 async function init() {
   applyFontSize(fontSize);
+  updateBookmarkBadge();
 
   try {
     const [readingsRes, versionsRes] = await Promise.all([
@@ -2177,6 +2827,9 @@ document.querySelectorAll(".jump-tab").forEach(btn => {
 });
 
 window.addEventListener("pageshow", () => {
+  bookmarks = loadBookmarks();
+  updateBookmarkBadge();
+  refreshBookmarkButtons();
   const saved = localStorage.getItem(VERSION_KEY) || "KJV";
   if (saved !== selectedVersion) {
     selectedVersion = saved;
