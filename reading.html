@@ -1621,8 +1621,29 @@ async function fetchProxyHtml(targetUrl, timeoutMs = 7000) {
   return "";
 }
 
+function findNearestVerseContext(el, fallbackChap = "") {
+  let chap = fallbackChap;
+  let verse = "";
+  const walker = document.createTreeWalker(
+    el.closest(".passage-text") || document.body,
+    NodeFilter.SHOW_ELEMENT
+  );
+  let node;
+  while ((node = walker.nextNode())) {
+    if (node === el) break;
+    if (node.classList?.contains("chapternum")) {
+      chap = node.textContent.replace(/\D/g, "") || chap;
+      verse = "1";
+    }
+    if (node.classList?.contains("versenum")) {
+      verse = node.textContent.replace(/\D/g, "") || verse;
+    }
+  }
+  return { chap, verse };
+}
+
 function collectAllXrefsForVerse(doc, verseRef, xrefIndexInVerse = 0, letterHint = "") {
-  const { byId, byIndex, byVerse, byVerseLetter } = extractXrefMap(doc);
+  const { byId, byVerse, byVerseLetter } = extractXrefMap(doc);
   const collected = [];
   const pushAll = arr => {
     if (!Array.isArray(arr)) return;
@@ -1634,39 +1655,31 @@ function collectAllXrefsForVerse(doc, verseRef, xrefIndexInVerse = 0, letterHint
   const verseNum = verseMatch ? verseMatch[2] : "";
   const normLetter = String(letterHint || "").replace(/[()]/g, "").trim().toLowerCase();
 
-  if (chapNum && verseNum && normLetter) {
+  if (!chapNum || !verseNum) return collected;
+
+  if (normLetter) {
     pushAll(byVerseLetter[`${chapNum}:${verseNum}:${normLetter}`]);
   }
 
   const sups = Array.from(doc.querySelectorAll(".passage-text .crossreference"));
-  if (verseNum) {
-    sups.forEach(sup => {
-      const parentSpan = sup.closest("span.text");
-      const vNum = parentSpan?.querySelector(".versenum")?.textContent?.replace(/\D/g, "") || "";
-      if (vNum === verseNum) {
-        const rawTarget = sup.getAttribute("data-cr") || sup.querySelector("a")?.getAttribute("href") || "";
-        const crId = normalizeCrKey(rawTarget);
-        if (crId && byId[crId]) pushAll(byId[crId]);
-        const supLetter = sup.textContent.replace(/[()]/g, "").trim().toLowerCase();
-        if (chapNum && supLetter) pushAll(byVerseLetter[`${chapNum}:${verseNum}:${supLetter}`]);
-      }
-    });
-    if (chapNum && byVerse[`${chapNum}:${verseNum}`]) {
-      pushAll(byVerse[`${chapNum}:${verseNum}`]);
+  sups.forEach(sup => {
+    const parentSpan = sup.closest("span.text");
+    let vNum = parentSpan?.querySelector(".versenum")?.textContent?.replace(/\D/g, "") || "";
+    if (!vNum) {
+      const ctx = findNearestVerseContext(sup, chapNum);
+      vNum = ctx.verse;
     }
-  }
-
-  if (!collected.length) {
-    const targetSup = sups[xrefIndexInVerse] || sups[0];
-    if (targetSup) {
-      const rawTarget = targetSup.getAttribute("data-cr") || targetSup.querySelector("a")?.getAttribute("href") || "";
+    if (vNum === verseNum) {
+      const rawTarget = sup.getAttribute("data-cr") || sup.querySelector("a")?.getAttribute("href") || "";
       const crId = normalizeCrKey(rawTarget);
       if (crId && byId[crId]) pushAll(byId[crId]);
+      const supLetter = sup.textContent.replace(/[()]/g, "").trim().toLowerCase();
+      if (supLetter) pushAll(byVerseLetter[`${chapNum}:${verseNum}:${supLetter}`]);
     }
-  }
+  });
 
-  if (!collected.length) {
-    byIndex.forEach(pushAll);
+  if (byVerse[`${chapNum}:${verseNum}`]) {
+    pushAll(byVerse[`${chapNum}:${verseNum}`]);
   }
 
   return collected;
@@ -2211,8 +2224,7 @@ function renderPassageFromHtml(html, sectionKey, container, extraData = null, fa
   const passageEl = doc.querySelector(".passage-text");
   if (!passageEl) return false;
 
-  const { byId: xrefById, byIndex: xrefByIndex, byVerse: xrefByVerse, byVerseLetter: xrefByVerseLetter } = extractXrefMap(doc, extraData);
-  let globalXrefCounter = 0;
+  const { byId: xrefById, byVerse: xrefByVerse, byVerseLetter: xrefByVerseLetter } = extractXrefMap(doc, extraData);
 
   passageEl.querySelectorAll(".footnotes, .footnote, .full-chap-link, .passage-other-trans, .crossrefs").forEach(el => el.remove());
 
@@ -2249,9 +2261,7 @@ function renderPassageFromHtml(html, sectionKey, container, extraData = null, fa
       const refs = (crId && xrefById[crId])
         || (letterKey && xrefByVerseLetter[letterKey])
         || (verseKey && xrefByVerse[verseKey])
-        || xrefByIndex[globalXrefCounter]
         || [];
-      globalXrefCounter++;
       const idx = idxOffset + xrefItems.length;
       xrefItems.push({ label, refs, crId, localIdx: idx });
       const marker = doc.createElement("span");
