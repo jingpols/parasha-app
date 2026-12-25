@@ -1373,6 +1373,14 @@ function expandBookName(ref) {
   return out;
 }
 
+function normalizeDrillRef(ref) {
+  const expanded = expandBookName(ref || "").trim();
+  if (/^((?:[1-3]\s*)?[A-Za-z]+(?:\s+of\s+[A-Za-z]+)?)\s+(\d+)$/i.test(expanded)) {
+    return `${expanded}:1`;
+  }
+  return expanded;
+}
+
 function normalizeStaticXrefKey(ref) {
   return expandBookName(ref || "")
     .replace(/\bPsalms\b/gi, "Psalm")
@@ -1733,8 +1741,8 @@ function collectAllXrefsForVerse(doc, verseRef, xrefIndexInVerse = 0, letterHint
   };
 
   const verseMatch = String(verseRef || "").match(/(\d+):(\d+)\s*$/);
-  const chapNum = verseMatch ? verseMatch[1] : "";
-  const verseNum = verseMatch ? verseMatch[2] : "";
+  const chapNum = verseMatch ? verseMatch[1] : (String(verseRef || "").match(/(\d+)\s*$/)?.[1] || "");
+  const verseNum = verseMatch ? verseMatch[2] : "1";
   const normLetter = String(letterHint || "").replace(/[()]/g, "").trim().toLowerCase();
 
   if (!chapNum || !verseNum) return collected;
@@ -1768,10 +1776,11 @@ function collectAllXrefsForVerse(doc, verseRef, xrefIndexInVerse = 0, letterHint
 }
 
 async function fetchLiveXrefsForVerse(verseRef, xrefIndexInVerse, letterHint = "") {
-  const text = await fetchProxyHtml(bibleGatewayUrl(verseRef), 7000);
+  const normalizedRef = normalizeDrillRef(verseRef);
+  const text = await fetchProxyHtml(bibleGatewayUrl(normalizedRef), 7000);
   if (!text) return [];
   const doc = new DOMParser().parseFromString(text, "text/html");
-  return collectAllXrefsForVerse(doc, verseRef, xrefIndexInVerse, letterHint);
+  return collectAllXrefsForVerse(doc, normalizedRef, xrefIndexInVerse, letterHint);
 }
 
 let xrefHistory = [];
@@ -1794,7 +1803,7 @@ async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse
   const badgeEl = document.getElementById("xrefModeBadge");
   const bodyEl = document.getElementById("xrefModalBody");
 
-  const expandedSource = expandBookName(sourceLabel);
+  const expandedSource = normalizeDrillRef(sourceLabel);
   titleEl.textContent = `Cross References for ${expandedSource}`;
   badgeEl.textContent = "Static";
   bodyEl.innerHTML = `<p style="color:#6b7280;font-size:14px;margin:0;">Loading cross references...</p>`;
@@ -1852,11 +1861,12 @@ async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse
           const list = byId[crId];
           if (list && list.length) {
             const headRef = list[0];
-            const headLink = `<a href="#" data-xref-drill="${escapeHtml(headRef)}">${escapeHtml(headRef)}</a>`;
+            const headDrill = normalizeDrillRef(headRef);
+            const headLink = `<a href="#" data-xref-drill="${escapeHtml(headDrill)}">${escapeHtml(headRef)}</a>`;
             const restLinks = list.slice(1)
               .flatMap(r => r.split(";").map(s => s.trim()).filter(Boolean))
               .map(r => {
-                const resolved = formatChapterFromRef(r, headRef);
+                const resolved = normalizeDrillRef(formatChapterFromRef(r, headRef));
                 return `<a href="#" data-xref-drill="${escapeHtml(resolved)}">${escapeHtml(r)}</a>`;
               })
               .join("; ");
@@ -1891,7 +1901,7 @@ async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse
   bodyEl.querySelectorAll("[data-xref-drill]").forEach(link => {
     link.addEventListener("click", e => {
       e.preventDefault();
-      const targetRef = link.getAttribute("data-xref-drill") || "";
+      const targetRef = normalizeDrillRef(link.getAttribute("data-xref-drill") || "");
       if (!targetRef) return;
       openXrefModal(targetRef, [], false, 0, { pushHistory: true, prevState: currentSnapshot });
     });
