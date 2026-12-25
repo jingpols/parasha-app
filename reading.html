@@ -423,8 +423,8 @@
 
   .chapter-title-row {
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
+    flex-direction: column;
+    align-items: stretch;
     gap: 10px;
     padding-bottom: 10px;
     border-bottom: 1.5px solid #96c78d;
@@ -434,24 +434,26 @@
   .heading-left {
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 8px;
     min-width: 0;
   }
 
   .chapter-heading {
     margin: 0;
-    font-size: 20px;
+    font-size: clamp(18px, 5vw, 22px);
     font-weight: 700;
     line-height: 1.25;
     color: var(--green);
+    word-break: keep-all;
+    overflow-wrap: normal;
   }
 
   .header-actions {
     display: flex;
     align-items: center;
-    gap: 10px;
-    flex-shrink: 0;
-    padding-top: 3px;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    padding-top: 0;
   }
 
   .mini-link {
@@ -463,6 +465,7 @@
     text-decoration: none;
     cursor: pointer;
     padding: 2px 0;
+    white-space: nowrap;
   }
 
   .bookmark-btn.saved {
@@ -2246,7 +2249,9 @@ function renderSearchSection(query) {
   card.className = "section-card";
   card.innerHTML = `
     <div class="chapter-title-row">
-      <h2 class="chapter-heading">${escapeHtml(ref)}</h2>
+      <div class="heading-left">
+        <h2 class="chapter-heading">${escapeHtml(ref)}</h2>
+      </div>
       <div class="header-actions">
         <span class="source-badge">Loading…</span>
         <button class="mini-link bookmark-btn" data-bookmark-id="${escapeHtml(bmId)}" type="button">Bookmark</button>
