@@ -499,7 +499,10 @@ function normalizeRef(raw) {
 
 function resolveAvailableVerse(raw) {
   const norm = normalizeRef(raw);
-  return exactKeyMap.get(norm) || null;
+  if (exactKeyMap.has(norm)) return exactKeyMap.get(norm);
+  // Handle range keys like "Genesis 1:1-2" or verse-range targets if present
+  const head = norm.split("-")[0].trim();
+  return exactKeyMap.get(head) || null;
 }
 
 function getTargetsForKey(key) {
@@ -655,8 +658,13 @@ async function fetchPreviewText(ref, version) {
     const doc = new DOMParser().parseFromString(html, "text/html");
     const passage = doc.querySelector(".passage-text");
     if (!passage) return "";
-    passage.querySelectorAll(".footnotes, .footnote, .crossrefs, .crossreference, h3, h4").forEach(n => n.remove());
-    return passage.textContent.replace(/\s+/g, " ").trim();
+    passage.querySelectorAll(
+      ".footnotes, .footnote, .crossrefs, .crossreference, .publisher-info-bottom, .full-chap-link, .passage-other-trans, h3, h4"
+    ).forEach(n => n.remove());
+    return passage.textContent
+      .replace(/\s+/g, " ")
+      .replace(/\s*Read full chapter\b.*$/i, "")
+      .trim();
   } catch {
     return "";
   }
