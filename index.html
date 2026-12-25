@@ -24,6 +24,8 @@
     --amber: #d98218;
     --border: #e5e7eb;
     --input-border: #6b7280;
+    --danger: #dc2626;
+    --danger-bg: #fef2f2;
   }
 
   * {
@@ -220,6 +222,40 @@
     display: block;
   }
 
+  .tag-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f5dfc0;
+  }
+
+  .tag-filter-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #8a4b08;
+    margin-right: 2px;
+  }
+
+  .tag-filter-chip {
+    border: 1px solid #eab676;
+    background: #ffffff;
+    color: #8a4b08;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .tag-filter-chip.active {
+    background: var(--amber);
+    border-color: var(--amber);
+    color: #ffffff;
+  }
+
   .bookmark-card {
     background: #ffffff;
     border: 1px solid #f2cf9b;
@@ -263,13 +299,20 @@
   }
 
   .bookmark-tag {
+    border: 1px solid #eab676;
     background: #fef1d5;
     color: #8a4b08;
-    border: 1px solid #eab676;
     border-radius: 999px;
     padding: 2px 8px;
     font-size: 12px;
     font-weight: 600;
+    cursor: pointer;
+  }
+
+  .bookmark-tag.active {
+    background: var(--amber);
+    border-color: var(--amber);
+    color: #ffffff;
   }
 
   .bookmark-note {
@@ -278,6 +321,45 @@
     color: #374151;
     white-space: pre-wrap;
     line-height: 1.4;
+    background: #f9fafb;
+    border-left: 3px solid #eab676;
+    padding: 6px 8px;
+    border-radius: 0 4px 4px 0;
+  }
+
+  .bookmark-card-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #f5dfc0;
+  }
+
+  .bm-action-btn {
+    border: 1px solid #e5e7eb;
+    background: #ffffff;
+    color: #374151;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .bm-action-btn.edit {
+    color: var(--blue-dark);
+    border-color: #bfdbfe;
+    background: #eff6ff;
+  }
+
+  .bm-action-btn.delete {
+    color: var(--danger);
+    border-color: #fecaca;
+    background: var(--danger-bg);
   }
 
   /* Search Row */
@@ -493,6 +575,49 @@
     color: var(--muted);
   }
 
+  .form-group {
+    margin-bottom: 12px;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 4px;
+  }
+
+  .form-control {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--input-border);
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--text);
+    background: #ffffff;
+  }
+
+  .form-control:focus {
+    outline: none;
+    border-color: var(--blue);
+    box-shadow: 0 0 0 2px rgba(30, 144, 232, 0.16);
+  }
+
+  textarea.form-control {
+    min-height: 88px;
+    resize: vertical;
+  }
+
+  .form-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .form-row .form-group {
+    flex: 1;
+  }
+
   .ref-link {
     color: var(--blue-dark);
     text-decoration: none;
@@ -594,6 +719,11 @@
     background: var(--cream-bg);
     color: var(--amber);
     border: 1px solid #f2cf9b;
+  }
+
+  .btn-danger {
+    background: var(--danger);
+    color: #ffffff;
   }
 
   /* Toast */
@@ -708,6 +838,40 @@
   </div>
 </div>
 
+<!-- Edit Bookmark / Notes Modal -->
+<div class="modal-backdrop" id="editBookmarkModal">
+  <div class="modal">
+    <h2>Edit Bookmark</h2>
+    <div class="form-group">
+      <label for="bmRefInput">Reference / Title</label>
+      <input id="bmRefInput" class="form-control" type="text" placeholder="e.g. Genesis 2:4">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="bmVersionInput">Version</label>
+        <input id="bmVersionInput" class="form-control" type="text" placeholder="e.g. ESV">
+      </div>
+      <div class="form-group">
+        <label for="bmParashaIdInput">Parasha # (optional)</label>
+        <input id="bmParashaIdInput" class="form-control" type="number" min="1" placeholder="e.g. 2">
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="bmTagsInput">Tags (comma-separated)</label>
+      <input id="bmTagsInput" class="form-control" type="text" placeholder="creation, covenant">
+    </div>
+    <div class="form-group">
+      <label for="bmNoteInput">Notes</label>
+      <textarea id="bmNoteInput" class="form-control" placeholder="Add study notes, cross-references, or reflections..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-danger" id="bmDeleteFromModalBtn" type="button" style="margin-right:auto;">Delete</button>
+      <button class="btn btn-secondary" id="bmCancelEditBtn" type="button">Cancel</button>
+      <button class="btn btn-primary" id="bmSaveEditBtn" type="button">Save</button>
+    </div>
+  </div>
+</div>
+
 <!-- Bible Version Picker Modal -->
 <div class="modal-backdrop" id="versionModal">
   <div class="modal">
@@ -744,6 +908,8 @@ let readings = [];
 let versions = [];
 let selectedVersion = localStorage.getItem(VERSION_KEY) || "KJV";
 let activeReading = null;
+let editingBookmarkIndex = -1;
+let activeTagFilter = "";
 let toastTimer = null;
 
 function escHtml(str) {
@@ -752,6 +918,10 @@ function escHtml(str) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function normalizeTag(tag) {
+  return String(tag || "").trim().replace(/^#+/, "").toLowerCase();
 }
 
 function normalizeBookmarkEntry(entry) {
@@ -793,15 +963,103 @@ function getNormalizedBookmarks() {
       : raw && typeof raw === "object"
         ? Object.entries(raw).map(([id, v]) => ({ id, ...v }))
         : [];
-    return list.map(normalizeBookmarkEntry).filter(Boolean);
+    return list.map((entry, idx) => {
+      const norm = normalizeBookmarkEntry(entry);
+      if (norm) norm._rawIndex = idx;
+      return norm;
+    }).filter(Boolean);
   } catch {
     return [];
   }
 }
 
+function saveBookmarksList(list) {
+  const cleaned = list.map(({ _rawIndex, ...rest }) => rest);
+  localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(cleaned));
+}
+
+function openEditBookmarkModal(rawIndex) {
+  const allSaved = getNormalizedBookmarks();
+  const bm = allSaved.find(item => item._rawIndex === rawIndex);
+  if (!bm) return;
+
+  editingBookmarkIndex = rawIndex;
+  document.getElementById("bmRefInput").value = bm.ref || "";
+  document.getElementById("bmVersionInput").value = bm.version || "";
+  document.getElementById("bmParashaIdInput").value = bm.parashaId !== "" ? bm.parashaId : "";
+  document.getElementById("bmTagsInput").value = (bm.tags || []).join(", ");
+  document.getElementById("bmNoteInput").value = bm.note || "";
+
+  document.getElementById("editBookmarkModal").classList.add("open");
+}
+
+function saveEditedBookmark() {
+  if (editingBookmarkIndex < 0) return;
+  const allSaved = getNormalizedBookmarks();
+  const targetIdx = allSaved.findIndex(item => item._rawIndex === editingBookmarkIndex);
+  if (targetIdx < 0) return;
+
+  const refVal = document.getElementById("bmRefInput").value.trim();
+  const versionVal = document.getElementById("bmVersionInput").value.trim();
+  const parashaIdRaw = document.getElementById("bmParashaIdInput").value.trim();
+  const tagsVal = document.getElementById("bmTagsInput").value
+    .split(",")
+    .map(t => t.trim().replace(/^#+/, ""))
+    .filter(Boolean);
+  const noteVal = document.getElementById("bmNoteInput").value.trim();
+
+  if (!refVal) {
+    showToast("Reference cannot be empty");
+    return;
+  }
+
+  allSaved[targetIdx].ref = refVal;
+  allSaved[targetIdx].version = versionVal;
+  allSaved[targetIdx].parashaId = parashaIdRaw === "" ? "" : Number(parashaIdRaw);
+  allSaved[targetIdx].tags = tagsVal;
+  allSaved[targetIdx].note = noteVal;
+  allSaved[targetIdx].updatedAt = new Date().toISOString();
+
+  saveBookmarksList(allSaved);
+  document.getElementById("editBookmarkModal").classList.remove("open");
+  editingBookmarkIndex = -1;
+
+  if (activeTagFilter && !tagsVal.some(t => normalizeTag(t) === activeTagFilter)) {
+    activeTagFilter = "";
+  }
+
+  renderBookmarksPanel();
+  renderReadings();
+  showToast("Bookmark updated");
+}
+
+function deleteBookmarkByIndex(rawIndex) {
+  const allSaved = getNormalizedBookmarks();
+  const bm = allSaved.find(item => item._rawIndex === rawIndex);
+  if (!bm) return;
+
+  if (!confirm(`Delete bookmark "${bm.ref}"?`)) return;
+
+  const updated = allSaved.filter(item => item._rawIndex !== rawIndex);
+  saveBookmarksList(updated);
+  document.getElementById("editBookmarkModal").classList.remove("open");
+  editingBookmarkIndex = -1;
+
+  const remainingTags = new Set(
+    updated.flatMap(item => (item.tags || []).map(normalizeTag).filter(Boolean))
+  );
+  if (activeTagFilter && !remainingTags.has(activeTagFilter)) {
+    activeTagFilter = "";
+  }
+
+  renderBookmarksPanel();
+  renderReadings();
+  showToast("Bookmark deleted");
+}
+
 function isBookmarked(id) {
   const target = Number(id);
-  return getNormalizedBookmarks().some(b => Number(b.parashaId) === target);
+  return getNormalizedBookmarks().some(b => b.parashaId !== "" && Number(b.parashaId) === target);
 }
 
 function bibleGatewayUrl(reference) {
@@ -851,35 +1109,71 @@ function getFilteredReadings() {
   });
 }
 
+function getTagCounts(bookmarks) {
+  const counts = new Map();
+  bookmarks.forEach(b => {
+    const uniqueForCard = new Set((b.tags || []).map(normalizeTag).filter(Boolean));
+    uniqueForCard.forEach(tag => {
+      counts.set(tag, (counts.get(tag) || 0) + 1);
+    });
+  });
+  return Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+}
+
 function renderBookmarksPanel() {
   const panel = document.getElementById("bookmarksPanel");
   const filter = document.getElementById("bookFilter").value;
   const allSaved = getNormalizedBookmarks();
-  let saved = allSaved;
+  let bookFiltered = allSaved;
 
   if (filter !== "all" && filter !== "bookmarked") {
-    saved = saved.filter(b => {
+    bookFiltered = bookFiltered.filter(b => {
       const r = readings.find(x => Number(x.parasha_number) === Number(b.parashaId));
       return r && r.torah.toLowerCase().startsWith(filter.toLowerCase());
     });
   }
 
+  const tagCounts = getTagCounts(bookFiltered);
+  if (activeTagFilter && !tagCounts.some(([tag]) => tag === activeTagFilter)) {
+    activeTagFilter = "";
+  }
+
+  const saved = activeTagFilter
+    ? bookFiltered.filter(b => (b.tags || []).some(t => normalizeTag(t) === activeTagFilter))
+    : bookFiltered;
+
+  const tagBarHtml = tagCounts.length
+    ? `<div class="tag-filter-bar">
+        <span class="tag-filter-label">Tags:</span>
+        <button type="button" class="tag-filter-chip ${!activeTagFilter ? "active" : ""}" data-tag-filter="">All (${bookFiltered.length})</button>` +
+      tagCounts.map(([tag, count]) =>
+        `<button type="button" class="tag-filter-chip ${activeTagFilter === tag ? "active" : ""}" data-tag-filter="${escHtml(tag)}">#${escHtml(tag)} (${count})</button>`
+      ).join("") +
+      `</div>`
+    : "";
+
   if (!saved.length) {
     const rawLen = (localStorage.getItem(BOOKMARKS_KEY) || "").length;
-    if (allSaved.length > 0) {
-      panel.innerHTML = `No bookmarks match the <strong>${escHtml(filter)}</strong> filter (${allSaved.length} saved overall).`;
+    let emptyMsg = "No bookmarks yet. Open a reading to bookmark a passage, tag it, or add a note.";
+    if (activeTagFilter) {
+      emptyMsg = `No bookmarks tagged <strong>#${escHtml(activeTagFilter)}</strong> under this filter.`;
+    } else if (allSaved.length > 0) {
+      emptyMsg = `No bookmarks match the <strong>${escHtml(filter)}</strong> filter (${allSaved.length} saved overall).`;
     } else if (rawLen > 0) {
-      panel.innerHTML = `Bookmarks found in storage (${rawLen} chars), but none matched the current format or filter.`;
-    } else {
-      panel.innerHTML = "No bookmarks yet. Open a reading to bookmark a passage, tag it, or add a note.";
+      emptyMsg = `Bookmarks found in storage (${rawLen} chars), but none matched the current format or filter.`;
     }
+    panel.innerHTML = tagBarHtml + emptyMsg;
     return;
   }
 
-  panel.innerHTML = saved.map(b => {
+  const cardsHtml = saved.map(b => {
     const tagsHtml = b.tags.length
       ? `<div class="bookmark-tag-list">` +
-        b.tags.map(t => `<span class="bookmark-tag">#${escHtml(t)}</span>`).join("") +
+        b.tags.map(t => {
+          const norm = normalizeTag(t);
+          const isActive = activeTagFilter === norm;
+          return `<button type="button" class="bookmark-tag ${isActive ? "active" : ""}" data-tag-filter="${escHtml(norm)}">#${escHtml(t)}</button>`;
+        }).join("") +
         `</div>`
       : "";
     const noteHtml = b.note
@@ -894,9 +1188,15 @@ function renderBookmarksPanel() {
         </div>
         ${tagsHtml}
         ${noteHtml}
+        <div class="bookmark-card-actions">
+          <button type="button" class="bm-action-btn edit" data-action="edit" data-idx="${b._rawIndex}">Edit / Notes</button>
+          <button type="button" class="bm-action-btn delete" data-action="delete" data-idx="${b._rawIndex}">Delete</button>
+        </div>
       </div>
     `;
   }).join("");
+
+  panel.innerHTML = tagBarHtml + cardsHtml;
 }
 
 function renderReadings() {
@@ -1042,6 +1342,32 @@ window.addEventListener("storage", (e) => {
 });
 
 // Event Listeners
+const bookmarksPanel = document.getElementById("bookmarksPanel");
+bookmarksPanel.addEventListener("click", (e) => {
+  const tagBtn = e.target.closest("[data-tag-filter]");
+  if (tagBtn) {
+    const clickedTag = tagBtn.dataset.tagFilter || "";
+    activeTagFilter = (activeTagFilter === clickedTag) ? "" : clickedTag;
+    renderBookmarksPanel();
+    return;
+  }
+
+  const btn = e.target.closest("[data-action]");
+  if (!btn) return;
+  const idx = Number(btn.dataset.idx);
+  if (btn.dataset.action === "edit") openEditBookmarkModal(idx);
+  if (btn.dataset.action === "delete") deleteBookmarkByIndex(idx);
+});
+
+document.getElementById("bmSaveEditBtn").addEventListener("click", saveEditedBookmark);
+document.getElementById("bmCancelEditBtn").addEventListener("click", () => {
+  document.getElementById("editBookmarkModal").classList.remove("open");
+  editingBookmarkIndex = -1;
+});
+document.getElementById("bmDeleteFromModalBtn").addEventListener("click", () => {
+  if (editingBookmarkIndex >= 0) deleteBookmarkByIndex(editingBookmarkIndex);
+});
+
 const searchInput = document.getElementById("searchInput");
 const clearSearchBtn = document.getElementById("clearSearchBtn");
 
@@ -1077,7 +1403,6 @@ document.getElementById("bookFilter").addEventListener("change", () => {
 });
 
 const bookmarksToggle = document.getElementById("bookmarksToggle");
-const bookmarksPanel = document.getElementById("bookmarksPanel");
 bookmarksToggle.addEventListener("click", () => {
   bookmarksToggle.classList.toggle("open");
   bookmarksPanel.classList.toggle("open");
@@ -1089,6 +1414,7 @@ document.getElementById("bvBtn").addEventListener("click", () => {
 
 document.getElementById("plBtn").addEventListener("click", () => {
   document.getElementById("bookFilter").value = "all";
+  activeTagFilter = "";
   searchInput.value = "";
   clearSearchBtn.classList.remove("visible");
   renderBookmarksPanel();
@@ -1121,7 +1447,7 @@ document.getElementById("infoCloseBtn").addEventListener("click", () => {
   document.getElementById("infoModal").classList.remove("open");
 });
 
-["detailModal", "versionModal", "infoModal"].forEach(id => {
+["detailModal", "editBookmarkModal", "versionModal", "infoModal"].forEach(id => {
   document.getElementById(id).addEventListener("click", e => {
     if (e.target.id === id) e.currentTarget.classList.remove("open");
   });
