@@ -978,6 +978,26 @@ function saveBookmarksList(list) {
   localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(cleaned));
 }
 
+function matchesBookFilter(bookmark, filter) {
+  if (!filter || filter === "all" || filter === "bookmarked") return true;
+
+  const r = readings.find(x => Number(x.parasha_number) === Number(bookmark.parashaId));
+  if (r && r.torah && r.torah.toLowerCase().startsWith(filter.toLowerCase())) {
+    return true;
+  }
+
+  const refLower = String(bookmark.ref || "").trim().toLowerCase();
+  const prefixes = {
+    gen: ["gen", "genesis"],
+    ex: ["ex", "exodus"],
+    lev: ["lev", "leviticus"],
+    num: ["num", "numbers"],
+    deut: ["deut", "deuteronomy"]
+  };
+  const candidates = prefixes[filter.toLowerCase()] || [filter.toLowerCase()];
+  return candidates.some(p => refLower.startsWith(p + " ") || refLower.startsWith(p + ".") || refLower === p);
+}
+
 function openEditBookmarkModal(rawIndex) {
   const allSaved = getNormalizedBookmarks();
   const bm = allSaved.find(item => item._rawIndex === rawIndex);
@@ -1127,10 +1147,7 @@ function renderBookmarksPanel() {
   let bookFiltered = allSaved;
 
   if (filter !== "all" && filter !== "bookmarked") {
-    bookFiltered = bookFiltered.filter(b => {
-      const r = readings.find(x => Number(x.parasha_number) === Number(b.parashaId));
-      return r && r.torah.toLowerCase().startsWith(filter.toLowerCase());
-    });
+    bookFiltered = bookFiltered.filter(b => matchesBookFilter(b, filter));
   }
 
   const tagCounts = getTagCounts(bookFiltered);
