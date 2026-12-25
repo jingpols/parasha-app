@@ -481,22 +481,11 @@
   .section-meta {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     flex-wrap: wrap;
     margin: -4px 0 16px;
     font-size: 12px;
     color: var(--muted);
-  }
-
-  .cs-select {
-    border: 1px solid #d1d5db;
-    border-radius: 6px;
-    background: #ffffff;
-    color: var(--blue-dark);
-    font-size: 12px;
-    font-weight: 600;
-    padding: 3px 7px;
-    cursor: pointer;
   }
 
   .source-badge {
@@ -2006,13 +1995,6 @@ function bibleGatewayUrl(ref) {
   return `https://www.biblegateway.com/passage/?search=${encodeURIComponent(ref.replace(/\(E\)/gi, "").trim())}&version=${encodeURIComponent(selectedVersion)}`;
 }
 
-function commentaryUrl(ref, source) {
-  const expanded = expandBookName(ref);
-  if (source === "Clarke") return `https://www.google.com/search?q=${encodeURIComponent("Adam Clarke commentary " + expanded)}`;
-  if (source === "BibleRef") return `https://www.google.com/search?q=${encodeURIComponent("site:bibleref.com " + expanded)}`;
-  return `https://www.google.com/search?q=${encodeURIComponent("Matthew Henry commentary " + expanded)}`;
-}
-
 function getVersionName(code) {
   const found = versions.find(v => v.code === code);
   return found ? found.name.trim() : code;
@@ -2204,12 +2186,12 @@ function setSourceBadge(container, status, label) {
   badge.textContent = label;
 }
 
-async function fetchPassageText(sectionKey, ref, container, forceOnline = false) {
+async function fetchPassageText(sectionKey, ref, container) {
   const bgUrl = bibleGatewayUrl(ref);
   setSourceBadge(container, "", "Loading…");
   container.innerHTML = `<p style="color:#6b7280;font-family:-apple-system,sans-serif;font-size:14px;">Loading ${escapeHtml(expandBookName(ref))} (${escapeHtml(selectedVersion)})...</p>`;
 
-  if (sectionKey !== "search" && !forceOnline) {
+  if (sectionKey !== "search") {
     const paddedId = String(parashaId).padStart(3, "0");
     const cacheUrl = `${PARASHA_CACHE_BASE}/${encodeURIComponent(selectedVersion)}/${paddedId}/${sectionKey}.json`;
     try {
@@ -2288,8 +2270,6 @@ function renderSearchSection(query) {
       <div class="header-actions">
         <span class="source-badge">Loading…</span>
         <button class="mini-link bookmark-btn" data-bookmark-id="${escapeHtml(bmId)}" type="button">Bookmark</button>
-        <a class="mini-link" href="${escapeHtml(safeUrl(commentaryUrl(ref, 'Clarke')))}" target="_blank" rel="noopener">Commentary</a>
-        <button class="mini-link refetch-btn" type="button">Refetch</button>
       </div>
     </div>
     <div class="verses-wrap"></div>
@@ -2303,7 +2283,6 @@ function renderSearchSection(query) {
     headingEl.onclick = () => openChapterJumper(parsedRef.book, parsedRef.chapter);
   }
   card.querySelector(".bookmark-btn").onclick = () => openBookmarkEditor({ id: bmId, ref, url: `reading.html?q=${encodeURIComponent(ref)}`, kind: "search", version: selectedVersion });
-  card.querySelector(".refetch-btn").onclick = () => { fetchPassageText("search", ref, versesWrap, true); showToast(`Refreshing ${ref}`); };
 
   container.appendChild(card);
   refreshBookmarkButtons();
@@ -2318,9 +2297,9 @@ function renderSections() {
   container.innerHTML = "";
 
   const parts = [
-    { key: "torah", label: "Torah", ref: currentReading.torah, defaultCs: "Clarke" },
-    { key: "haftarah", label: "Haftarah", ref: currentReading.haftarah, defaultCs: "Clarke" },
-    { key: "apostolic", label: "Apostolic", ref: currentReading.apostolic, defaultCs: "BibleRef" }
+    { key: "torah", label: "Torah", ref: currentReading.torah },
+    { key: "haftarah", label: "Haftarah", ref: currentReading.haftarah },
+    { key: "apostolic", label: "Apostolic", ref: currentReading.apostolic }
   ];
 
   parts.forEach(part => {
@@ -2341,29 +2320,15 @@ function renderSections() {
         </div>
         <div class="header-actions">
           <button class="mini-link bookmark-btn" data-bookmark-id="${escapeHtml(bmId)}" type="button">Bookmark</button>
-          <a class="mini-link commentary-link" href="${escapeHtml(safeUrl(commentaryUrl(part.ref, part.defaultCs)))}" target="_blank" rel="noopener">Notes</a>
-          <button class="mini-link refetch-btn" type="button">Refetch</button>
+          <a class="mini-link" href="${escapeHtml(safeUrl(bibleGatewayUrl(part.ref)))}" target="_blank" rel="noopener">BibleGateway</a>
+          <span class="source-badge">Loading…</span>
         </div>
-      </div>
-      <div class="section-meta">
-        <span>CS:</span>
-        <select class="cs-select" aria-label="Commentary source">
-          <option value="Clarke" ${part.defaultCs === "Clarke" ? "selected" : ""}>Clarke</option>
-          <option value="BibleRef" ${part.defaultCs === "BibleRef" ? "selected" : ""}>BibleRef</option>
-          <option value="Henry">Matthew Henry</option>
-        </select>
-        <a class="mini-link" href="${escapeHtml(safeUrl(bibleGatewayUrl(part.ref)))}" target="_blank" rel="noopener">BibleGateway</a>
-        <span class="source-badge">Loading…</span>
       </div>
       <div class="verses-wrap"></div>
     `;
 
-    const csSelect = card.querySelector(".cs-select");
-    const commentaryLink = card.querySelector(".commentary-link");
-    csSelect.onchange = () => { commentaryLink.href = safeUrl(commentaryUrl(part.ref, csSelect.value)); };
     card.querySelector(".bookmark-btn").onclick = () => openBookmarkEditor({ id: bmId, ref: bmRef, url: `reading.html?id=${currentReading.parasha_number}#section-${part.key}`, kind: "section", version: selectedVersion, defaultTags: [part.key.toLowerCase()] });
     const versesWrap = card.querySelector(".verses-wrap");
-    card.querySelector(".refetch-btn").onclick = () => { fetchPassageText(part.key, part.ref, versesWrap, true); showToast(`Refreshing ${part.label}`); };
 
     container.appendChild(card);
     fetchPassageText(part.key, part.ref, versesWrap);
