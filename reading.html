@@ -1504,6 +1504,7 @@ function extractXrefMap(doc, extraData = null) {
   const byId = {};
   const byIndex = [];
   const byVerse = {};
+  const byVerseLetter = {};
 
   const pushToMap = (map, key, links) => {
     if (!key || !links.length) return;
@@ -1531,9 +1532,16 @@ function extractXrefMap(doc, extraData = null) {
       if (id) pushToMap(byId, id, links);
       byIndex.push(links);
 
-      const vMatch = (li.getAttribute("data-verse") || id || li.textContent || "").match(/(\d+):(\d+)/);
+      const sourceText = li.getAttribute("data-verse") || id || li.textContent || "";
+      const vMatch = sourceText.match(/(\d+):(\d+)/);
       if (vMatch) {
-        pushToMap(byVerse, `${vMatch[1]}:${vMatch[2]}`, links);
+        const cvKey = `${vMatch[1]}:${vMatch[2]}`;
+        pushToMap(byVerse, cvKey, links);
+        const letterMatch = (id || li.querySelector(".cr-letter")?.textContent || li.textContent.match(/^\s*([a-z0-9]+)\b/i)?.[1] || "")
+          .match(/([a-z0-9]+)$/i);
+        if (letterMatch) {
+          pushToMap(byVerseLetter, `${cvKey}:${letterMatch[1].toLowerCase()}`, links);
+        }
       }
     }
   });
@@ -1545,11 +1553,15 @@ function extractXrefMap(doc, extraData = null) {
       const parsed = Array.isArray(v)
         ? v.map(s => String(s).trim()).filter(Boolean)
         : String(v || "").split(";").map(s => s.trim()).filter(Boolean);
-      if (parsed.length) pushToMap(byId, cleanKey, parsed);
+      if (parsed.length) {
+        pushToMap(byId, cleanKey, parsed);
+        const vMatch = cleanKey.match(/(\d+):(\d+)/);
+        if (vMatch) pushToMap(byVerse, `${vMatch[1]}:${vMatch[2]}`, parsed);
+      }
     });
   }
 
-  return { byId, byIndex, byVerse };
+  return { byId, byIndex, byVerse, byVerseLetter };
 }
 
 function formatChapterFromRef(ref, contextRef = "") {
@@ -1609,8 +1621,8 @@ async function fetchProxyHtml(targetUrl, timeoutMs = 7000) {
   return "";
 }
 
-function collectAllXrefsForVerse(doc, verseRef, xrefIndexInVerse = 0) {
-  const { byId, byIndex, byVerse } = extractXrefMap(doc);
+function collectAllXrefsForVerse(doc, verseRef, xrefIndexInVerse = 0, letterHint = "") {
+  const { byId, byIndex, byVerse, byVerseLetter } = extractXrefMap(doc);
   const collected = [];
   const pushAll = arr => {
     if (!Array.isArray(arr)) return;
@@ -1620,6 +1632,11 @@ function collectAllXrefsForVerse(doc, verseRef, xrefIndexInVerse = 0) {
   const verseMatch = String(verseRef || "").match(/(\d+):(\d+)\s*$/);
   const chapNum = verseMatch ? verseMatch[1] : "";
   const verseNum = verseMatch ? verseMatch[2] : "";
+  const normLetter = String(letterHint || "").replace(/[()]/g, "").trim().toLowerCase();
+
+  if (chapNum && verseNum && normLetter) {
+    pushAll(byVerseLetter[`${chapNum}:${verseNum}:${normLetter}`]);
+  }
 
   const sups = Array.from(doc.querySelectorAll(".passage-text .crossreference"));
   if (verseNum) {
@@ -1630,6 +1647,8 @@ function collectAllXrefsForVerse(doc, verseRef, xrefIndexInVerse = 0) {
         const rawTarget = sup.getAttribute("data-cr") || sup.querySelector("a")?.getAttribute("href") || "";
         const crId = normalizeCrKey(rawTarget);
         if (crId && byId[crId]) pushAll(byId[crId]);
+        const supLetter = sup.textContent.replace(/[()]/g, "").trim().toLowerCase();
+        if (chapNum && supLetter) pushAll(byVerseLetter[`${chapNum}:${verseNum}:${supLetter}`]);
       }
     });
     if (chapNum && byVerse[`${chapNum}:${verseNum}`]) {
@@ -1653,11 +1672,11 @@ function collectAllXrefsForVerse(doc, verseRef, xrefIndexInVerse = 0) {
   return collected;
 }
 
-async function fetchLiveXrefsForVerse(verseRef, xrefIndexInVerse) {
+async function fetchLiveXrefsForVerse(verseRef, xrefIndexInVerse, letterHint = "") {
   const text = await fetchProxyHtml(bibleGatewayUrl(verseRef), 7000);
   if (!text) return [];
   const doc = new DOMParser().parseFromString(text, "text/html");
-  return collectAllXrefsForVerse(doc, verseRef, xrefIndexInVerse);
+  return collectAllXrefsForVerse(doc, verseRef, xrefIndexInVerse, letterHint);
 }
 
 let xrefHistory = [];
@@ -1685,13 +1704,13 @@ async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse
   bodyEl.innerHTML = `<p style="color:#6b7280;font-size:14px;margin:0;">Loading cross references...</p>`;
   modal.classList.add("open");
 
+  const letterHint = options.letterHint || "";
   let resolvedRefs = Array.isArray(refs) ? [...refs] : [];
   if (!resolvedRefs.length) {
     badgeEl.textContent = "Live";
-    resolvedRefs = await fetchLiveXrefsForVerse(sourceLabel, xrefIndexInVerse);
+    resolvedRefs = await fetchLiveXrefsForVerse(sourceLabel, xrefIndexInVerse, letterHint);
   } else {
-    // Supplement cached/partial refs with any extra verse-level cross-references from live HTML
-    const liveExtras = await fetchLiveXrefsForVerse(sourceLabel, xrefIndexInVerse);
+    const liveExtras = await fetchLiveXrefsForVerse(sourceLabel, xrefIndexInVerse, letterHint);
     if (liveExtras.length) {
       badgeEl.textContent = "Live";
       resolvedRefs = [...resolvedRefs, ...liveExtras];
@@ -1699,7 +1718,7 @@ async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse
   }
 
   const uniqueRefs = expandXrefList(resolvedRefs, sourceLabel).slice(0, 15);
-  const currentSnapshot = { sourceLabel, refs: uniqueRefs, isCachedSource, xrefIndexInVerse };
+  const currentSnapshot = { sourceLabel, refs: uniqueRefs, isCachedSource, xrefIndexInVerse, letterHint };
 
   if (!uniqueRefs.length) {
     const bgUrl = safeUrl(bibleGatewayUrl(sourceLabel));
@@ -1784,7 +1803,10 @@ document.getElementById("xrefBackBtn").addEventListener("click", () => {
     closeXrefModal();
     return;
   }
-  openXrefModal(prev.sourceLabel, prev.refs, prev.isCachedSource, prev.xrefIndexInVerse, { fromBack: true });
+  openXrefModal(prev.sourceLabel, prev.refs, prev.isCachedSource, prev.xrefIndexInVerse, {
+    fromBack: true,
+    letterHint: prev.letterHint || ""
+  });
 });
 
 document.getElementById("xrefModalClose").addEventListener("click", closeXrefModal);
@@ -2189,7 +2211,7 @@ function renderPassageFromHtml(html, sectionKey, container, extraData = null, fa
   const passageEl = doc.querySelector(".passage-text");
   if (!passageEl) return false;
 
-  const { byId: xrefById, byIndex: xrefByIndex } = extractXrefMap(doc, extraData);
+  const { byId: xrefById, byIndex: xrefByIndex, byVerse: xrefByVerse, byVerseLetter: xrefByVerseLetter } = extractXrefMap(doc, extraData);
   let globalXrefCounter = 0;
 
   passageEl.querySelectorAll(".footnotes, .footnote, .full-chap-link, .passage-other-trans, .crossrefs").forEach(el => el.remove());
@@ -2213,19 +2235,29 @@ function renderPassageFromHtml(html, sectionKey, container, extraData = null, fa
     const clone = el.cloneNode(true);
     clone.querySelectorAll(".versenum, .chapternum").forEach(n => n.remove());
 
+    const activeChap = chapNumEl ? chapNumEl.textContent.replace(/\D/g, "") : (currentObj?.chapNum || "");
+    const activeVerse = vNumEl ? vNumEl.textContent.replace(/\D/g, "") : (chapNumEl ? "1" : (currentObj?.verse || ""));
+
     const xrefItems = [];
     clone.querySelectorAll(".crossreference").forEach(x => {
       const rawTarget = x.getAttribute("data-cr") || x.querySelector("a")?.getAttribute("href") || "";
       const crId = normalizeCrKey(rawTarget);
       const label = x.textContent.replace(/[()]/g, "").trim();
       if (!label) { x.remove(); return; }
-      const refs = (crId && xrefById[crId]) || xrefByIndex[globalXrefCounter] || [];
+      const letterKey = activeChap && activeVerse ? `${activeChap}:${activeVerse}:${label.toLowerCase()}` : "";
+      const verseKey = activeChap && activeVerse ? `${activeChap}:${activeVerse}` : "";
+      const refs = (crId && xrefById[crId])
+        || (letterKey && xrefByVerseLetter[letterKey])
+        || (verseKey && xrefByVerse[verseKey])
+        || xrefByIndex[globalXrefCounter]
+        || [];
       globalXrefCounter++;
       const idx = idxOffset + xrefItems.length;
       xrefItems.push({ label, refs, crId, localIdx: idx });
       const marker = doc.createElement("span");
       marker.className = "xref";
       marker.setAttribute("data-xref-idx", String(idx));
+      marker.setAttribute("data-xref-letter", label);
       marker.textContent = `(${label})`;
       x.replaceWith(marker);
     });
@@ -2291,9 +2323,10 @@ function renderPassageFromHtml(html, sectionKey, container, extraData = null, fa
         e.preventDefault();
         e.stopPropagation();
         const idx = parseInt(pill.getAttribute("data-xref-idx") || "0", 10);
+        const letterHint = pill.getAttribute("data-xref-letter") || "";
         const itemRef = item.xrefItems ? item.xrefItems[idx] : null;
         const isCached = Boolean(container.closest(".section-card")?.querySelector(".source-badge.cached"));
-        openXrefModal(verseLabel, itemRef?.refs || [], isCached, idx);
+        openXrefModal(verseLabel, itemRef?.refs || [], isCached, idx, { letterHint });
       };
     });
 
