@@ -10,14 +10,12 @@
   :root {
     --bg: #ffffff;
     --surface: #ffffff;
-    --banner: #fef1d5;
-    --banner-border: #f4dfb6;
     --text: #111827;
     --muted: #4b5563;
+    --navy: #0d2b5c;
     --blue: #1e88e5;
     --blue-dark: #1565c0;
     --blue-soft: #e3f2fd;
-    --green: #4c9a3d;
     --border: #e5e7eb;
   }
 
@@ -115,149 +113,6 @@
     flex-shrink: 0;
   }
 
-  /* Bookmarks Strip */
-  .bookmarks-strip {
-    background: var(--banner);
-    border-bottom: 1px solid var(--banner-border);
-    padding: 10px 16px;
-  }
-
-  .bookmarks-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    cursor: pointer;
-    user-select: none;
-  }
-
-  .bookmarks-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 15px;
-    font-weight: 600;
-    color: #8a4b08;
-  }
-
-  .bookmarks-meta {
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-    font-size: 14px;
-    font-weight: 600;
-    color: #8a4b08;
-  }
-
-  .tag-filter-select {
-    border: none;
-    background: transparent;
-    color: #8a4b08;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    padding: 0 2px;
-  }
-
-  .bookmarks-body {
-    margin-top: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .bookmarks-body.collapsed {
-    display: none;
-  }
-
-  .bookmarks-empty {
-    font-size: 14px;
-    color: #7c4a12;
-    margin: 0;
-  }
-
-  .bm-item {
-    background: #ffffff;
-    border: 1px solid #ead5ac;
-    border-radius: 10px;
-    padding: 10px 12px;
-  }
-
-  .bm-item-top {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .bm-item-link {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--blue-dark);
-    text-decoration: none;
-  }
-
-  .bm-item-ver {
-    font-size: 11px;
-    color: var(--muted);
-    white-space: nowrap;
-  }
-
-  .bm-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    margin-top: 6px;
-  }
-
-  .bm-tag {
-    font-size: 11px;
-    font-weight: 700;
-    background: var(--blue-soft);
-    color: var(--blue-dark);
-    border-radius: 999px;
-    padding: 2px 8px;
-  }
-
-  .bm-note {
-    margin: 6px 0 0;
-    font-size: 13px;
-    line-height: 1.45;
-    color: var(--text);
-    white-space: pre-wrap;
-  }
-
-  .bm-item-actions {
-    display: flex;
-    gap: 8px;
-    margin-top: 8px;
-    justify-content: flex-end;
-  }
-
-  .mini-btn {
-    border: 1px solid var(--border);
-    background: #ffffff;
-    color: var(--text);
-    border-radius: 7px;
-    padding: 4px 9px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .mini-btn.danger {
-    color: #b91c1c;
-    border-color: #fecaca;
-    background: #fef2f2;
-  }
-
-  .bookmarks-toolbar {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    padding-top: 4px;
-  }
-
   /* Search Bar */
   .search-wrap {
     display: flex;
@@ -315,7 +170,7 @@
     font-size: 19px;
     font-weight: 700;
     line-height: 1.25;
-    color: var(--navy, #0d2b5c);
+    color: var(--navy);
   }
 
   .parasha-ref {
@@ -324,71 +179,25 @@
     color: #1f2937;
   }
 
-  .parasha-meta-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    margin-top: 8px;
-  }
-
-  .card-actions {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
+  .card-go {
+    color: var(--blue);
+    font-size: 20px;
+    font-weight: 700;
+    text-decoration: none;
+    padding: 6px 8px;
     flex-shrink: 0;
   }
 
-  .bm-icon-btn {
-    width: 40px;
-    height: 40px;
-    border: none;
-    background: transparent;
-    color: var(--blue);
-    border-radius: 10px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .bm-icon-btn.saved {
-    background: var(--blue-soft);
-    color: var(--blue-dark);
-  }
-
-  .bm-icon-btn svg {
-    width: 24px;
-    height: 24px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-  }
-
-  .bm-icon-btn.saved svg {
-    fill: currentColor;
-  }
-
-  .edit-note-link {
-    border: none;
-    background: transparent;
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-    padding: 2px 4px;
-  }
-
-  /* Modal */
+  /* Parasha List Picker Modal */
   .modal-backdrop {
     position: fixed;
     inset: 0;
     background: rgba(15, 23, 42, 0.5);
     z-index: 80;
     display: none;
-    align-items: center;
+    align-items: flex-end;
     justify-content: center;
-    padding: 14px;
+    padding: 12px;
   }
 
   .modal-backdrop.open {
@@ -397,95 +206,82 @@
 
   .modal-card {
     width: 100%;
-    max-width: 480px;
+    max-width: 560px;
+    max-height: 82dvh;
     background: #ffffff;
     border-radius: 16px;
-    padding: 18px 16px;
+    padding: 16px;
     box-shadow: 0 18px 44px rgba(0, 0, 0, 0.25);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
   }
 
   .modal-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 12px;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 10px;
   }
 
   .modal-title {
     margin: 0;
     font-size: 17px;
     font-weight: 700;
+    color: var(--navy);
   }
 
-  .field-label {
-    display: block;
-    font-size: 12px;
+  .close-btn {
+    border: none;
+    background: #f3f4f6;
+    color: #374151;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-size: 15px;
     font-weight: 700;
-    color: var(--muted);
-    margin: 10px 0 4px;
+    cursor: pointer;
   }
 
-  .field-input,
-  .field-textarea {
+  .pl-filter {
     width: 100%;
+    height: 40px;
     border: 1px solid #cbd5e1;
-    border-radius: 10px;
-    padding: 9px 11px;
+    border-radius: 8px;
+    padding: 0 11px;
     font-size: 14px;
-    font-family: inherit;
+    margin-bottom: 10px;
   }
 
-  .field-textarea {
-    min-height: 88px;
-    resize: vertical;
-  }
-
-  .preset-row {
+  .pl-list {
+    overflow-y: auto;
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     gap: 6px;
-    margin-top: 6px;
   }
 
-  .preset-chip {
-    border: 1px solid #bfdbfe;
-    background: var(--blue-soft);
-    color: var(--blue-dark);
-    border-radius: 999px;
-    padding: 3px 9px;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-
-  .modal-foot {
+  .pl-item {
     display: flex;
-    justify-content: space-between;
+    align-items: baseline;
     gap: 8px;
-    margin-top: 14px;
-  }
-
-  .btn {
-    border: 1px solid #cbd5e1;
-    background: #ffffff;
+    padding: 9px 10px;
+    border-radius: 8px;
+    text-decoration: none;
     color: var(--text);
-    border-radius: 9px;
-    padding: 8px 13px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
+    border: 1px solid var(--border);
   }
 
-  .btn.primary {
-    background: var(--blue);
-    border-color: var(--blue);
-    color: #ffffff;
+  .pl-item:active {
+    background: var(--blue-soft);
   }
 
-  .btn.danger {
-    background: #fef2f2;
-    border-color: #fecaca;
-    color: #b91c1c;
+  .pl-num {
+    font-weight: 800;
+    color: var(--blue-dark);
+    min-width: 34px;
   }
 
   .toast {
@@ -517,37 +313,13 @@
     <h1 class="brand-title">Parasha</h1>
     <div class="top-actions">
       <div class="pill-group">
-        <button class="pill-btn" id="plBtn" type="button" title="Parasha list">? PL</button>
+        <button class="pill-btn" id="plBtn" type="button" title="Jump to Parasha">? PL</button>
         <button class="pill-btn active" id="versionBtn" type="button" title="Cycle Bible version">= ESV</button>
-        <button class="pill-btn" id="vmBtn" type="button" title="Toggle tags/notes preview"># VM</button>
+        <button class="pill-btn" id="vmBtn" type="button" title="Toggle reference lines"># VM</button>
       </div>
       <button class="circle-btn" id="highlightsBtn" type="button" title="Highlights count">0</button>
     </div>
   </header>
-
-  <section class="bookmarks-strip" aria-label="Bookmarks">
-    <div class="bookmarks-header" id="bookmarksHeader">
-      <span class="bookmarks-title">
-        <span id="bmChevron">^</span>
-        <span>Bookmarks</span>
-      </span>
-      <span class="bookmarks-meta">
-        <select class="tag-filter-select" id="bmTagFilter" aria-label="Filter bookmarks by tag">
-          <option value="">All</option>
-        </select>
-        <span id="bmCountLabel">0 / 0</span>
-      </span>
-    </div>
-
-    <div class="bookmarks-body" id="bookmarksBody">
-      <div id="bookmarksList"></div>
-      <div class="bookmarks-toolbar">
-        <button class="mini-btn" id="exportBmBtn" type="button">Export JSON</button>
-        <button class="mini-btn" id="importBmBtn" type="button">Import JSON</button>
-        <input type="file" id="importBmFile" accept="application/json" hidden>
-      </div>
-    </div>
-  </section>
 
   <div class="search-wrap">
     <input class="search-input" id="searchInput" type="search" placeholder="Enter Bible verse (e.g. John 3:16 or Parasha)">
@@ -557,34 +329,15 @@
   <main class="parasha-list" id="parashaList"></main>
 </div>
 
-<div class="modal-backdrop" id="bmModal" role="dialog" aria-modal="true" aria-label="Bookmark details">
+<!-- Parasha List (PL) Modal -->
+<div class="modal-backdrop" id="plModal" role="dialog" aria-modal="true" aria-label="Parasha List">
   <div class="modal-card">
     <div class="modal-head">
-      <h2 class="modal-title" id="bmModalTitle">Edit Bookmark</h2>
-      <button class="mini-btn" id="bmModalClose" type="button">✕</button>
+      <h2 class="modal-title">Parasha List</h2>
+      <button class="close-btn" id="plClose" type="button" aria-label="Close">✕</button>
     </div>
-    <label class="field-label" for="bmRefField">Reference</label>
-    <input class="field-input" id="bmRefField" type="text" readonly>
-
-    <label class="field-label" for="bmTagsField">Tags (comma-separated)</label>
-    <input class="field-input" id="bmTagsField" type="text" placeholder="covenant, prophecy, sermon">
-    <div class="preset-row" id="presetTags">
-      <button type="button" class="preset-chip" data-tag="covenant">covenant</button>
-      <button type="button" class="preset-chip" data-tag="prophecy">prophecy</button>
-      <button type="button" class="preset-chip" data-tag="messiah">messiah</button>
-      <button type="button" class="preset-chip" data-tag="study">study</button>
-    </div>
-
-    <label class="field-label" for="bmNoteField">Notes</label>
-    <textarea class="field-textarea" id="bmNoteField" placeholder="Add study notes or cross-references..."></textarea>
-
-    <div class="modal-foot">
-      <button class="btn danger" id="bmRemoveBtn" type="button">Remove</button>
-      <div style="display:flex;gap:8px;">
-        <button class="btn" id="bmCancelBtn" type="button">Cancel</button>
-        <button class="btn primary" id="bmSaveBtn" type="button">Save</button>
-      </div>
-    </div>
+    <input class="pl-filter" id="plFilter" type="search" placeholder="Filter by number, title, or passage...">
+    <div class="pl-list" id="plList"></div>
   </div>
 </div>
 
@@ -593,16 +346,11 @@
 <script>
 const VERSION_KEY = "parasha_bible_version_v1";
 const HIGHLIGHTS_KEY = "parasha_highlights_v1";
-const BOOKMARKS_KEY = "parasha_bookmarks_v1";
 
 let readings = [];
 let versions = ["ESV", "KJV", "CJB", "TLV"];
 let selectedVersion = localStorage.getItem(VERSION_KEY) || "ESV";
-let bookmarks = loadBookmarksUnified();
-let activeTagFilter = "";
-let showCardMetaTags = true;
-let editingId = null;
-let editingDraft = null;
+let showRefs = true;
 let toastTimer = null;
 
 function showToast(msg) {
@@ -621,53 +369,6 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-function normalizeTags(raw) {
-  const list = Array.isArray(raw) ? raw : String(raw || "").split(",");
-  const seen = new Set();
-  const out = [];
-  list.forEach(t => {
-    const clean = t.trim().toLowerCase().replace(/^#+/, "");
-    if (clean && !seen.has(clean)) {
-      seen.add(clean);
-      out.push(clean);
-    }
-  });
-  return out;
-}
-
-function loadBookmarksUnified() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(BOOKMARKS_KEY));
-    if (Array.isArray(raw)) return raw;
-    if (raw && typeof raw === "object") {
-      return Object.entries(raw).map(([id, v]) => ({
-        id,
-        ref: v.ref || `Parasha ${id}`,
-        url: v.url || `reading.html?id=${encodeURIComponent(id)}`,
-        kind: v.kind || "parasha",
-        version: v.version || "",
-        tags: Array.isArray(v.tags) ? v.tags : [],
-        note: v.note || "",
-        createdAt: v.createdAt || new Date().toISOString(),
-        updatedAt: v.updatedAt || new Date().toISOString()
-      }));
-    }
-    return [];
-  } catch {
-    return [];
-  }
-}
-
-function saveBookmarksUnified() {
-  localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(bookmarks));
-  renderBookmarksStrip();
-  renderParashaList();
-}
-
-function findBookmark(id) {
-  return bookmarks.find(b => b.id === id) || null;
-}
-
 function updateHighlightsBadge() {
   try {
     const hl = JSON.parse(localStorage.getItem(HIGHLIGHTS_KEY)) || {};
@@ -677,126 +378,8 @@ function updateHighlightsBadge() {
   }
 }
 
-function openBookmarkModal(draft) {
-  const existing = findBookmark(draft.id);
-  editingId = draft.id;
-  editingDraft = { ...draft };
-
-  document.getElementById("bmModalTitle").textContent = existing ? "Edit Bookmark" : "Add Bookmark";
-  document.getElementById("bmRefField").value = existing?.ref || draft.ref;
-  document.getElementById("bmTagsField").value = (existing?.tags || draft.tags || []).join(", ");
-  document.getElementById("bmNoteField").value = existing?.note || draft.note || "";
-  document.getElementById("bmRemoveBtn").style.visibility = existing ? "visible" : "hidden";
-
-  document.getElementById("bmModal").classList.add("open");
-  document.getElementById("bmTagsField").focus();
-}
-
-function closeBookmarkModal() {
-  document.getElementById("bmModal").classList.remove("open");
-  editingId = null;
-  editingDraft = null;
-}
-
-document.getElementById("bmModalClose").addEventListener("click", closeBookmarkModal);
-document.getElementById("bmCancelBtn").addEventListener("click", closeBookmarkModal);
-document.getElementById("bmModal").addEventListener("click", e => {
-  if (e.target.id === "bmModal") closeBookmarkModal();
-});
-
-document.querySelectorAll("#presetTags .preset-chip").forEach(chip => {
-  chip.addEventListener("click", () => {
-    const input = document.getElementById("bmTagsField");
-    input.value = normalizeTags([...input.value.split(","), chip.dataset.tag]).join(", ");
-  });
-});
-
-document.getElementById("bmSaveBtn").addEventListener("click", () => {
-  if (!editingId || !editingDraft) return;
-  const now = new Date().toISOString();
-  const existingIdx = bookmarks.findIndex(b => b.id === editingId);
-  const record = {
-    id: editingId,
-    ref: document.getElementById("bmRefField").value.trim(),
-    url: editingDraft.url || `reading.html?id=${encodeURIComponent(editingId)}`,
-    kind: editingDraft.kind || "parasha",
-    version: editingDraft.version || selectedVersion,
-    tags: normalizeTags(document.getElementById("bmTagsField").value),
-    note: document.getElementById("bmNoteField").value.trim(),
-    createdAt: existingIdx >= 0 ? bookmarks[existingIdx].createdAt : now,
-    updatedAt: now
-  };
-  if (existingIdx >= 0) bookmarks[existingIdx] = record;
-  else bookmarks.unshift(record);
-  saveBookmarksUnified();
-  closeBookmarkModal();
-  showToast("Bookmark saved");
-});
-
-document.getElementById("bmRemoveBtn").addEventListener("click", () => {
-  if (!editingId) return;
-  bookmarks = bookmarks.filter(b => b.id !== editingId);
-  saveBookmarksUnified();
-  closeBookmarkModal();
-  showToast("Bookmark removed");
-});
-
-function renderBookmarksStrip() {
-  const select = document.getElementById("bmTagFilter");
-  const allTags = Array.from(new Set(bookmarks.flatMap(b => b.tags || []))).sort();
-  const prevFilter = activeTagFilter;
-
-  select.innerHTML = `<option value="">All</option>` +
-    allTags.map(t => `<option value="${escapeHtml(t)}">#${escapeHtml(t)}</option>`).join("");
-  select.value = allTags.includes(prevFilter) ? prevFilter : "";
-  activeTagFilter = select.value;
-
-  const filtered = activeTagFilter
-    ? bookmarks.filter(b => (b.tags || []).includes(activeTagFilter))
-    : bookmarks;
-
-  document.getElementById("bmCountLabel").textContent = `${filtered.length} / ${readings.length || bookmarks.length}`;
-
-  const listEl = document.getElementById("bookmarksList");
-  if (!filtered.length) {
-    listEl.innerHTML = `<p class="bookmarks-empty">No bookmarks yet. Tap any reading's bookmark icon to save tags and notes.</p>`;
-    return;
-  }
-
-  listEl.innerHTML = filtered.map(b => {
-    const tagsHtml = (b.tags || []).map(t => `<span class="bm-tag">#${escapeHtml(t)}</span>`).join("");
-    return `
-      <div class="bm-item" data-id="${escapeHtml(b.id)}">
-        <div class="bm-item-top">
-          <a class="bm-item-link" href="${escapeHtml(b.url)}">${escapeHtml(b.ref)}</a>
-          <span class="bm-item-ver">${escapeHtml(b.version || "")}</span>
-        </div>
-        ${tagsHtml ? `<div class="bm-tags">${tagsHtml}</div>` : ""}
-        ${b.note ? `<p class="bm-note">${escapeHtml(b.note)}</p>` : ""}
-        <div class="bm-item-actions">
-          <button type="button" class="mini-btn bm-edit">Edit</button>
-          <button type="button" class="mini-btn danger bm-del">Delete</button>
-        </div>
-      </div>
-    `;
-  }).join("");
-
-  listEl.querySelectorAll(".bm-edit").forEach(btn => {
-    btn.onclick = () => {
-      const id = btn.closest(".bm-item").dataset.id;
-      const bm = findBookmark(id);
-      if (bm) openBookmarkModal(bm);
-    };
-  });
-
-  listEl.querySelectorAll(".bm-del").forEach(btn => {
-    btn.onclick = () => {
-      const id = btn.closest(".bm-item").dataset.id;
-      bookmarks = bookmarks.filter(b => b.id !== id);
-      saveBookmarksUnified();
-      showToast("Bookmark deleted");
-    };
-  });
+function updateVersionButton() {
+  document.getElementById("versionBtn").textContent = `= ${selectedVersion}`;
 }
 
 function renderParashaList() {
@@ -805,16 +388,9 @@ function renderParashaList() {
 
   const items = readings.filter(r => {
     if (!q) return true;
-    const bm = findBookmark(`parasha_${r.parasha_number}`);
-    const hay = [
-      r.parasha_number,
-      r.title,
-      r.torah,
-      r.haftarah,
-      r.apostolic,
-      ...(bm?.tags || []),
-      bm?.note || ""
-    ].join(" ").toLowerCase();
+    const hay = [r.parasha_number, r.title, r.torah, r.haftarah, r.apostolic]
+      .join(" ")
+      .toLowerCase();
     return hay.includes(q);
   });
 
@@ -823,77 +399,49 @@ function renderParashaList() {
     return;
   }
 
-  container.innerHTML = items.map(r => {
-    const id = `parasha_${r.parasha_number}`;
-    const bm = findBookmark(id);
-    const savedClass = bm ? "saved" : "";
-    const metaTags = showCardMetaTags && bm ? [
-      ...(bm.tags || []).map(t => `<span class="bm-tag">#${escapeHtml(t)}</span>`),
-      ...(bm.note ? [`<span class="bm-tag" style="background:#fef3c7;color:#92400e;">Note</span>`] : [])
-    ].join("") : "";
-
-    return `
-      <article class="parasha-card" data-id="${escapeHtml(id)}">
-        <a class="parasha-main" href="reading.html?id=${encodeURIComponent(r.parasha_number)}">
-          <h2 class="parasha-title">${r.parasha_number}. ${escapeHtml(r.title)}</h2>
+  container.innerHTML = items.map(r => `
+    <article class="parasha-card">
+      <a class="parasha-main" href="reading.html?id=${encodeURIComponent(r.parasha_number)}">
+        <h2 class="parasha-title">${r.parasha_number}. ${escapeHtml(r.title)}</h2>
+        ${showRefs ? `
           <p class="parasha-ref">Torah: ${escapeHtml(r.torah)}</p>
           <p class="parasha-ref">Haftarah: ${escapeHtml(r.haftarah)}</p>
           <p class="parasha-ref">Apostolic: ${escapeHtml(r.apostolic)}</p>
-          ${metaTags ? `<div class="parasha-meta-tags">${metaTags}</div>` : ""}
-        </a>
-        <div class="card-actions">
-          <button class="bm-icon-btn ${savedClass}" type="button" aria-label="Toggle bookmark">
-            <svg viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>
-          </button>
-          <button class="edit-note-link" type="button">${bm ? "Edit" : "Note"}</button>
-        </div>
-      </article>
-    `;
-  }).join("");
-
-  container.querySelectorAll(".bm-icon-btn").forEach(btn => {
-    btn.onclick = () => {
-      const card = btn.closest(".parasha-card");
-      const num = parseInt(card.dataset.id.replace("parasha_", ""), 10);
-      const r = readings.find(x => x.parasha_number === num);
-      if (!r) return;
-      const id = `parasha_${r.parasha_number}`;
-      const existing = findBookmark(id);
-      if (existing) {
-        bookmarks = bookmarks.filter(b => b.id !== id);
-        saveBookmarksUnified();
-        showToast("Bookmark removed");
-      } else {
-        openBookmarkModal({
-          id,
-          ref: `Parasha ${r.parasha_number}: ${r.title}`,
-          url: `reading.html?id=${encodeURIComponent(r.parasha_number)}`,
-          kind: "parasha",
-          version: selectedVersion
-        });
-      }
-    };
-  });
-
-  container.querySelectorAll(".edit-note-link").forEach(btn => {
-    btn.onclick = () => {
-      const card = btn.closest(".parasha-card");
-      const num = parseInt(card.dataset.id.replace("parasha_", ""), 10);
-      const r = readings.find(x => x.parasha_number === num);
-      if (!r) return;
-      openBookmarkModal({
-        id: `parasha_${r.parasha_number}`,
-        ref: `Parasha ${r.parasha_number}: ${r.title}`,
-        url: `reading.html?id=${encodeURIComponent(r.parasha_number)}`,
-        kind: "parasha",
-        version: selectedVersion
-      });
-    };
-  });
+        ` : ""}
+      </a>
+      <a class="card-go" href="reading.html?id=${encodeURIComponent(r.parasha_number)}" aria-label="Open Parasha ${r.parasha_number}">›</a>
+    </article>
+  `).join("");
 }
 
-function updateVersionButton() {
-  document.getElementById("versionBtn").textContent = `= ${selectedVersion}`;
+function renderPlModal() {
+  const q = (document.getElementById("plFilter").value || "").trim().toLowerCase();
+  const listEl = document.getElementById("plList");
+
+  const filtered = readings.filter(r => {
+    if (!q) return true;
+    return `${r.parasha_number} ${r.title} ${r.torah} ${r.haftarah} ${r.apostolic}`
+      .toLowerCase()
+      .includes(q);
+  });
+
+  listEl.innerHTML = filtered.map(r => `
+    <a class="pl-item" href="reading.html?id=${encodeURIComponent(r.parasha_number)}">
+      <span class="pl-num">${r.parasha_number}.</span>
+      <span>${escapeHtml(r.title)}</span>
+    </a>
+  `).join("") || `<p style="color:#6b7280;margin:8px 0;">No matches.</p>`;
+}
+
+function openPlModal() {
+  document.getElementById("plFilter").value = "";
+  renderPlModal();
+  document.getElementById("plModal").classList.add("open");
+  document.getElementById("plFilter").focus();
+}
+
+function closePlModal() {
+  document.getElementById("plModal").classList.remove("open");
 }
 
 async function init() {
@@ -920,22 +468,15 @@ async function init() {
       `<p style="color:#b91c1c;padding:16px 0;">Could not load parasha_readings.json.</p>`;
   }
 
-  renderBookmarksStrip();
   renderParashaList();
 }
 
-document.getElementById("bookmarksHeader").addEventListener("click", e => {
-  if (e.target.closest("select")) return;
-  const body = document.getElementById("bookmarksBody");
-  const chev = document.getElementById("bmChevron");
-  const collapsed = body.classList.toggle("collapsed");
-  chev.textContent = collapsed ? "v" : "^";
+document.getElementById("plBtn").addEventListener("click", openPlModal);
+document.getElementById("plClose").addEventListener("click", closePlModal);
+document.getElementById("plModal").addEventListener("click", e => {
+  if (e.target.id === "plModal") closePlModal();
 });
-
-document.getElementById("bmTagFilter").addEventListener("change", e => {
-  activeTagFilter = e.target.value;
-  renderBookmarksStrip();
-});
+document.getElementById("plFilter").addEventListener("input", renderPlModal);
 
 document.getElementById("versionBtn").addEventListener("click", () => {
   const idx = versions.indexOf(selectedVersion);
@@ -946,8 +487,8 @@ document.getElementById("versionBtn").addEventListener("click", () => {
 });
 
 document.getElementById("vmBtn").addEventListener("click", () => {
-  showCardMetaTags = !showCardMetaTags;
-  document.getElementById("vmBtn").classList.toggle("active", showCardMetaTags);
+  showRefs = !showRefs;
+  document.getElementById("vmBtn").classList.toggle("active", showRefs);
   renderParashaList();
 });
 
@@ -969,45 +510,10 @@ document.getElementById("searchBtn").addEventListener("click", () => {
   }
 });
 
-document.getElementById("exportBmBtn").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify(bookmarks, null, 2)], { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "parasha-bookmarks.json";
-  a.click();
-  URL.revokeObjectURL(a.href);
-  showToast("Exported bookmarks JSON");
-});
-
-document.getElementById("importBmBtn").addEventListener("click", () => {
-  document.getElementById("importBmFile").click();
-});
-
-document.getElementById("importBmFile").addEventListener("change", async e => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  try {
-    const imported = JSON.parse(await file.text());
-    const list = Array.isArray(imported) ? imported : [];
-    const map = new Map(bookmarks.map(b => [b.id, b]));
-    list.forEach(item => {
-      if (item && item.id) map.set(item.id, { ...map.get(item.id), ...item, tags: normalizeTags(item.tags) });
-    });
-    bookmarks = Array.from(map.values());
-    saveBookmarksUnified();
-    showToast(`Imported ${list.length} bookmark(s)`);
-  } catch {
-    showToast("Invalid JSON file");
-  }
-  e.target.value = "";
-});
-
 window.addEventListener("pageshow", () => {
-  bookmarks = loadBookmarksUnified();
   selectedVersion = localStorage.getItem(VERSION_KEY) || selectedVersion;
   updateVersionButton();
   updateHighlightsBadge();
-  renderBookmarksStrip();
   renderParashaList();
 });
 
