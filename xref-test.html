@@ -379,7 +379,7 @@
         id="refInput"
         type="text"
         class="text-input"
-        placeholder="e.g. Psalms 23:1 or Isaiah 28:6"
+        placeholder="e.g. Psalms 23:1 or John 3:16"
         autocomplete="off"
       >
       <button type="submit" class="btn primary">Lookup</button>
@@ -437,18 +437,72 @@ function escapeHtml(str) {
 function expandBookName(ref) {
   const clean = String(ref || "").replace(/\(E\)/gi, "").trim();
   const map = [
-    [/^Gen(?:\.|\b)/i, "Genesis"], [/^Ex(?:od)?(?:\.|\b)/i, "Exodus"], [/^Lev(?:\.|\b)/i, "Leviticus"],
-    [/^Num(?:\.|\b)/i, "Numbers"], [/^Deut(?:\.|\b)/i, "Deuteronomy"], [/^Josh(?:\.|\b)/i, "Joshua"],
-    [/^Judg(?:\.|\b)/i, "Judges"], [/^1\s*(?:Sam|Sa)(?:\.|\b)/i, "1 Samuel"], [/^2\s*(?:Sam|Sa)(?:\.|\b)/i, "2 Samuel"],
-    [/^1\s*(?:Ki|Kgs)(?:\.|\b)/i, "1 Kings"], [/^2\s*(?:Ki|Kgs)(?:\.|\b)/i, "2 Kings"],
-    [/^Ps(?:a)?(?:\.|\b)/i, "Psalms"], [/^Psalm(?:\b)/i, "Psalms"], [/^Pr(?:ov|o)(?:\.|\b)/i, "Proverbs"],
-    [/^Isa(?:\.|\b)/i, "Isaiah"], [/^Jer(?:\.|\b)/i, "Jeremiah"], [/^Ezek(?:\.|\b)/i, "Ezekiel"],
-    [/^Dan(?:\.|\b)/i, "Daniel"], [/^Zech(?:\.|\b)/i, "Zechariah"], [/^Mal(?:\.|\b)/i, "Malachi"],
-    [/^Matt(?:\.|\b)/i, "Matthew"], [/^Mk(?:\.|\b)/i, "Mark"], [/^Lk(?:\.|\b)/i, "Luke"],
-    [/^Jn(?:\.|\b)/i, "John"], [/^Rom(?:\.|\b)/i, "Romans"], [/^Gal(?:\.|\b)/i, "Galatians"],
-    [/^Eph(?:\.|\b)/i, "Ephesians"], [/^Col(?:\.|\b)/i, "Colossians"], [/^Heb(?:\.|\b)/i, "Hebrews"],
-    [/^(?:Jms|Jas)(?:\.|\b)/i, "James"], [/^1\s*(?:Pet|Pt)(?:\.|\b)/i, "1 Peter"],
-    [/^1\s*Jn(?:\.|\b)/i, "1 John"], [/^Rev(?:\.|\b)/i, "Revelation"]
+    [/^Gen(?:\.|\b)/i, "Genesis"],
+    [/^Ex(?:od)?(?:\.|\b)/i, "Exodus"],
+    [/^Lev(?:\.|\b)/i, "Leviticus"],
+    [/^Num(?:\.|\b)/i, "Numbers"],
+    [/^(?:Deut|Dt)(?:\.|\b)/i, "Deuteronomy"],
+    [/^(?:Josh|Jos)(?:\.|\b)/i, "Joshua"],
+    [/^(?:Judg|Jdg)(?:\.|\b)/i, "Judges"],
+    [/^Ruth(?:\.|\b)/i, "Ruth"],
+    [/^1\s*(?:Sam|Sm|Sa)(?:\.|\b)/i, "1 Samuel"],
+    [/^2\s*(?:Sam|Sm|Sa)(?:\.|\b)/i, "2 Samuel"],
+    [/^1\s*(?:Kgs|Ki|K)(?:\.|\b)/i, "1 Kings"],
+    [/^2\s*(?:Kgs|Ki|K)(?:\.|\b)/i, "2 Kings"],
+    [/^1\s*(?:Chr|Ch)(?:\.|\b)/i, "1 Chronicles"],
+    [/^2\s*(?:Chr|Ch)(?:\.|\b)/i, "2 Chronicles"],
+    [/^Ezra(?:\.|\b)/i, "Ezra"],
+    [/^(?:Neh| Neh)(?:\.|\b)/i, "Nehemiah"],
+    [/^Est(?:h)?(?:\.|\b)/i, "Esther"],
+    [/^(?:Job|Jb)(?:\.|\b)/i, "Job"],
+    [/^(?:Psalms|Psalm|Psa|Ps)(?:\.|\b)/i, "Psalms"],
+    [/^(?:Prov|Prv|Pro)(?:\.|\b)/i, "Proverbs"],
+    [/^(?:Eccl|Ecc)(?:\.|\b)/i, "Ecclesiastes"],
+    [/^(?:Song|SoS|SS)(?:\.|\b)/i, "Song of Solomon"],
+    [/^(?:Isa|Is)(?:\.|\b)/i, "Isaiah"],
+    [/^(?:Jer|Jr)(?:\.|\b)/i, "Jeremiah"],
+    [/^Lam(?:\.|\b)/i, "Lamentations"],
+    [/^(?:Ezek|Ez)(?:\.|\b)/i, "Ezekiel"],
+    [/^(?:Dan|Dn)(?:\.|\b)/i, "Daniel"],
+    [/^Hos(?:\.|\b)/i, "Hosea"],
+    [/^Joel(?:\.|\b)/i, "Joel"],
+    [/^Amos(?:\.|\b)/i, "Amos"],
+    [/^Ob(?:ad)?(?:\.|\b)/i, "Obadiah"],
+    [/^Jon(?:ah)?(?:\.|\b)/i, "Jonah"],
+    [/^Mic(?:\.|\b)/i, "Micah"],
+    [/^Nah(?:\.|\b)/i, "Nahum"],
+    [/^Hab(?:\.|\b)/i, "Habakkuk"],
+    [/^Zeph(?:\.|\b)/i, "Zephaniah"],
+    [/^Hag(?:\.|\b)/i, "Haggai"],
+    [/^(?:Zech|Zc)(?:\.|\b)/i, "Zechariah"],
+    [/^(?:Mal|Ml)(?:\.|\b)/i, "Malachi"],
+    [/^(?:Matt|Mt)(?:\.|\b)/i, "Matthew"],
+    [/^(?:Mark|Mk|Mr)(?:\.|\b)/i, "Mark"],
+    [/^(?:Luke|Lk|Lu)(?:\.|\b)/i, "Luke"],
+    [/^(?:John|Joh|Jn)(?:\.|\b)/i, "John"],
+    [/^(?:Acts|Ac)(?:\.|\b)/i, "Acts"],
+    [/^(?:Rom|Ro)(?:\.|\b)/i, "Romans"],
+    [/^1\s*(?:Cor|Co)(?:\.|\b)/i, "1 Corinthians"],
+    [/^2\s*(?:Cor|Co)(?:\.|\b)/i, "2 Corinthians"],
+    [/^(?:Gal|Ga)(?:\.|\b)/i, "Galatians"],
+    [/^(?:Eph|Ep)(?:\.|\b)/i, "Ephesians"],
+    [/^(?:Phil|Php)(?:\.|\b)/i, "Philippians"],
+    [/^Col(?:\.|\b)/i, "Colossians"],
+    [/^1\s*(?:Thess|Th)(?:\.|\b)/i, "1 Thessalonians"],
+    [/^2\s*(?:Thess|Th)(?:\.|\b)/i, "2 Thessalonians"],
+    [/^1\s*(?:Tim|Ti)(?:\.|\b)/i, "1 Timothy"],
+    [/^2\s*(?:Tim|Ti)(?:\.|\b)/i, "2 Timothy"],
+    [/^Tit(?:us)?(?:\.|\b)/i, "Titus"],
+    [/^Phlm(?:\.|\b)/i, "Philemon"],
+    [/^(?:Heb|He)(?:\.|\b)/i, "Hebrews"],
+    [/^(?:Jas|Jms|Jm)(?:\.|\b)/i, "James"],
+    [/^1\s*(?:Pet|Pe|Pt)(?:\.|\b)/i, "1 Peter"],
+    [/^2\s*(?:Pet|Pe|Pt)(?:\.|\b)/i, "2 Peter"],
+    [/^1\s*(?:John|Jo|Jn)(?:\.|\b)/i, "1 John"],
+    [/^2\s*(?:John|Jo|Jn)(?:\.|\b)/i, "2 John"],
+    [/^3\s*(?:John|Jo|Jn)(?:\.|\b)/i, "3 John"],
+    [/^Jude(?:\.|\b)/i, "Jude"],
+    [/^(?:Rev|Re)(?:\.|\b)/i, "Revelation"]
   ];
   let out = clean;
   map.forEach(([re, full]) => { out = out.replace(re, full); });
