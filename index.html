@@ -282,6 +282,13 @@
     flex-shrink: 0;
   }
 
+  .bookmark-timestamp {
+    margin-top: 4px;
+    font-size: 12px;
+    color: #6b7280;
+    font-variant-numeric: tabular-nums;
+  }
+
   .bookmark-tag-list {
     display: flex;
     flex-wrap: wrap;
@@ -905,6 +912,19 @@ function normalizeTag(tag) {
   return String(tag || "").trim().replace(/^#+/, "").toLowerCase();
 }
 
+function formatBookmarkTimestamp(isoStr) {
+  if (!isoStr) return "";
+  const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit"
+  });
+}
+
 function normalizeBookmarkEntry(entry) {
   if (typeof entry === "number" || /^\d+$/.test(String(entry))) {
     const num = Number(entry);
@@ -917,11 +937,13 @@ function normalizeBookmarkEntry(entry) {
       version: selectedVersion,
       tags: [],
       note: "",
+      createdAt: "",
       updatedAt: ""
     };
   }
   if (entry && typeof entry === "object") {
     const num = entry.parashaId ?? entry.parasha_number ?? "";
+    const createdAt = entry.createdAt || entry.updatedAt || "";
     return {
       id: entry.id || `bm_${num}_${entry.ref || ""}`,
       parashaId: num,
@@ -930,7 +952,8 @@ function normalizeBookmarkEntry(entry) {
       version: entry.version || "",
       tags: Array.isArray(entry.tags) ? entry.tags : [],
       note: entry.note || "",
-      updatedAt: entry.updatedAt || ""
+      createdAt,
+      updatedAt: entry.updatedAt || createdAt
     };
   }
   return null;
@@ -1014,12 +1037,14 @@ function saveEditedBookmark() {
     return;
   }
 
+  const nowIso = new Date().toISOString();
   allSaved[targetIdx].ref = refVal;
   allSaved[targetIdx].version = versionVal;
   allSaved[targetIdx].parashaId = parashaIdRaw === "" ? "" : Number(parashaIdRaw);
   allSaved[targetIdx].tags = tagsVal;
   allSaved[targetIdx].note = noteVal;
-  allSaved[targetIdx].updatedAt = new Date().toISOString();
+  if (!allSaved[targetIdx].createdAt) allSaved[targetIdx].createdAt = nowIso;
+  allSaved[targetIdx].updatedAt = nowIso;
 
   saveBookmarksList(allSaved);
   document.getElementById("editBookmarkModal").classList.remove("open");
@@ -1173,12 +1198,25 @@ function renderBookmarksPanel() {
       ? `<div class="bookmark-note">${escHtml(b.note)}</div>`
       : "";
 
+    const createdLabel = formatBookmarkTimestamp(b.createdAt);
+    const updatedLabel = formatBookmarkTimestamp(b.updatedAt);
+    let timeText = "";
+    if (createdLabel && updatedLabel && createdLabel !== updatedLabel) {
+      timeText = `Saved ${createdLabel} · Updated ${updatedLabel}`;
+    } else if (updatedLabel || createdLabel) {
+      timeText = `Saved ${updatedLabel || createdLabel}`;
+    }
+    const timeHtml = timeText
+      ? `<div class="bookmark-timestamp">${escHtml(timeText)}</div>`
+      : "";
+
     return `
       <div class="bookmark-card">
         <div class="bookmark-card-header">
           <a class="bookmark-card-link" href="${escHtml(b.url)}">${escHtml(b.ref)}</a>
           <span class="bookmark-card-version">${escHtml(b.version)}</span>
         </div>
+        ${timeHtml}
         ${tagsHtml}
         ${noteHtml}
         <div class="bookmark-card-actions">
