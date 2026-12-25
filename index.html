@@ -23,9 +23,15 @@
     --cream-bg: #fff2dc;
     --amber: #d98218;
     --border: #e5e7eb;
-    --input-border: #6b7280;
+    --input-border: #d1d5db;
     --danger: #dc2626;
     --danger-bg: #fef2f2;
+    --chip-torah-bg: #e6f6f3;
+    --chip-torah-fg: #0f766e;
+    --chip-haft-bg: #ffede7;
+    --chip-haft-fg: #c2410c;
+    --chip-apos-bg: #f3e8ff;
+    --chip-apos-fg: #7e22ce;
   }
 
   * {
@@ -383,7 +389,7 @@
     color: var(--text);
     background: #ffffff;
     border: 1px solid var(--input-border);
-    border-radius: 6px;
+    border-radius: 8px;
     outline: none;
   }
 
@@ -420,7 +426,7 @@
     width: 58px;
     height: 46px;
     border: none;
-    border-radius: 6px;
+    border-radius: 8px;
     background: var(--blue);
     color: #ffffff;
     cursor: pointer;
@@ -464,24 +470,78 @@
     background: #f9fafb;
   }
 
+  .reading-item.is-bookmarked {
+    border-left: 4px solid var(--amber);
+    padding-left: 10px;
+    background: #fffdf7;
+  }
+
+  .reading-item.is-bookmarked:hover {
+    background: #fff9eb;
+  }
+
   .reading-content {
     flex: 1;
     min-width: 0;
   }
 
   .reading-title {
-    margin: 0 0 6px;
+    margin: 0 0 8px;
     font-size: 18px;
     line-height: 1.3;
     font-weight: 700;
     color: var(--navy);
   }
 
-  .reading-ref {
-    margin: 2px 0;
-    font-size: 15px;
-    line-height: 1.45;
+  .ref-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 5px 0;
+    font-size: 14.5px;
+    line-height: 1.35;
     color: var(--muted);
+  }
+
+  .ref-chip {
+    display: inline-flex;
+    align-items: center;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    text-decoration: none;
+    border: 1px solid transparent;
+  }
+
+  .ref-chip.torah {
+    background: var(--chip-torah-bg);
+    color: var(--chip-torah-fg);
+    border-color: #b7e4dc;
+  }
+
+  .ref-chip.haftarah {
+    background: var(--chip-haft-bg);
+    color: var(--chip-haft-fg);
+    border-color: #fed7c7;
+  }
+
+  .ref-chip.apostolic {
+    background: var(--chip-apos-bg);
+    color: var(--chip-apos-fg);
+    border-color: #e9d5ff;
+  }
+
+  .ref-chip:hover {
+    filter: brightness(0.96);
+  }
+
+  .ref-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .reading-actions {
@@ -494,7 +554,7 @@
   .icon-btn {
     border: none;
     background: transparent;
-    color: var(--blue);
+    color: #7c8a99;
     width: 40px;
     height: 40px;
     border-radius: 50%;
@@ -502,15 +562,21 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    transition: color 0.14s ease, background 0.14s ease;
+  }
+
+  .icon-btn:hover {
+    color: var(--blue-dark);
+    background: rgba(30, 144, 232, 0.08);
   }
 
   .icon-btn:active {
-    background: rgba(30, 144, 232, 0.12);
+    background: rgba(30, 144, 232, 0.14);
   }
 
   .icon-btn svg {
-    width: 22px;
-    height: 22px;
+    width: 21px;
+    height: 21px;
     stroke: currentColor;
     fill: none;
     stroke-width: 2;
@@ -588,7 +654,7 @@
   .form-control {
     width: 100%;
     padding: 9px 11px;
-    border: 1px solid var(--input-border);
+    border: 1px solid #6b7280;
     border-radius: 6px;
     font-size: 14px;
     font-family: inherit;
@@ -768,7 +834,7 @@
   <div class="bookmarks-bar">
     <button class="bookmarks-toggle" id="bookmarksToggle" type="button">
       <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
-      Bookmarks
+      <span id="bookmarksToggleLabel">Bookmarks</span>
     </button>
 
     <div class="filter-controls">
@@ -876,7 +942,7 @@
   <div class="modal">
     <h2>Parasha App</h2>
     <p>Cross-platform web edition for Torah, Haftarah, and Apostolic readings.</p>
-    <p>Tap any reading to open its passages on Bible Gateway in your chosen translation (<strong>BV</strong>) or save a bookmark on this device.</p>
+    <p>Tap any reading to open its passages in your chosen translation (<strong>BV</strong>) or save a bookmark on this device.</p>
     <button class="install-btn" id="installAppBtn" type="button">
       Add to Home Screen
     </button>
@@ -977,9 +1043,18 @@ function getNormalizedBookmarks() {
   }
 }
 
+function updateBookmarksToggleCount() {
+  const count = getNormalizedBookmarks().length;
+  const label = document.getElementById("bookmarksToggleLabel");
+  if (label) {
+    label.textContent = count > 0 ? `Bookmarks (${count})` : "Bookmarks";
+  }
+}
+
 function saveBookmarksList(list) {
   const cleaned = list.map(({ _rawIndex, ...rest }) => rest);
   localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(cleaned));
+  updateBookmarksToggleCount();
 }
 
 function matchesBookFilter(bookmark, filter) {
@@ -1142,6 +1217,7 @@ function getTagCounts(bookmarks) {
 }
 
 function renderBookmarksPanel() {
+  updateBookmarksToggleCount();
   const panel = document.getElementById("bookmarksPanel");
   const filter = document.getElementById("bookFilter").value;
   const allSaved = getNormalizedBookmarks();
@@ -1230,6 +1306,24 @@ function renderBookmarksPanel() {
   panel.innerHTML = tagBarHtml + cardsHtml;
 }
 
+function buildRefRow(kind, label, refText, parashaNumber) {
+  const row = document.createElement("div");
+  row.className = "ref-row";
+
+  const chip = document.createElement("a");
+  chip.className = `ref-chip ${kind}`;
+  chip.href = `reading.html?id=${encodeURIComponent(parashaNumber)}#section-${kind}`;
+  chip.textContent = label;
+  chip.onclick = e => e.stopPropagation();
+
+  const text = document.createElement("span");
+  text.className = "ref-text";
+  text.textContent = refText;
+
+  row.append(chip, text);
+  return row;
+}
+
 function renderReadings() {
   const list = document.getElementById("readingList");
   const countEl = document.getElementById("readingCount");
@@ -1247,8 +1341,9 @@ function renderReadings() {
   }
 
   filtered.forEach(r => {
+    const bookmarked = isBookmarked(r.parasha_number);
     const li = document.createElement("li");
-    li.className = "reading-item";
+    li.className = "reading-item" + (bookmarked ? " is-bookmarked" : "");
     li.onclick = () => openDetailModal(r);
 
     const content = document.createElement("div");
@@ -1257,26 +1352,18 @@ function renderReadings() {
     const title = document.createElement("h2");
     title.className = "reading-title";
     title.textContent = `${r.parasha_number}. ${r.title}`;
-    if (isBookmarked(r.parasha_number)) {
+    if (bookmarked) {
       const star = document.createElement("span");
       star.className = "bookmark-indicator";
       star.textContent = "★";
       title.appendChild(star);
     }
 
-    const torah = document.createElement("p");
-    torah.className = "reading-ref";
-    torah.textContent = `Torah: ${r.torah}`;
+    const torahRow = buildRefRow("torah", "Torah", r.torah, r.parasha_number);
+    const haftarahRow = buildRefRow("haftarah", "Haftarah", r.haftarah, r.parasha_number);
+    const apostolicRow = buildRefRow("apostolic", "Apostolic", r.apostolic, r.parasha_number);
 
-    const haftarah = document.createElement("p");
-    haftarah.className = "reading-ref";
-    haftarah.textContent = `Haftarah: ${r.haftarah}`;
-
-    const apostolic = document.createElement("p");
-    apostolic.className = "reading-ref";
-    apostolic.textContent = `Apostolic: ${r.apostolic}`;
-
-    content.append(title, torah, haftarah, apostolic);
+    content.append(title, torahRow, haftarahRow, apostolicRow);
 
     const actions = document.createElement("div");
     actions.className = "reading-actions";
@@ -1329,6 +1416,7 @@ function openDetailModal(r) {
 }
 
 async function init() {
+  updateBookmarksToggleCount();
   try {
     const [readingsRes, versionsRes] = await Promise.all([
       fetch("parasha_readings.json"),
@@ -1354,6 +1442,7 @@ async function init() {
 
 // Refresh drawer when returning from reading.html via back/forward cache or another tab
 window.addEventListener("pageshow", () => {
+  updateBookmarksToggleCount();
   if (readings.length) {
     renderBookmarksPanel();
     renderReadings();
@@ -1361,9 +1450,12 @@ window.addEventListener("pageshow", () => {
 });
 
 window.addEventListener("storage", (e) => {
-  if (e.key === BOOKMARKS_KEY && readings.length) {
-    renderBookmarksPanel();
-    renderReadings();
+  if (e.key === BOOKMARKS_KEY) {
+    updateBookmarksToggleCount();
+    if (readings.length) {
+      renderBookmarksPanel();
+      renderReadings();
+    }
   }
   if (e.key === VERSION_KEY && e.newValue) {
     selectedVersion = e.newValue;
