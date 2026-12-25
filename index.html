@@ -79,7 +79,7 @@
   .topbar-right {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
   }
 
   .version-pill-btn {
@@ -95,10 +95,20 @@
     align-items: center;
     gap: 6px;
     transition: background 0.15s ease;
+    text-decoration: none;
   }
 
   .version-pill-btn:active {
     background: var(--blue-dark);
+  }
+
+  .version-pill-btn.xref-btn {
+    background: #4c9a3d;
+    padding: 8px 12px;
+  }
+
+  .version-pill-btn.xref-btn:active {
+    background: #3e8031;
   }
 
   .version-pill-btn svg {
@@ -820,6 +830,8 @@
     <h1 class="app-title">Parasha</h1>
 
     <div class="topbar-right">
+      <a class="version-pill-btn xref-btn" href="xref-test.html" title="Cross-Reference Tester">XRefs</a>
+
       <button class="version-pill-btn" id="bvBtn" type="button" title="Bible Version">
         <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
         <span id="bvLabel">BV</span>
@@ -1440,7 +1452,6 @@ async function init() {
   }
 }
 
-// Refresh drawer when returning from reading.html via back/forward cache or another tab
 window.addEventListener("pageshow", () => {
   updateBookmarksToggleCount();
   if (readings.length) {
@@ -1464,7 +1475,6 @@ window.addEventListener("storage", (e) => {
   }
 });
 
-// Event Listeners
 const bookmarksPanel = document.getElementById("bookmarksPanel");
 bookmarksPanel.addEventListener("click", (e) => {
   const tagBtn = e.target.closest("[data-tag-filter]");
@@ -1560,9 +1570,10 @@ document.getElementById("infoCloseBtn").addEventListener("click", () => {
   });
 });
 
-// One-tap Add to Home Screen / PWA Install
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js").catch(() => {});
+  navigator.serviceWorker.register("./sw.js")
+    .then((reg) => reg.update().catch(() => {}))
+    .catch(() => {});
 }
 
 let deferredInstallPrompt = null;
