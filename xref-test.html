@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4c9a3d">
+<title>Cross-Reference Tester</title>
+
+<style>
+  :root {
+    --green: #4c9a3d;
+    --green-dark: #3e8031;
+    --green-light: #e8f5e9;
+    --green-border: #c8e6c9;
+    --nav-slate: #4f6069;
+    --bg: #ffffff;
+    --page-bg: #f4f6f5;
+    --text: #1f2937;
+    --heading: #111827;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--page-bg);
+    color: var(--text);
+  }
+
+  .app-shell {
+    max-width: 720px;
+    min-height: 100dvh;
+    margin: 0 auto;
+    background: var(--bg);
+    padding-bottom: calc(40px + env(safe-area-inset-bottom));
+    box-shadow: 0 0 24px rgba(0, 0, 0, 0.06);
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
+    background: var(--green);
+    color: #ffffff;
+    min-height: calc(60px + env(safe-area-inset-top));
+  }
+
+  .icon-btn {
+    border: none;
+    background: transparent;
+    color: #ffffff;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    text-decoration: none;
+  }
+
+  .icon-btn svg {
+    width: 22px;
+    height: 22px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .title-wrap {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .page-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  .page-sub {
+    font-size: 11px;
+    opacity: 0.9;
+  }
+
+  .subbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 14px;
+    background: var(--nav-slate);
+    color: #ffffff;
+    font-size: 12px;
+  }
+
+  .subbar select {
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .subbar select option {
+    color: #111827;
+    background: #ffffff;
+  }
+
+  .card {
+    padding: 18px 16px;
+    border-bottom: 8px solid #f1f5f4;
+  }
+
+  .card:last-child {
+    border-bottom: none;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .card-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--green-dark);
+  }
+
+  .source-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #f3f4f6;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .source-badge.cached {
+    background: var(--green-light);
+    border-color: var(--green-border);
+    color: var(--green-dark);
+  }
+
+  .source-badge.online {
+    background: #e0f2fe;
+    border-color: #bae6fd;
+    color: #0369a1;
+  }
+
+  .source-badge.fallback {
+    background: #fef3c7;
+    border-color: #fde68a;
+    color: #92400e;
+  }
+
+  .lookup-form {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .text-input {
+    flex: 1 1 200px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 15px;
+    font-family: inherit;
+    color: var(--text);
+  }
+
+  .btn {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: var(--heading);
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn.primary {
+    background: var(--green);
+    border-color: var(--green);
+    color: #ffffff;
+  }
+
+  .quick-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .pill {
+    display: inline-block;
+    background: var(--green-light);
+    color: var(--green-dark);
+    border: 1px solid var(--green-border);
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .pill:active {
+    background: #d2ebd4;
+  }
+
+  .verse-preview {
+    background: #f9fafb;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+
+  .verse-preview-ref {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--green-dark);
+    margin: 0 0 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .verse-preview-text {
+    font-family: "Georgia", serif;
+    font-size: 15px;
+    line-height: 1.65;
+    margin: 0;
+    color: var(--text);
+  }
+
+  .xref-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    background: #f5f3fa;
+  }
+
+  .xref-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .xref-ref-btn {
+    border: none;
+    background: transparent;
+    color: #1b6ca8;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 0;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .xref-ref-btn:hover {
+    text-decoration: underline;
+  }
+
+  .xref-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .xref-link {
+    font-size: 12px;
+    font-weight: 600;
+    color: #374151;
+    text-decoration: none;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    border-radius: 6px;
+    padding: 3px 8px;
+  }
+
+  .xref-text {
+    font-family: "Georgia", serif;
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 0;
+    color: var(--text);
+  }
+
+  .history-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .note {
+    font-size: 13px;
+    color: var(--muted);
+    background: #f9fafb;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    line-height: 1.5;
+  }
+
+  .status-line {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 6px 0 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <header class="topbar">
+    <a class="icon-btn" href="reading.html" aria-label="Back to reading page">
+      <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </a>
+    <div class="title-wrap">
+      <h1 class="page-title">Cross-Reference Tester</h1>
+      <div class="page-sub">Static JSON first → Live BibleGateway fallback</div>
+    </div>
+  </header>
+
+  <div class="subbar">
+    <span>Translation for previews:</span>
+    <select id="versionSelect" aria-label="Bible version">
+      <option value="ESV">ESV</option>
+      <option value="KJV" selected>KJV</option>
+      <option value="LEB">LEB</option>
+      <option value="CJB">CJB</option>
+      <option value="TLV">TLV</option>
+      <option value="NASB">NASB</option>
+    </select>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2 class="card-title">Look Up Any Verse</h2>
+      <span class="source-badge" id="sourceBadge">Ready</span>
+    </div>
+
+    <form class="lookup-form" id="xrefForm">
+      <input
+        id="refInput"
+        type="text"
+        class="text-input"
+        placeholder="e.g. Isaiah 28:6, Genesis 1:1, John 3:16"
+        autocomplete="off"
+      >
+      <button type="submit" class="btn primary">Lookup</button>
+      <button type="button" class="btn" id="clearBtn">Clear</button>
+    </form>
+
+    <div class="quick-row">
+      <span style="font-size:12px;color:#6b7280;align-self:center;">Try:</span>
+      <button type="button" class="pill" data-sample="Isaiah 28:6">Isaiah 28:6</button>
+      <button type="button" class="pill" data-sample="Genesis 1:1">Genesis 1:1</button>
+      <button type="button" class="pill" data-sample="John 3:16">John 3:16</button>
+      <button type="button" class="pill" data-sample="Psalm 118:22">Psalm 118:22</button>
+      <button type="button" class="pill" data-sample="Galatians 5:14">Galatians 5:14</button>
+    </div>
+    <p class="status-line" id="datasetStatus">Checking external xrefs.json...</p>
+  </section>
+
+  <section class="card" id="resultsSection">
+    <div class="history-bar" id="historyBar" style="display:none;">
+      <button type="button" class="btn" id="backBtn">← Back</button>
+      <span id="historyLabel" style="font-size:12px;color:#6b7280;"></span>
+    </div>
+    <div id="resultsContainer">
+      <div class="note">
+        Enter a verse reference above (or tap one of the quick pills) to test instant static cross-references with live verse previews.
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const STATIC_XREFS_URL = "https://jingpols.github.io/parasha-data/xrefs.json";
+
+// Built-in starter map so this page works immediately before uploading xrefs.json
+const BUILTIN_SAMPLE_XREFS = {
+  "isaiah 28:6": ["1 Peter 2:6", "Romans 9:33", "Isaiah 11:2", "Zechariah 4:6", "Exodus 17:12"],
+  "genesis 1:1": ["John 1:1", "John 1:3", "Hebrews 11:3", "Colossians 1:16", "Psalm 33:6"],
+  "john 3:16": ["Romans 5:8", "1 John 4:9", "Romans 8:32", "Genesis 22:2", "Numbers 21:8"],
+  "psalm 118:22": ["Matthew 21:42", "Acts 4:11", "1 Peter 2:7", "Isaiah 28:16", "Ephesians 2:20"],
+  "psalms 118:22": ["Matthew 21:42", "Acts 4:11", "1 Peter 2:7", "Isaiah 28:16", "Ephesians 2:20"],
+  "galatians 5:14": ["Leviticus 19:18", "Matthew 22:39", "Romans 13:8", "Romans 13:9", "James 2:8"]
+};
+
+let mergedXrefs = { ...BUILTIN_SAMPLE_XREFS };
+let lookupHistory = [];
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function expandBookName(ref) {
+  const clean = String(ref || "").replace(/\(E\)/gi, "").trim();
+  const map = [
+    [/^Gen(?:\.|\b)/i, "Genesis"], [/^Ex(?:od)?(?:\.|\b)/i, "Exodus"], [/^Lev(?:\.|\b)/i, "Leviticus"],
+    [/^Num(?:\.|\b)/i, "Numbers"], [/^Deut(?:\.|\b)/i, "Deuteronomy"], [/^Josh(?:\.|\b)/i, "Joshua"],
+    [/^Judg(?:\.|\b)/i, "Judges"], [/^1\s*(?:Sam|Sa)(?:\.|\b)/i, "1 Samuel"], [/^2\s*(?:Sam|Sa)(?:\.|\b)/i, "2 Samuel"],
+    [/^1\s*(?:Ki|Kgs)(?:\.|\b)/i, "1 Kings"], [/^2\s*(?:Ki|Kgs)(?:\.|\b)/i, "2 Kings"],
+    [/^Ps(?:a)?(?:\.|\b)/i, "Psalms"], [/^Psalm(?:\b)/i, "Psalms"], [/^Pr(?:ov|o)(?:\.|\b)/i, "Proverbs"],
+    [/^Isa(?:\.|\b)/i, "Isaiah"], [/^Jer(?:\.|\b)/i, "Jeremiah"], [/^Ezek(?:\.|\b)/i, "Ezekiel"],
+    [/^Dan(?:\.|\b)/i, "Daniel"], [/^Zech(?:\.|\b)/i, "Zechariah"], [/^Mal(?:\.|\b)/i, "Malachi"],
+    [/^Matt(?:\.|\b)/i, "Matthew"], [/^Mk(?:\.|\b)/i, "Mark"], [/^Lk(?:\.|\b)/i, "Luke"],
+    [/^Jn(?:\.|\b)/i, "John"], [/^Rom(?:\.|\b)/i, "Romans"], [/^Gal(?:\.|\b)/i, "Galatians"],
+    [/^Eph(?:\.|\b)/i, "Ephesians"], [/^Col(?:\.|\b)/i, "Colossians"], [/^Heb(?:\.|\b)/i, "Hebrews"],
+    [/^(?:Jms|Jas)(?:\.|\b)/i, "James"], [/^1\s*(?:Pet|Pt)(?:\.|\b)/i, "1 Peter"],
+    [/^1\s*Jn(?:\.|\b)/i, "1 John"], [/^Rev(?:\.|\b)/i, "Revelation"]
+  ];
+  let out = clean;
+  map.forEach(([re, full]) => { out = out.replace(re, full); });
+  return out;
+}
+
+function normalizeKey(ref) {
+  return expandBookName(ref).toLowerCase().replace(/\s+/g, " ").replace(/\.$/, "").trim();
+}
+
+function getVersion() {
+  return document.getElementById("versionSelect").value || "KJV";
+}
+
+function bibleGatewayUrl(ref, version = getVersion()) {
+  return `https://www.biblegateway.com/passage/?search=${encodeURIComponent(ref)}&version=${encodeURIComponent(version)}`;
+}
+
+function formatChapterFromRef(ref) {
+  const m = expandBookName(ref).match(/^((?:[1-3]\s*)?[A-Za-z]+)\s+(\d+)/);
+  return m ? `${m[1]} ${m[2]}` : expandBookName(ref);
+}
+
+function setBadge(status, label) {
+  const el = document.getElementById("sourceBadge");
+  el.className = `source-badge ${status}`;
+  el.textContent = label;
+}
+
+async function fetchWithTimeout(url, ms = 6500) {
+  const ctrl = new AbortController();
+  const id = setTimeout(() => ctrl.abort(), ms);
+  try { return await fetch(url, { signal: ctrl.signal }); } finally { clearTimeout(id); }
+}
+
+async function fetchProxyHtml(targetUrl, timeoutMs = 6500) {
+  const proxies = [
+    `https://calm-lab-82e3.rjacobp.workers.dev/?url=${encodeURIComponent(targetUrl)}`,
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
+  ];
+  for (const p of proxies) {
+    try {
+      const res = await fetchWithTimeout(p, timeoutMs);
+      if (res.ok) {
+        const text = await res.text();
+        if (text.includes("passage-text")) return text;
+      }
+    } catch {
+      // try next proxy
+    }
+  }
+  return "";
+}
+
+async function loadExternalXrefs() {
+  const statusEl = document.getElementById("datasetStatus");
+  try {
+    const res = await fetchWithTimeout(STATIC_XREFS_URL, 4000);
+    if (!res.ok) throw new Error("Not found");
+    const data = await res.json();
+    let count = 0;
+    Object.entries(data || {}).forEach(([k, v]) => {
+      if (Array.isArray(v) && v.length) {
+        mergedXrefs[normalizeKey(k)] = v;
+        count++;
+      }
+    });
+    statusEl.textContent = `Loaded ${count.toLocaleString()} entries from xrefs.json (+ built-in samples).`;
+  } catch {
+    statusEl.textContent = `Using built-in sample dataset (${Object.keys(BUILTIN_SAMPLE_XREFS).length} keys). Upload xrefs.json later to expand.`;
+  }
+}
+
+function extractLiveXrefsFromHtml(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const out = [];
+  const seen = new Set();
+  doc.querySelectorAll(".crossrefs li").forEach(li => {
+    const links = Array.from(li.querySelectorAll("a.bibleref, a"))
+      .map(a => a.textContent.trim())
+      .filter(t => t && /\d/.test(t));
+    links.forEach(l => {
+      const full = expandBookName(l);
+      const k = normalizeKey(full);
+      if (!seen.has(k)) { seen.add(k); out.push(full); }
+    });
+  });
+  return out.slice(0, 12);
+}
+
+function extractVerseTextFromHtml(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const pEl = doc.querySelector(".passage-text");
+  if (!pEl) return "";
+  pEl.querySelectorAll(".footnotes, .footnote, .crossrefs, .crossreference, .full-chap-link, .passage-other-trans, h3, h4").forEach(n => n.remove());
+  return pEl.textContent.replace(/\s+/g, " ").trim();
+}
+
+function updateHistoryUI() {
+  const bar = document.getElementById("historyBar");
+  const label = document.getElementById("historyLabel");
+  if (lookupHistory.length) {
+    bar.style.display = "flex";
+    label.textContent = `Previous: ${lookupHistory[lookupHistory.length - 1]}`;
+  } else {
+    bar.style.display = "none";
+    label.textContent = "";
+  }
+}
+
+async function runLookup(rawRef, pushPrev = false, currentRefForHistory = "") {
+  const ref = expandBookName(rawRef);
+  const key = normalizeKey(ref);
+  const version = getVersion();
+  const container = document.getElementById("resultsContainer");
+
+  if (pushPrev && currentRefForHistory && currentRefForHistory !== ref) {
+    lookupHistory.push(currentRefForHistory);
+  }
+  updateHistoryUI();
+
+  document.getElementById("refInput").value = ref;
+  setBadge("", "Loading…");
+  container.innerHTML = `<div class="note">Looking up cross-references for <strong>${escapeHtml(ref)}</strong> (${escapeHtml(version)})...</div>`;
+
+  let refs = mergedXrefs[key] || [];
+  let source = "cached";
+  let badgeText = "Static JSON";
+
+  const mainHtml = await fetchProxyHtml(bibleGatewayUrl(ref, version), 6500);
+  const mainText = mainHtml ? extractVerseTextFromHtml(mainHtml) : "";
+
+  if (!refs.length && mainHtml) {
+    refs = extractLiveXrefsFromHtml(mainHtml);
+    source = "online";
+    badgeText = "Live Fallback";
+  }
+
+  if (!refs.length) {
+    setBadge("fallback", "No Matches");
+    container.innerHTML = `
+      <div class="verse-preview">
+        <div class="verse-preview-ref">
+          <span>${escapeHtml(ref)} (${escapeHtml(version)})</span>
+          <a class="xref-link" href="reading.html?q=${encodeURIComponent(formatChapterFromRef(ref))}">Open in Reader</a>
+        </div>
+        <p class="verse-preview-text">${escapeHtml(mainText || "Could not load verse preview text.")}</p>
+      </div>
+      <div class="note">
+        No cross-references found for <strong>${escapeHtml(ref)}</strong>.
+        <a href="${bibleGatewayUrl(ref, version)}" target="_blank" rel="noopener" style="color:#1b6ca8;font-weight:600;">View on BibleGateway</a>
+      </div>`;
+    return;
+  }
+
+  setBadge(source, badgeText);
+
+  const previewHtml = `
+    <div class="verse-preview">
+      <div class="verse-preview-ref">
+        <span>${escapeHtml(ref)} (${escapeHtml(version)})</span>
+        <a class="xref-link" href="reading.html?q=${encodeURIComponent(formatChapterFromRef(ref))}">Open in Reader</a>
+      </div>
+      <p class="verse-preview-text">${escapeHtml(mainText || "Preview unavailable (cross-reference list loaded from static JSON).")}</p>
+    </div>
+    <p style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#6b7280;margin:0 0 8px;">
+      ${refs.length} Cross-Reference${refs.length === 1 ? "" : "s"} (tap a ref to drill down)
+    </p>
+  `;
+
+  container.innerHTML = previewHtml + refs.map((r, i) => `
+    <div class="xref-card" id="xc-${i}">
+      <div class="xref-card-head">
+        <button type="button" class="xref-ref-btn" data-drill="${escapeHtml(r)}">${escapeHtml(r)}</button>
+        <div class="xref-actions">
+          <a class="xref-link" href="reading.html?q=${encodeURIComponent(formatChapterFromRef(r))}">Open Ch</a>
+        </div>
+      </div>
+      <p class="xref-text" style="color:#6b7280;">Loading verse text...</p>
+    </div>
+  `).join("");
+
+  container.querySelectorAll("[data-drill]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      runLookup(btn.getAttribute("data-drill"), true, ref);
+    });
+  });
+
+  // Load previews for each cross-referenced verse in parallel
+  refs.forEach(async (r, i) => {
+    const cardText = document.querySelector(`#xc-${i} .xref-text`);
+    if (!cardText) return;
+    const h = await fetchProxyHtml(bibleGatewayUrl(r, version), 6500);
+    const t = h ? extractVerseTextFromHtml(h) : "";
+    cardText.style.color = t ? "var(--text)" : "#6b7280";
+    cardText.textContent = t || `Tap "Open Ch" or the reference above to view ${r}.`;
+  });
+}
+
+document.getElementById("xrefForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const val = document.getElementById("refInput").value.trim();
+  if (!val) return;
+  lookupHistory = [];
+  runLookup(val, false, "");
+});
+
+document.getElementById("clearBtn").addEventListener("click", () => {
+  lookupHistory = [];
+  updateHistoryUI();
+  document.getElementById("refInput").value = "";
+  setBadge("", "Ready");
+  document.getElementById("resultsContainer").innerHTML = `<div class="note">Enter a verse reference above (or tap one of the quick pills) to test instant static cross-references.</div>`;
+});
+
+document.getElementById("backBtn").addEventListener("click", () => {
+  const prev = lookupHistory.pop();
+  if (prev) runLookup(prev, false, "");
+});
+
+document.getElementById("versionSelect").addEventListener("change", () => {
+  const val = document.getElementById("refInput").value.trim();
+  if (val) runLookup(val, false, "");
+});
+
+document.querySelectorAll("[data-sample]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    lookupHistory = [];
+    runLookup(btn.getAttribute("data-sample"), false, "");
+  });
+});
+
+loadExternalXrefs();
+</script>
+</body>
+</html>
