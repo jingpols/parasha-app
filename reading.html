@@ -421,7 +421,6 @@
     border-bottom: none;
   }
 
-  /* Inline right-aligned chapter pills + actions */
   .chapter-title-row {
     display: flex;
     flex-direction: column;
@@ -476,16 +475,6 @@
   .bookmark-btn.saved {
     color: var(--green-dark);
     font-weight: 700;
-  }
-
-  .section-meta {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin: -4px 0 16px;
-    font-size: 12px;
-    color: var(--muted);
   }
 
   .source-badge {
@@ -860,11 +849,34 @@
     color: #1f2937;
   }
 
+  .xref-header-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    padding-top: 2px;
+  }
+
+  .xref-back-btn {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #374151;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .xref-back-btn.hidden {
+    display: none;
+  }
+
   .xref-mode-badge {
     font-size: 12px;
     font-weight: 600;
     color: #6b7280;
-    padding-top: 4px;
+    padding-top: 2px;
     flex-shrink: 0;
   }
 
@@ -1253,7 +1265,10 @@
   <div class="xref-modal">
     <div class="xref-modal-header">
       <h2 class="xref-modal-title" id="xrefModalTitle">Cross References</h2>
-      <span class="xref-mode-badge" id="xrefModeBadge">Live</span>
+      <div class="xref-header-meta">
+        <button class="xref-back-btn hidden" id="xrefBackBtn" type="button">← Back</button>
+        <span class="xref-mode-badge" id="xrefModeBadge">Live</span>
+      </div>
     </div>
     <div class="xref-modal-body" id="xrefModalBody"></div>
     <div class="xref-modal-footer">
@@ -1565,22 +1580,63 @@ async function fetchProxyHtml(targetUrl, timeoutMs = 6000) {
   return "";
 }
 
+function collectAllXrefsForVerse(doc, verseRef, xrefIndexInVerse = 0) {
+  const { byId, byIndex } = extractXrefMap(doc);
+  const collected = [];
+  const verseMatch = String(verseRef || "").match(/(\d+):(\d+)\s*$/);
+  const targetVerse = verseMatch ? verseMatch[2] : "";
+
+  const sups = Array.from(doc.querySelectorAll(".passage-text .crossreference"));
+  if (targetVerse) {
+    sups.forEach(sup => {
+      const parentSpan = sup.closest("span.text");
+      const vNum = parentSpan?.querySelector(".versenum")?.textContent?.replace(/\D/g, "") || "";
+      if (vNum === targetVerse) {
+        const rawTarget = sup.getAttribute("data-cr") || sup.querySelector("a")?.getAttribute("href") || "";
+        const crId = rawTarget.replace(/^#/, "").trim();
+        if (crId && Array.isArray(byId[crId])) collected.push(...byId[crId]);
+      }
+    });
+  }
+
+  if (!collected.length) {
+    const targetSup = sups[xrefIndexInVerse] || sups[0];
+    if (targetSup) {
+      const rawTarget = targetSup.getAttribute("data-cr") || targetSup.querySelector("a")?.getAttribute("href") || "";
+      const crId = rawTarget.replace(/^#/, "").trim();
+      if (crId && Array.isArray(byId[crId])) collected.push(...byId[crId]);
+    }
+  }
+
+  if (!collected.length) {
+    byIndex.forEach(arr => collected.push(...arr));
+  }
+
+  return collected;
+}
+
 async function fetchLiveXrefsForVerse(verseRef, xrefIndexInVerse) {
   const text = await fetchProxyHtml(bibleGatewayUrl(verseRef), 6000);
   if (!text) return [];
   const doc = new DOMParser().parseFromString(text, "text/html");
-  const { byId, byIndex } = extractXrefMap(doc);
-  const sups = Array.from(doc.querySelectorAll(".passage-text .crossreference"));
-  const targetSup = sups[xrefIndexInVerse] || sups[0];
-  if (targetSup) {
-    const rawTarget = targetSup.getAttribute("data-cr") || targetSup.querySelector("a")?.getAttribute("href") || "";
-    const crId = rawTarget.replace(/^#/, "").trim();
-    if (crId && byId[crId]?.length) return byId[crId];
-  }
-  return byIndex[xrefIndexInVerse]?.length ? byIndex[xrefIndexInVerse] : (byIndex[0] || []);
+  return collectAllXrefsForVerse(doc, verseRef, xrefIndexInVerse);
 }
 
-async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse = 0) {
+let xrefHistory = [];
+
+function syncXrefBackButton() {
+  const backBtn = document.getElementById("xrefBackBtn");
+  if (backBtn) backBtn.classList.toggle("hidden", xrefHistory.length === 0);
+}
+
+async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse = 0, options = {}) {
+  if (options.pushHistory && document.getElementById("xrefModal").classList.contains("open") && options.prevState) {
+    xrefHistory.push(options.prevState);
+  } else if (!options.fromBack) {
+    xrefHistory = [];
+  }
+  syncXrefBackButton();
+
   const modal = document.getElementById("xrefModal");
   const titleEl = document.getElementById("xrefModalTitle");
   const badgeEl = document.getElementById("xrefModeBadge");
@@ -1598,6 +1654,8 @@ async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse
   }
 
   const uniqueRefs = expandXrefList(resolvedRefs, sourceLabel).slice(0, 15);
+  const currentSnapshot = { sourceLabel, refs: uniqueRefs, isCachedSource, xrefIndexInVerse };
+
   if (!uniqueRefs.length) {
     const bgUrl = safeUrl(bibleGatewayUrl(sourceLabel));
     bodyEl.innerHTML = `<p class="xref-card-text" style="color:#6b7280;">No cross-reference verses were found for ${escapeHtml(sourceLabel)}.<br><br><a href="${bgUrl}" target="_blank" rel="noopener" style="color:#1b6ca8;font-weight:600;">View on BibleGateway</a></p>`;
@@ -1623,10 +1681,14 @@ async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse
           const list = byId[crId];
           if (list && list.length) {
             const headRef = list[0];
-            const headLink = `<a href="${safeUrl(`reading.html?q=${encodeURIComponent(formatChapterFromRef(headRef))}`)}">${escapeHtml(headRef)}</a>`;
+            const headTarget = formatChapterFromRef(headRef);
+            const headLink = `<a href="#" data-xref-drill="${escapeHtml(headRef)}">${escapeHtml(headRef)}</a>`;
             const restLinks = list.slice(1)
               .flatMap(r => r.split(";").map(s => s.trim()).filter(Boolean))
-              .map(r => `<a href="${safeUrl(`reading.html?q=${encodeURIComponent(formatChapterFromRef(r, headRef))}`)}">${escapeHtml(r)}</a>`)
+              .map(r => {
+                const resolved = formatChapterFromRef(r, headRef);
+                return `<a href="#" data-xref-drill="${escapeHtml(resolved)}">${escapeHtml(r)}</a>`;
+              })
               .join("; ");
             subItems.push(`<li>${headLink}${restLinks ? ` : ${restLinks}` : ""}</li>`);
           }
@@ -1656,11 +1718,30 @@ async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse
   }));
 
   bodyEl.innerHTML = cardsHtml.join("");
+  bodyEl.querySelectorAll("[data-xref-drill]").forEach(link => {
+    link.addEventListener("click", e => {
+      e.preventDefault();
+      const targetRef = link.getAttribute("data-xref-drill") || "";
+      if (!targetRef) return;
+      openXrefModal(targetRef, [], false, 0, { pushHistory: true, prevState: currentSnapshot });
+    });
+  });
 }
 
 function closeXrefModal() {
+  xrefHistory = [];
+  syncXrefBackButton();
   document.getElementById("xrefModal").classList.remove("open");
 }
+
+document.getElementById("xrefBackBtn").addEventListener("click", () => {
+  const prev = xrefHistory.pop();
+  if (!prev) {
+    closeXrefModal();
+    return;
+  }
+  openXrefModal(prev.sourceLabel, prev.refs, prev.isCachedSource, prev.xrefIndexInVerse, { fromBack: true });
+});
 
 document.getElementById("xrefModalClose").addEventListener("click", closeXrefModal);
 document.getElementById("xrefModal").addEventListener("click", e => {
