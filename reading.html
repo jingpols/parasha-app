@@ -421,11 +421,12 @@
     border-bottom: none;
   }
 
+  /* Inline right-aligned chapter pills + actions */
   .chapter-title-row {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
+    gap: 8px;
     padding-bottom: 10px;
     border-bottom: 1.5px solid #96c78d;
     margin-bottom: 14px;
@@ -433,13 +434,17 @@
 
   .heading-left {
     display: flex;
-    flex-direction: column;
-    gap: 8px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
     min-width: 0;
   }
 
   .chapter-heading {
     margin: 0;
+    flex: 1 1 auto;
+    min-width: 0;
     font-size: clamp(18px, 5vw, 22px);
     font-weight: 700;
     line-height: 1.25;
@@ -540,8 +545,18 @@
 
   .ch-pills {
     display: inline-flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-end;
     gap: 6px;
+    flex-shrink: 0;
+    max-width: 45vw;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .ch-pills::-webkit-scrollbar {
+    display: none;
   }
 
   .ch-pill {
@@ -555,6 +570,8 @@
     font-weight: 700;
     text-decoration: none;
     line-height: 1.25;
+    white-space: nowrap;
+    flex-shrink: 0;
     cursor: pointer;
   }
 
@@ -1129,6 +1146,22 @@
     padding-top: 12px;
     border-top: 1px solid var(--border);
     margin-top: 10px;
+  }
+
+  @media (max-width: 480px) {
+    .chapter-heading {
+      font-size: 18px;
+    }
+
+    .ch-pills {
+      max-width: 42vw;
+      gap: 4px;
+    }
+
+    .ch-pill {
+      padding: 2px 8px;
+      font-size: 11px;
+    }
   }
 </style>
 </head>
