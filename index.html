@@ -220,21 +220,64 @@
     display: block;
   }
 
-  .bookmark-chip-list {
+  .bookmark-card {
+    background: #ffffff;
+    border: 1px solid #f2cf9b;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+
+  .bookmark-card:last-child {
+    margin-bottom: 0;
+  }
+
+  .bookmark-card-header {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    align-items: baseline;
+  }
+
+  .bookmark-card-link {
+    font-weight: 700;
+    color: var(--navy);
+    text-decoration: none;
+  }
+
+  .bookmark-card-link:hover {
+    text-decoration: underline;
+  }
+
+  .bookmark-card-version {
+    font-size: 12px;
+    color: #6b7280;
+    flex-shrink: 0;
+  }
+
+  .bookmark-tag-list {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
     margin-top: 6px;
   }
 
-  .bookmark-chip {
+  .bookmark-tag {
+    background: #fef1d5;
+    color: #8a4b08;
     border: 1px solid #eab676;
-    background: #ffffff;
-    color: var(--navy);
     border-radius: 999px;
-    padding: 5px 10px;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .bookmark-note {
+    margin-top: 6px;
     font-size: 13px;
-    cursor: pointer;
+    color: #374151;
+    white-space: pre-wrap;
+    line-height: 1.4;
   }
 
   /* Search Row */
@@ -699,39 +742,66 @@ const VERSION_KEY = "parasha_bible_version_v1";
 
 let readings = [];
 let versions = [];
-let bookmarks = loadBookmarks();
 let selectedVersion = localStorage.getItem(VERSION_KEY) || "KJV";
 let activeReading = null;
 let toastTimer = null;
 
-function loadBookmarks() {
+function escHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function normalizeBookmarkEntry(entry) {
+  if (typeof entry === "number" || /^\d+$/.test(String(entry))) {
+    const num = Number(entry);
+    const r = readings.find(x => Number(x.parasha_number) === num);
+    return {
+      id: `parasha_${num}`,
+      parashaId: num,
+      ref: r ? `${r.parasha_number}. ${r.title}` : `Parasha ${num}`,
+      url: `reading.html?id=${encodeURIComponent(num)}`,
+      version: selectedVersion,
+      tags: [],
+      note: "",
+      updatedAt: ""
+    };
+  }
+  if (entry && typeof entry === "object") {
+    const num = entry.parashaId ?? entry.parasha_number ?? "";
+    return {
+      id: entry.id || `bm_${num}_${entry.ref || ""}`,
+      parashaId: num,
+      ref: entry.ref || entry.title || `Parasha ${num}`,
+      url: entry.url || (num !== "" ? `reading.html?id=${encodeURIComponent(num)}` : "reading.html"),
+      version: entry.version || "",
+      tags: Array.isArray(entry.tags) ? entry.tags : [],
+      note: entry.note || "",
+      updatedAt: entry.updatedAt || ""
+    };
+  }
+  return null;
+}
+
+function getNormalizedBookmarks() {
   try {
-    const saved = JSON.parse(localStorage.getItem(BOOKMARKS_KEY));
-    return Array.isArray(saved) ? saved : [];
+    const raw = JSON.parse(localStorage.getItem(BOOKMARKS_KEY));
+    const list = Array.isArray(raw)
+      ? raw
+      : raw && typeof raw === "object"
+        ? Object.entries(raw).map(([id, v]) => ({ id, ...v }))
+        : [];
+    return list.map(normalizeBookmarkEntry).filter(Boolean);
   } catch {
     return [];
   }
 }
 
-function saveBookmarks() {
-  localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(bookmarks));
-}
-
 function isBookmarked(id) {
-  return bookmarks.includes(id);
-}
-
-function toggleBookmark(id) {
-  if (isBookmarked(id)) {
-    bookmarks = bookmarks.filter(item => item !== id);
-    showToast("Bookmark removed");
-  } else {
-    bookmarks.push(id);
-    showToast("Bookmarked");
-  }
-  saveBookmarks();
-  renderBookmarksPanel();
-  renderReadings();
+  const target = Number(id);
+  return getNormalizedBookmarks().some(b => Number(b.parashaId) === target);
 }
 
 function bibleGatewayUrl(reference) {
@@ -783,27 +853,42 @@ function getFilteredReadings() {
 
 function renderBookmarksPanel() {
   const panel = document.getElementById("bookmarksPanel");
-  const saved = readings.filter(r => isBookmarked(r.parasha_number));
+  const filter = document.getElementById("bookFilter").value;
+  let saved = getNormalizedBookmarks();
 
-  if (saved.length === 0) {
-    panel.innerHTML = "No bookmarks yet. Tap any reading to bookmark it.";
+  if (filter !== "all" && filter !== "bookmarked") {
+    saved = saved.filter(b => {
+      const r = readings.find(x => Number(x.parasha_number) === Number(b.parashaId));
+      return r && r.torah.toLowerCase().startsWith(filter.toLowerCase());
+    });
+  }
+
+  if (!saved.length) {
+    panel.innerHTML = "No bookmarks yet. Open a reading to bookmark a passage, tag it, or add a note.";
     return;
   }
 
-  panel.innerHTML = "<div><strong>Saved Bookmarks:</strong></div>";
-  const wrap = document.createElement("div");
-  wrap.className = "bookmark-chip-list";
+  panel.innerHTML = saved.map(b => {
+    const tagsHtml = b.tags.length
+      ? `<div class="bookmark-tag-list">` +
+        b.tags.map(t => `<span class="bookmark-tag">#${escHtml(t)}</span>`).join("") +
+        `</div>`
+      : "";
+    const noteHtml = b.note
+      ? `<div class="bookmark-note">${escHtml(b.note)}</div>`
+      : "";
 
-  saved.forEach(r => {
-    const chip = document.createElement("button");
-    chip.type = "button";
-    chip.className = "bookmark-chip";
-    chip.textContent = `${r.parasha_number}. ${r.title}`;
-    chip.onclick = () => openDetailModal(r);
-    wrap.appendChild(chip);
-  });
-
-  panel.appendChild(wrap);
+    return `
+      <div class="bookmark-card">
+        <div class="bookmark-card-header">
+          <a class="bookmark-card-link" href="${escHtml(b.url)}">${escHtml(b.ref)}</a>
+          <span class="bookmark-card-version">${escHtml(b.version)}</span>
+        </div>
+        ${tagsHtml}
+        ${noteHtml}
+      </div>
+    `;
+  }).join("");
 }
 
 function renderReadings() {
@@ -901,27 +986,7 @@ function renderVersions() {
 }
 
 function openDetailModal(r) {
-  activeReading = r;
-  document.getElementById("modalTitle").textContent = `${r.parasha_number}. ${r.title}`;
-
-  const torahEl = document.getElementById("modalTorah");
-  torahEl.textContent = r.torah;
-  torahEl.href = bibleGatewayUrl(r.torah);
-
-  const haftarahEl = document.getElementById("modalHaftarah");
-  haftarahEl.textContent = r.haftarah;
-  haftarahEl.href = bibleGatewayUrl(r.haftarah);
-
-  const apostolicEl = document.getElementById("modalApostolic");
-  apostolicEl.textContent = r.apostolic;
-  apostolicEl.href = bibleGatewayUrl(r.apostolic);
-
-  document.getElementById("modalVersionText").textContent = selectedVersion;
-  document.getElementById("modalBookmarkBtn").textContent = isBookmarked(r.parasha_number)
-    ? "Remove Bookmark"
-    : "Bookmark";
-
-  document.getElementById("detailModal").classList.add("open");
+  window.location.href = `reading.html?id=${r.parasha_number}`;
 }
 
 async function init() {
@@ -947,6 +1012,14 @@ async function init() {
     console.error(err);
   }
 }
+
+// Refresh drawer when returning from reading.html via back/forward cache
+window.addEventListener("pageshow", () => {
+  if (readings.length) {
+    renderBookmarksPanel();
+    renderReadings();
+  }
+});
 
 // Event Listeners
 const searchInput = document.getElementById("searchInput");
@@ -978,7 +1051,10 @@ document.getElementById("searchBtn").addEventListener("click", () => {
   }
 });
 
-document.getElementById("bookFilter").addEventListener("change", renderReadings);
+document.getElementById("bookFilter").addEventListener("change", () => {
+  renderBookmarksPanel();
+  renderReadings();
+});
 
 const bookmarksToggle = document.getElementById("bookmarksToggle");
 const bookmarksPanel = document.getElementById("bookmarksPanel");
@@ -995,20 +1071,13 @@ document.getElementById("plBtn").addEventListener("click", () => {
   document.getElementById("bookFilter").value = "all";
   searchInput.value = "";
   clearSearchBtn.classList.remove("visible");
+  renderBookmarksPanel();
   renderReadings();
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
 document.getElementById("vmBtn").addEventListener("click", () => {
   showToast("Verse Match (VM) ready to connect next");
-});
-
-document.getElementById("modalBookmarkBtn").addEventListener("click", () => {
-  if (!activeReading) return;
-  toggleBookmark(activeReading.parasha_number);
-  document.getElementById("modalBookmarkBtn").textContent = isBookmarked(activeReading.parasha_number)
-    ? "Remove Bookmark"
-    : "Bookmark";
 });
 
 document.getElementById("modalCopyBtn").addEventListener("click", () => {
@@ -1081,9 +1150,6 @@ window.addEventListener("appinstalled", () => {
 });
 
 init();
-openDetailModal = function(r) {
-  window.location.href = `reading.html?id=${r.parasha_number}`;
-};
 </script>
 </body>
 </html>
