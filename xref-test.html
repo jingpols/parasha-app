@@ -5,20 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#4c9a3d">
 <title>Cross-Reference Tester</title>
-
 <style>
   :root {
     --green: #4c9a3d;
-    --green-dark: #3e8031;
+    --green-dark: #3b7c2f;
     --green-light: #e8f5e9;
     --green-border: #c8e6c9;
-    --nav-slate: #4f6069;
-    --bg: #ffffff;
-    --page-bg: #f4f6f5;
+    --bg: #f4f6f5;
+    --card: #ffffff;
     --text: #1f2937;
-    --heading: #111827;
     --muted: #6b7280;
-    --border: #e5e7eb;
+    --border: #dce3df;
+    --blue: #1b6ca8;
   }
 
   * {
@@ -29,180 +27,202 @@
   body {
     margin: 0;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-    background: var(--page-bg);
+    background: var(--bg);
     color: var(--text);
   }
 
-  .app-shell {
-    max-width: 720px;
+  .shell {
+    max-width: 760px;
     min-height: 100dvh;
     margin: 0 auto;
-    background: var(--bg);
-    padding-bottom: calc(40px + env(safe-area-inset-bottom));
-    box-shadow: 0 0 24px rgba(0, 0, 0, 0.06);
+    background: var(--card);
+    padding-bottom: calc(36px + env(safe-area-inset-bottom));
   }
 
   .topbar {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
+    justify-content: space-between;
+    gap: 12px;
+    padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
     background: var(--green);
     color: #ffffff;
-    min-height: calc(60px + env(safe-area-inset-top));
   }
 
-  .icon-btn {
-    border: none;
-    background: transparent;
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .back-link {
     color: #ffffff;
-    width: 38px;
-    height: 38px;
+    text-decoration: none;
+    font-size: 20px;
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
-    cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    text-decoration: none;
   }
 
-  .icon-btn svg {
-    width: 22px;
-    height: 22px;
-    stroke: currentColor;
-    fill: none;
-    stroke-width: 2.2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+  .back-link:active {
+    background: rgba(255, 255, 255, 0.16);
   }
 
-  .title-wrap {
-    min-width: 0;
-    flex: 1;
-  }
-
-  .page-title {
+  .topbar h1 {
     margin: 0;
-    font-size: 17px;
+    font-size: 18px;
     font-weight: 700;
-    color: #ffffff;
+    line-height: 1.2;
   }
 
-  .page-sub {
-    font-size: 11px;
-    opacity: 0.9;
-  }
-
-  .subbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 8px 14px;
-    background: var(--nav-slate);
-    color: #ffffff;
+  .topbar p {
+    margin: 2px 0 0;
     font-size: 12px;
+    color: rgba(255, 255, 255, 0.9);
   }
 
-  .subbar select {
+  .version-select {
     border: 1px solid rgba(255, 255, 255, 0.35);
     background: rgba(255, 255, 255, 0.16);
     color: #ffffff;
-    border-radius: 6px;
-    padding: 4px 8px;
-    font-size: 12px;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 13px;
     font-weight: 700;
   }
 
-  .subbar select option {
+  .version-select option {
     color: #111827;
     background: #ffffff;
   }
 
-  .card {
+  .panel {
     padding: 18px 16px;
-    border-bottom: 8px solid #f1f5f4;
+    border-bottom: 1px solid var(--border);
   }
 
-  .card:last-child {
-    border-bottom: none;
-  }
-
-  .card-head {
+  .panel-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    margin-bottom: 12px;
-  }
-
-  .card-title {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 700;
-    color: var(--green-dark);
-  }
-
-  .source-badge {
-    display: inline-flex;
-    align-items: center;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 2px 9px;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: #f3f4f6;
-    color: var(--muted);
-    white-space: nowrap;
-  }
-
-  .source-badge.cached {
-    background: var(--green-light);
-    border-color: var(--green-border);
-    color: var(--green-dark);
-  }
-
-  .source-badge.online {
-    background: #e0f2fe;
-    border-color: #bae6fd;
-    color: #0369a1;
-  }
-
-  .source-badge.fallback {
-    background: #fef3c7;
-    border-color: #fde68a;
-    color: #92400e;
-  }
-
-  .lookup-form {
-    display: flex;
-    gap: 8px;
-    align-items: center;
     margin-bottom: 10px;
   }
 
-  .text-input {
-    flex: 1 1 auto;
+  .panel-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .status-pill {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--green-dark);
+    background: var(--green-light);
+    border: 1px solid var(--green-border);
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+
+  .search-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  .ac-wrap {
+    position: relative;
+    flex: 1;
     min-width: 0;
+  }
+
+  .verse-input {
+    width: 100%;
     border: 1px solid #cbd5e1;
     border-radius: 10px;
-    padding: 10px 12px;
+    padding: 11px 13px;
     font-size: 15px;
-    font-family: inherit;
     color: var(--text);
+    background: #ffffff;
+  }
+
+  .verse-input:focus {
+    outline: 2px solid rgba(76, 154, 61, 0.35);
+    border-color: var(--green);
+  }
+
+  .ac-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 60;
+    display: none;
+    max-height: 270px;
+    overflow-y: auto;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+  }
+
+  .ac-list.open {
+    display: block;
+  }
+
+  .ac-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    border-bottom: 1px solid #f1f5f9;
+    background: transparent;
+    color: #0f172a;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .ac-item:last-child {
+    border-bottom: 0;
+  }
+
+  .ac-item:hover,
+  .ac-item.active {
+    background: var(--green-light);
+    color: var(--green-dark);
+  }
+
+  .ac-meta {
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: 10px;
+    flex-shrink: 0;
+  }
+
+  .ac-empty {
+    padding: 10px 12px;
+    font-size: 13px;
+    color: var(--muted);
   }
 
   .btn {
     border: 1px solid #cbd5e1;
     background: #ffffff;
-    color: var(--heading);
+    color: var(--text);
     border-radius: 10px;
-    padding: 10px 12px;
-    font-size: 13px;
+    padding: 0 15px;
+    font-size: 14px;
     font-weight: 700;
     cursor: pointer;
-    white-space: nowrap;
     flex-shrink: 0;
   }
 
@@ -212,218 +232,193 @@
     color: #ffffff;
   }
 
-  .quick-row {
+  .pills-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 8px;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
   }
 
-  .pill {
-    display: inline-block;
+  .pills-label {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .quick-pill {
+    border: 1px solid var(--green-border);
     background: var(--green-light);
     color: var(--green-dark);
-    border: 1px solid var(--green-border);
     border-radius: 999px;
-    padding: 4px 11px;
+    padding: 5px 11px;
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
-    text-decoration: none;
   }
 
-  .pill:active {
-    background: #d2ebd4;
-  }
-
-  .verse-preview {
-    background: #f9fafb;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px;
-    margin-bottom: 12px;
-  }
-
-  .verse-preview-ref {
+  .meta-line {
+    margin: 10px 0 0;
     font-size: 13px;
-    font-weight: 700;
-    color: var(--green-dark);
-    margin: 0 0 6px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    color: var(--muted);
   }
 
-  .verse-preview-text {
-    font-family: "Georgia", serif;
-    font-size: 15px;
-    line-height: 1.65;
-    margin: 0;
-    color: var(--text);
+  .results-wrap {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .empty-card {
+    border: 1px solid var(--border);
+    background: #f9fafb;
+    border-radius: 12px;
+    padding: 16px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
   }
 
   .xref-card {
     border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 12px 14px;
-    margin-bottom: 10px;
-    background: #f5f3fa;
+    padding: 14px;
+    background: #ffffff;
   }
 
-  .xref-card-head {
+  .xref-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 6px;
+    gap: 10px;
+    margin-bottom: 8px;
   }
 
-  .xref-ref-btn {
-    border: none;
-    background: transparent;
-    color: #1b6ca8;
+  .xref-ref {
     font-size: 15px;
     font-weight: 700;
-    padding: 0;
-    cursor: pointer;
-    text-align: left;
-  }
-
-  .xref-ref-btn:hover {
-    text-decoration: underline;
-  }
-
-  .xref-actions {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .xref-link {
-    font-size: 12px;
-    font-weight: 600;
-    color: #374151;
+    color: var(--blue);
     text-decoration: none;
-    border: 1px solid #cbd5e1;
-    background: #ffffff;
-    border-radius: 6px;
-    padding: 3px 8px;
+  }
+
+  .xref-badge {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    background: #f1f5f9;
+    border-radius: 999px;
+    padding: 2px 8px;
   }
 
   .xref-text {
-    font-family: "Georgia", serif;
-    font-size: 14px;
-    line-height: 1.6;
     margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+    line-height: 1.7;
     color: var(--text);
-  }
-
-  .history-bar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-
-  .note {
-    font-size: 13px;
-    color: var(--muted);
-    background: #f9fafb;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 12px;
-    line-height: 1.5;
-  }
-
-  .status-line {
-    font-size: 12px;
-    color: var(--muted);
-    margin: 6px 0 0;
   }
 </style>
 </head>
 <body>
-
-<div class="app-shell">
+<div class="shell">
   <header class="topbar">
-    <a class="icon-btn" href="reading.html" aria-label="Back to reading page">
-      <svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-    </a>
-    <div class="title-wrap">
-      <h1 class="page-title">Cross-Reference Tester</h1>
-      <div class="page-sub">Static JSON first → Live BibleGateway fallback</div>
-    </div>
-  </header>
-
-  <div class="subbar">
-    <span>Translation for previews:</span>
-    <select id="versionSelect" aria-label="Bible version">
-      <option value="ESV">ESV</option>
-      <option value="KJV" selected>KJV</option>
-      <option value="LEB">LEB</option>
-      <option value="CJB">CJB</option>
-      <option value="TLV">TLV</option>
-      <option value="NASB">NASB</option>
-    </select>
-  </div>
-
-  <section class="card">
-    <div class="card-head">
-      <h2 class="card-title">Look Up Any Verse</h2>
-      <span class="source-badge" id="sourceBadge">Ready</span>
-    </div>
-
-    <form class="lookup-form" id="xrefForm">
-      <input
-        id="refInput"
-        type="text"
-        class="text-input"
-        placeholder="e.g. Psalms 23:1 or John 3:16"
-        autocomplete="off"
-      >
-      <button type="submit" class="btn primary">Lookup</button>
-      <button type="button" class="btn" id="clearBtn">Clear</button>
-    </form>
-
-    <div class="quick-row">
-      <span style="font-size:12px;color:#6b7280;align-self:center;">Try:</span>
-      <button type="button" class="pill" data-sample="Isaiah 28:6">Isaiah 28:6</button>
-      <button type="button" class="pill" data-sample="Psalms 23:1">Psalms 23:1</button>
-      <button type="button" class="pill" data-sample="Genesis 1:1">Genesis 1:1</button>
-      <button type="button" class="pill" data-sample="John 3:16">John 3:16</button>
-      <button type="button" class="pill" data-sample="Psalm 118:22">Psalm 118:22</button>
-      <button type="button" class="pill" data-sample="Galatians 5:14">Galatians 5:14</button>
-    </div>
-    <p class="status-line" id="datasetStatus">Loading ./data/xrefs.json...</p>
-  </section>
-
-  <section class="card" id="resultsSection">
-    <div class="history-bar" id="historyBar" style="display:none;">
-      <button type="button" class="btn" id="backBtn">← Back</button>
-      <span id="historyLabel" style="font-size:12px;color:#6b7280;"></span>
-    </div>
-    <div id="resultsContainer">
-      <div class="note">
-        Enter a verse reference above (or tap one of the quick pills) to test instant static cross-references with live verse previews.
+    <div class="topbar-left">
+      <a class="back-link" href="index.html" aria-label="Back">←</a>
+      <div>
+        <h1>Cross-Reference Tester</h1>
+        <p>Static JSON first → Autocomplete restricted to available verses</p>
       </div>
     </div>
+    <select class="version-select" id="versionSelect" aria-label="Translation for previews">
+      <option value="KJV">KJV</option>
+      <option value="ESV">ESV</option>
+      <option value="LEB">LEB</option>
+      <option value="NIV">NIV</option>
+      <option value="CJB">CJB</option>
+      <option value="TLV">TLV</option>
+    </select>
+  </header>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2 class="panel-title">Look Up Any Verse</h2>
+      <span class="status-pill" id="statusBadge">Loading…</span>
+    </div>
+
+    <div class="search-row">
+      <div class="ac-wrap">
+        <input
+          class="verse-input"
+          id="verseInput"
+          type="text"
+          placeholder="Type an available verse (e.g. Psalms 23:1 or John 3:16)"
+          autocomplete="off"
+          spellcheck="false"
+        >
+        <div class="ac-list" id="verseAutocompleteList" role="listbox"></div>
+      </div>
+      <button class="btn primary" id="lookupBtn" type="button">Lookup</button>
+      <button class="btn" id="clearBtn" type="button">Clear</button>
+    </div>
+
+    <div class="pills-row" id="quickPills">
+      <span class="pills-label">Try:</span>
+      <button class="quick-pill" type="button" data-ref="Isaiah 28:6">Isaiah 28:6</button>
+      <button class="quick-pill" type="button" data-ref="Psalms 23:1">Psalms 23:1</button>
+      <button class="quick-pill" type="button" data-ref="Genesis 1:1">Genesis 1:1</button>
+      <button class="quick-pill" type="button" data-ref="John 3:16">John 3:16</button>
+      <button class="quick-pill" type="button" data-ref="Psalm 118:22">Psalm 118:22</button>
+      <button class="quick-pill" type="button" data-ref="Galatians 5:14">Galatians 5:14</button>
+    </div>
+
+    <p class="meta-line" id="metaLine">Loading ./data/xrefs.json…</p>
   </section>
+
+  <main class="results-wrap" id="resultsWrap">
+    <div class="empty-card">
+      Pick a verse from autocomplete or tap one of the quick pills above to test static cross-references.
+    </div>
+  </main>
 </div>
 
 <script>
-const STATIC_XREFS_URL = "./data/xrefs.json";
+const XREFS_URL = "./data/xrefs.json";
+const PROXY_BASE = "https://calm-lab-82e3.rjacobp.workers.dev/?url=";
 
-const BUILTIN_SAMPLE_XREFS = {
-  "isaiah 28:6": ["1 Peter 2:6", "Romans 9:33", "Isaiah 11:2", "Zechariah 4:6", "Exodus 17:12"],
-  "genesis 1:1": ["John 1:1", "John 1:3", "Hebrews 11:3", "Colossians 1:16", "Psalms 33:6"],
-  "john 3:16": ["Romans 5:8", "1 John 4:9", "Romans 8:32", "Genesis 22:2", "Numbers 21:8"],
-  "psalm 118:22": ["Matthew 21:42", "Acts 4:11", "1 Peter 2:7", "Isaiah 28:16", "Ephesians 2:20"],
-  "galatians 5:14": ["Leviticus 19:18", "Matthew 22:39", "Romans 13:8", "Romans 13:9", "James 2:8"]
-};
+const BOOK_ALIASES = [
+  [/^gen\b/i, "Genesis"], [/^ex(?:od)?\b/i, "Exodus"], [/^lev\b/i, "Leviticus"],
+  [/^num\b/i, "Numbers"], [/^deut\b/i, "Deuteronomy"], [/^josh\b/i, "Joshua"],
+  [/^judg\b/i, "Judges"], [/^1\s*sam\b/i, "1 Samuel"], [/^2\s*sam\b/i, "2 Samuel"],
+  [/^1\s*(?:ki|kgs)\b/i, "1 Kings"], [/^2\s*(?:ki|kgs)\b/i, "2 Kings"],
+  [/^1\s*chr\b/i, "1 Chronicles"], [/^2\s*chr\b/i, "2 Chronicles"],
+  [/^ps(?:alms?|a|lm)?\b/i, "Psalm"], [/^prov\b/i, "Proverbs"], [/^eccl?\b/i, "Ecclesiastes"],
+  [/^isa\b/i, "Isaiah"], [/^jer\b/i, "Jeremiah"], [/^ezek\b/i, "Ezekiel"],
+  [/^dan\b/i, "Daniel"], [/^hos\b/i, "Hosea"], [/^zech\b/i, "Zechariah"],
+  [/^mal\b/i, "Malachi"], [/^matt?\b/i, "Matthew"], [/^mk\b/i, "Mark"],
+  [/^lk\b/i, "Luke"], [/^jn\b/i, "John"], [/^rom\b/i, "Romans"],
+  [/^1\s*cor\b/i, "1 Corinthians"], [/^2\s*cor\b/i, "2 Corinthians"],
+  [/^gal\b/i, "Galatians"], [/^eph\b/i, "Ephesians"], [/^phil\b/i, "Philippians"],
+  [/^col\b/i, "Colossians"], [/^1\s*thess\b/i, "1 Thessalonians"], [/^2\s*thess\b/i, "2 Thessalonians"],
+  [/^1\s*tim\b/i, "1 Timothy"], [/^2\s*tim\b/i, "2 Timothy"], [/^heb\b/i, "Hebrews"],
+  [/^jas\b/i, "James"], [/^1\s*pet\b/i, "1 Peter"], [/^2\s*pet\b/i, "2 Peter"],
+  [/^1\s*jn\b/i, "1 John"], [/^2\s*jn\b/i, "2 John"], [/^3\s*jn\b/i, "3 John"],
+  [/^rev\b/i, "Revelation"]
+];
 
-let mergedXrefs = {};
-let lookupHistory = [];
+let staticXrefs = {};
+let keyEntries = [];
+let exactKeyMap = new Map();
+
+const verseInput = document.getElementById("verseInput");
+const acList = document.getElementById("verseAutocompleteList");
+const lookupBtn = document.getElementById("lookupBtn");
+const clearBtn = document.getElementById("clearBtn");
+const versionSelect = document.getElementById("versionSelect");
+const statusBadge = document.getElementById("statusBadge");
+const metaLine = document.getElementById("metaLine");
+const resultsWrap = document.getElementById("resultsWrap");
+
+let activeIndex = -1;
 
 function escapeHtml(str) {
   return String(str || "")
@@ -434,339 +429,259 @@ function escapeHtml(str) {
     .replace(/'/g, "&#39;");
 }
 
-function expandBookName(ref) {
-  const clean = String(ref || "").replace(/\(E\)/gi, "").trim();
-  const map = [
-    [/^Gen(?:\.|\b)/i, "Genesis"],
-    [/^Ex(?:od)?(?:\.|\b)/i, "Exodus"],
-    [/^Lev(?:\.|\b)/i, "Leviticus"],
-    [/^Num(?:\.|\b)/i, "Numbers"],
-    [/^(?:Deut|Dt)(?:\.|\b)/i, "Deuteronomy"],
-    [/^(?:Josh|Jos)(?:\.|\b)/i, "Joshua"],
-    [/^(?:Judg|Jdg)(?:\.|\b)/i, "Judges"],
-    [/^Ruth(?:\.|\b)/i, "Ruth"],
-    [/^1\s*(?:Sam|Sm|Sa)(?:\.|\b)/i, "1 Samuel"],
-    [/^2\s*(?:Sam|Sm|Sa)(?:\.|\b)/i, "2 Samuel"],
-    [/^1\s*(?:Kgs|Ki|K)(?:\.|\b)/i, "1 Kings"],
-    [/^2\s*(?:Kgs|Ki|K)(?:\.|\b)/i, "2 Kings"],
-    [/^1\s*(?:Chr|Ch)(?:\.|\b)/i, "1 Chronicles"],
-    [/^2\s*(?:Chr|Ch)(?:\.|\b)/i, "2 Chronicles"],
-    [/^Ezra(?:\.|\b)/i, "Ezra"],
-    [/^(?:Neh| Neh)(?:\.|\b)/i, "Nehemiah"],
-    [/^Est(?:h)?(?:\.|\b)/i, "Esther"],
-    [/^(?:Job|Jb)(?:\.|\b)/i, "Job"],
-    [/^(?:Psalms|Psalm|Psa|Ps)(?:\.|\b)/i, "Psalms"],
-    [/^(?:Prov|Prv|Pro)(?:\.|\b)/i, "Proverbs"],
-    [/^(?:Eccl|Ecc)(?:\.|\b)/i, "Ecclesiastes"],
-    [/^(?:Song|SoS|SS)(?:\.|\b)/i, "Song of Solomon"],
-    [/^(?:Isa|Is)(?:\.|\b)/i, "Isaiah"],
-    [/^(?:Jer|Jr)(?:\.|\b)/i, "Jeremiah"],
-    [/^Lam(?:\.|\b)/i, "Lamentations"],
-    [/^(?:Ezek|Ez)(?:\.|\b)/i, "Ezekiel"],
-    [/^(?:Dan|Dn)(?:\.|\b)/i, "Daniel"],
-    [/^Hos(?:\.|\b)/i, "Hosea"],
-    [/^Joel(?:\.|\b)/i, "Joel"],
-    [/^Amos(?:\.|\b)/i, "Amos"],
-    [/^Ob(?:ad)?(?:\.|\b)/i, "Obadiah"],
-    [/^Jon(?:ah)?(?:\.|\b)/i, "Jonah"],
-    [/^Mic(?:\.|\b)/i, "Micah"],
-    [/^Nah(?:\.|\b)/i, "Nahum"],
-    [/^Hab(?:\.|\b)/i, "Habakkuk"],
-    [/^Zeph(?:\.|\b)/i, "Zephaniah"],
-    [/^Hag(?:\.|\b)/i, "Haggai"],
-    [/^(?:Zech|Zc)(?:\.|\b)/i, "Zechariah"],
-    [/^(?:Mal|Ml)(?:\.|\b)/i, "Malachi"],
-    [/^(?:Matt|Mt)(?:\.|\b)/i, "Matthew"],
-    [/^(?:Mark|Mk|Mr)(?:\.|\b)/i, "Mark"],
-    [/^(?:Luke|Lk|Lu)(?:\.|\b)/i, "Luke"],
-    [/^(?:John|Joh|Jn)(?:\.|\b)/i, "John"],
-    [/^(?:Acts|Ac)(?:\.|\b)/i, "Acts"],
-    [/^(?:Rom|Ro)(?:\.|\b)/i, "Romans"],
-    [/^1\s*(?:Cor|Co)(?:\.|\b)/i, "1 Corinthians"],
-    [/^2\s*(?:Cor|Co)(?:\.|\b)/i, "2 Corinthians"],
-    [/^(?:Gal|Ga)(?:\.|\b)/i, "Galatians"],
-    [/^(?:Eph|Ep)(?:\.|\b)/i, "Ephesians"],
-    [/^(?:Phil|Php)(?:\.|\b)/i, "Philippians"],
-    [/^Col(?:\.|\b)/i, "Colossians"],
-    [/^1\s*(?:Thess|Th)(?:\.|\b)/i, "1 Thessalonians"],
-    [/^2\s*(?:Thess|Th)(?:\.|\b)/i, "2 Thessalonians"],
-    [/^1\s*(?:Tim|Ti)(?:\.|\b)/i, "1 Timothy"],
-    [/^2\s*(?:Tim|Ti)(?:\.|\b)/i, "2 Timothy"],
-    [/^Tit(?:us)?(?:\.|\b)/i, "Titus"],
-    [/^Phlm(?:\.|\b)/i, "Philemon"],
-    [/^(?:Heb|He)(?:\.|\b)/i, "Hebrews"],
-    [/^(?:Jas|Jms|Jm)(?:\.|\b)/i, "James"],
-    [/^1\s*(?:Pet|Pe|Pt)(?:\.|\b)/i, "1 Peter"],
-    [/^2\s*(?:Pet|Pe|Pt)(?:\.|\b)/i, "2 Peter"],
-    [/^1\s*(?:John|Jo|Jn)(?:\.|\b)/i, "1 John"],
-    [/^2\s*(?:John|Jo|Jn)(?:\.|\b)/i, "2 John"],
-    [/^3\s*(?:John|Jo|Jn)(?:\.|\b)/i, "3 John"],
-    [/^Jude(?:\.|\b)/i, "Jude"],
-    [/^(?:Rev|Re)(?:\.|\b)/i, "Revelation"]
-  ];
-  let out = clean;
-  map.forEach(([re, full]) => { out = out.replace(re, full); });
-  return out;
-}
-
-function normalizeKey(ref) {
-  return expandBookName(ref)
-    .replace(/\bPsalms\b/gi, "Psalm")
-    .toLowerCase()
+function normalizeRef(raw) {
+  let s = String(raw || "")
+    .replace(/\bpsalms\b/gi, "Psalm")
     .replace(/\s+/g, " ")
     .replace(/\.$/, "")
     .trim();
-}
-
-Object.entries(BUILTIN_SAMPLE_XREFS).forEach(([k, v]) => {
-  mergedXrefs[normalizeKey(k)] = v;
-});
-
-function getVersion() {
-  return document.getElementById("versionSelect").value || "KJV";
-}
-
-function bibleGatewayUrl(ref, version = getVersion()) {
-  return `https://www.biblegateway.com/passage/?search=${encodeURIComponent(ref)}&version=${encodeURIComponent(version)}`;
-}
-
-function formatChapterFromRef(ref) {
-  const m = expandBookName(ref).match(/^((?:[1-3]\s*)?[A-Za-z]+(?:\s+of\s+[A-Za-z]+)?)\s+(\d+)/i);
-  return m ? `${m[1]} ${m[2]}` : expandBookName(ref);
-}
-
-function setBadge(status, label) {
-  const el = document.getElementById("sourceBadge");
-  el.className = `source-badge ${status}`;
-  el.textContent = label;
-}
-
-async function fetchWithTimeout(url, ms = 6500) {
-  const ctrl = new AbortController();
-  const id = setTimeout(() => ctrl.abort(), ms);
-  try { return await fetch(url, { signal: ctrl.signal }); } finally { clearTimeout(id); }
-}
-
-async function fetchProxyHtml(targetUrl, timeoutMs = 6500) {
-  const proxies = [
-    `https://calm-lab-82e3.rjacobp.workers.dev/?url=${encodeURIComponent(targetUrl)}`,
-    `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
-  ];
-  for (const p of proxies) {
-    try {
-      const res = await fetchWithTimeout(p, timeoutMs);
-      if (res.ok) {
-        const text = await res.text();
-        if (text.includes("passage-text")) return text;
-      }
-    } catch {
-      // try next proxy
+  for (const [re, full] of BOOK_ALIASES) {
+    if (re.test(s)) {
+      s = s.replace(re, full);
+      break;
     }
   }
-  return "";
+  return s.toLowerCase();
 }
 
-async function loadExternalXrefs() {
-  const statusEl = document.getElementById("datasetStatus");
-  try {
-    const res = await fetchWithTimeout(STATIC_XREFS_URL, 8000);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    let count = 0;
-    Object.entries(data || {}).forEach(([k, v]) => {
-      if (Array.isArray(v) && v.length) {
-        mergedXrefs[normalizeKey(k)] = v;
-        count++;
-      }
-    });
-    statusEl.textContent = `Loaded ${count.toLocaleString()} verse keys from ./data/xrefs.json.`;
-  } catch {
-    statusEl.textContent = `Using built-in sample dataset (${Object.keys(BUILTIN_SAMPLE_XREFS).length} keys). Could not load ./data/xrefs.json.`;
-  }
+function resolveAvailableVerse(raw) {
+  const norm = normalizeRef(raw);
+  return exactKeyMap.get(norm) || null;
 }
 
-function extractLiveXrefsFromHtml(html, targetVerse = "") {
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  const out = [];
-  const seen = new Set();
+function rankAvailableMatches(rawQuery, maxResults = 12) {
+  const q = normalizeRef(rawQuery);
+  if (!q || !keyEntries.length) return [];
 
-  const pushRef = (raw) => {
-    const full = expandBookName(raw);
-    if (!full || !/\d/.test(full)) return;
-    const k = normalizeKey(full);
-    if (!seen.has(k)) {
-      seen.add(k);
-      out.push(full);
-    }
-  };
+  const prefix = [];
+  const contains = [];
 
-  doc.querySelectorAll(".crossrefs li").forEach(li => {
-    const vNum = li.querySelector(".versenum, .chapternum")?.textContent?.trim();
-    if (targetVerse && vNum && String(vNum) !== String(targetVerse)) return;
-    li.querySelectorAll("a.bibleref, a").forEach(a => pushRef(a.textContent.trim()));
-  });
-
-  if (!out.length) {
-    doc.querySelectorAll("a.crossreference, .crossreference a, [data-cr]").forEach(el => {
-      pushRef(el.textContent || el.getAttribute("data-cr"));
-    });
-  }
-
-  return out.slice(0, 12);
-}
-
-function extractVerseTextFromHtml(html) {
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  const pEl = doc.querySelector(".passage-text");
-  if (!pEl) return "";
-  pEl.querySelectorAll(".footnotes, .footnote, .crossrefs, .crossreference, .full-chap-link, .passage-other-trans, h3, h4").forEach(n => n.remove());
-  return pEl.textContent.replace(/\s+/g, " ").trim();
-}
-
-function updateHistoryUI() {
-  const bar = document.getElementById("historyBar");
-  const label = document.getElementById("historyLabel");
-  if (lookupHistory.length) {
-    bar.style.display = "flex";
-    label.textContent = `Previous: ${lookupHistory[lookupHistory.length - 1]}`;
-  } else {
-    bar.style.display = "none";
-    label.textContent = "";
-  }
-}
-
-async function runLookup(rawRef, pushPrev = false, currentRefForHistory = "") {
-  const ref = expandBookName(rawRef);
-  const key = normalizeKey(ref);
-  const version = getVersion();
-  const container = document.getElementById("resultsContainer");
-
-  if (pushPrev && currentRefForHistory && currentRefForHistory !== ref) {
-    lookupHistory.push(currentRefForHistory);
-  }
-  updateHistoryUI();
-
-  document.getElementById("refInput").value = ref;
-  setBadge("", "Loading…");
-  container.innerHTML = `<div class="note">Looking up cross-references for <strong>${escapeHtml(ref)}</strong> (${escapeHtml(version)})...</div>`;
-
-  let refs = mergedXrefs[key] || [];
-  let source = "cached";
-  let badgeText = "Static JSON";
-
-  const mainHtml = await fetchProxyHtml(bibleGatewayUrl(ref, version), 6500);
-  const mainText = mainHtml ? extractVerseTextFromHtml(mainHtml) : "";
-
-  if (!refs.length && mainHtml) {
-    const verseMatch = ref.match(/:(\d+)/);
-    const targetVerse = verseMatch ? verseMatch[1] : "";
-    refs = extractLiveXrefsFromHtml(mainHtml, targetVerse);
-
-    if (!refs.length) {
-      const chapHtml = await fetchProxyHtml(bibleGatewayUrl(formatChapterFromRef(ref), version), 6500);
-      if (chapHtml) refs = extractLiveXrefsFromHtml(chapHtml, targetVerse);
-    }
-
-    if (refs.length) {
-      source = "online";
-      badgeText = "Live Fallback";
+  for (let i = 0; i < keyEntries.length; i++) {
+    const entry = keyEntries[i];
+    if (entry.norm.startsWith(q)) {
+      prefix.push(entry);
+      if (prefix.length >= maxResults * 3) break;
+    } else if (contains.length < maxResults * 2 && entry.norm.includes(q)) {
+      contains.push(entry);
     }
   }
 
-  if (!refs.length) {
-    setBadge("fallback", "No Matches");
-    container.innerHTML = `
-      <div class="verse-preview">
-        <div class="verse-preview-ref">
-          <span>${escapeHtml(ref)} (${escapeHtml(version)})</span>
-          <a class="xref-link" href="reading.html?q=${encodeURIComponent(formatChapterFromRef(ref))}">Open in Reader</a>
-        </div>
-        <p class="verse-preview-text">${escapeHtml(mainText || "Could not load verse preview text.")}</p>
-      </div>
-      <div class="note">
-        No cross-references found for <strong>${escapeHtml(ref)}</strong>.
-        <a href="${bibleGatewayUrl(ref, version)}" target="_blank" rel="noopener" style="color:#1b6ca8;font-weight:600;">View on BibleGateway</a>
-      </div>`;
+  const list = prefix.length ? prefix : contains;
+  list.sort((a, b) => a.norm.length - b.norm.length || a.display.localeCompare(b.display));
+  return list.slice(0, maxResults);
+}
+
+function closeAutocomplete() {
+  activeIndex = -1;
+  acList.classList.remove("open");
+  acList.innerHTML = "";
+}
+
+function fillAndLookup(exactKey) {
+  verseInput.value = exactKey;
+  closeAutocomplete();
+  runLookup(exactKey);
+}
+
+function renderAutocomplete() {
+  const raw = verseInput.value.trim();
+  if (!raw || !keyEntries.length) {
+    closeAutocomplete();
     return;
   }
 
-  setBadge(source, badgeText);
+  const matches = rankAvailableMatches(raw);
+  activeIndex = -1;
 
-  const previewHtml = `
-    <div class="verse-preview">
-      <div class="verse-preview-ref">
-        <span>${escapeHtml(ref)} (${escapeHtml(version)})</span>
-        <a class="xref-link" href="reading.html?q=${encodeURIComponent(formatChapterFromRef(ref))}">Open in Reader</a>
-      </div>
-      <p class="verse-preview-text">${escapeHtml(mainText || "Preview unavailable (cross-reference list loaded from static JSON).")}</p>
-    </div>
-    <p style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#6b7280;margin:0 0 8px;">
-      ${refs.length} Cross-Reference${refs.length === 1 ? "" : "s"} (tap a ref to drill down)
-    </p>
-  `;
+  if (!matches.length) {
+    acList.innerHTML = `<div class="ac-empty">Not in xrefs.json — select an available verse</div>`;
+    acList.classList.add("open");
+    return;
+  }
 
-  container.innerHTML = previewHtml + refs.map((r, i) => `
-    <div class="xref-card" id="xc-${i}">
-      <div class="xref-card-head">
-        <button type="button" class="xref-ref-btn" data-drill="${escapeHtml(r)}">${escapeHtml(r)}</button>
-        <div class="xref-actions">
-          <a class="xref-link" href="reading.html?q=${encodeURIComponent(formatChapterFromRef(r))}">Open Ch</a>
-        </div>
-      </div>
-      <p class="xref-text" style="color:#6b7280;">Loading verse text...</p>
-    </div>
-  `).join("");
+  acList.innerHTML = matches
+    .map((m, idx) =>
+      `<button type="button" class="ac-item" role="option" data-idx="${idx}">` +
+        `<span>${escapeHtml(m.display)}</span>` +
+        `<span class="ac-meta">Available</span>` +
+      `</button>`
+    )
+    .join("");
 
-  container.querySelectorAll("[data-drill]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      runLookup(btn.getAttribute("data-drill"), true, ref);
+  acList.querySelectorAll(".ac-item").forEach((btn, idx) => {
+    btn.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      fillAndLookup(matches[idx].display);
     });
   });
 
-  refs.forEach(async (r, i) => {
-    const cardText = document.querySelector(`#xc-${i} .xref-text`);
-    if (!cardText) return;
-    const h = await fetchProxyHtml(bibleGatewayUrl(r, version), 6500);
-    const t = h ? extractVerseTextFromHtml(h) : "";
-    cardText.style.color = t ? "var(--text)" : "#6b7280";
-    cardText.textContent = t || `Tap "Open Ch" or the reference above to view ${r}.`;
-  });
+  acList.classList.add("open");
 }
 
-document.getElementById("xrefForm").addEventListener("submit", e => {
-  e.preventDefault();
-  const val = document.getElementById("refInput").value.trim();
-  if (!val) return;
-  lookupHistory = [];
-  runLookup(val, false, "");
+function highlightAc(nextIdx) {
+  const items = Array.from(acList.querySelectorAll(".ac-item"));
+  if (!items.length) return;
+  activeIndex = ((nextIdx % items.length) + items.length) % items.length;
+  items.forEach((el, i) => el.classList.toggle("active", i === activeIndex));
+  items[activeIndex].scrollIntoView({ block: "nearest" });
+}
+
+async function fetchPreviewText(ref, version) {
+  const target = `https://www.biblegateway.com/passage/?search=${encodeURIComponent(ref)}&version=${encodeURIComponent(version)}`;
+  try {
+    const res = await fetch(`${PROXY_BASE}${encodeURIComponent(target)}`);
+    if (!res.ok) return "";
+    const html = await res.text();
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const passage = doc.querySelector(".passage-text");
+    if (!passage) return "";
+    passage.querySelectorAll(".footnotes, .footnote, .crossrefs, .crossreference, h3, h4").forEach(n => n.remove());
+    return passage.textContent.replace(/\s+/g, " ").trim();
+  } catch {
+    return "";
+  }
+}
+
+async function runLookup(rawRef) {
+  const matchedKey = resolveAvailableVerse(rawRef);
+  if (!matchedKey) {
+    statusBadge.textContent = "Unavailable";
+    resultsWrap.innerHTML = `<div class="empty-card"><strong>${escapeHtml(rawRef)}</strong> is not in <code>./data/xrefs.json</code>. Choose a verse from the autocomplete list or quick pills.</div>`;
+    return;
+  }
+
+  verseInput.value = matchedKey;
+  const targets = Array.isArray(staticXrefs[matchedKey]) ? staticXrefs[matchedKey] : [];
+  const version = versionSelect.value;
+
+  statusBadge.textContent = "Static";
+  metaLine.textContent = `${matchedKey} → ${targets.length} cross-reference${targets.length === 1 ? "" : "s"} (${version} preview)`;
+
+  if (!targets.length) {
+    resultsWrap.innerHTML = `<div class="empty-card">No target verses listed for ${escapeHtml(matchedKey)}.</div>`;
+    return;
+  }
+
+  const capped = targets.slice(0, 15);
+  resultsWrap.innerHTML = capped.map(entry => {
+    const ref = typeof entry === "string" ? entry : (entry?.ref || entry?.verse || "");
+    const openHref = `reading.html?q=${encodeURIComponent(ref)}`;
+    return `
+      <article class="xref-card" data-ref="${escapeHtml(ref)}">
+        <div class="xref-head">
+          <a class="xref-ref" href="${escapeHtml(openHref)}">${escapeHtml(ref)}</a>
+          <span class="xref-badge">Loading preview…</span>
+        </div>
+        <p class="xref-text">Fetching ${escapeHtml(version)} text…</p>
+      </article>
+    `;
+  }).join("");
+
+  await Promise.all(
+    Array.from(resultsWrap.querySelectorAll(".xref-card")).map(async card => {
+      const ref = card.dataset.ref;
+      const text = await fetchPreviewText(ref, version);
+      const badge = card.querySelector(".xref-badge");
+      const body = card.querySelector(".xref-text");
+      if (text) {
+        badge.textContent = version;
+        body.textContent = text;
+      } else {
+        badge.textContent = "Link only";
+        body.textContent = `Open ${ref} in reading.html to view passage text.`;
+      }
+    })
+  );
+}
+
+async function init() {
+  try {
+    const res = await fetch(XREFS_URL, { cache: "default" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    staticXrefs = await res.json();
+
+    const keys = Object.keys(staticXrefs || {});
+    exactKeyMap = new Map();
+    keyEntries = [];
+    for (const k of keys) {
+      const display = String(k || "").trim();
+      if (!display) continue;
+      const norm = normalizeRef(display);
+      if (!exactKeyMap.has(norm)) {
+        exactKeyMap.set(norm, display);
+        keyEntries.push({ display, norm });
+      }
+    }
+
+    statusBadge.textContent = "Ready";
+    metaLine.textContent = `Loaded ${keyEntries.length.toLocaleString()} verse keys from ./data/xrefs.json.`;
+  } catch (err) {
+    statusBadge.textContent = "Error";
+    metaLine.textContent = `Could not load ./data/xrefs.json (${err.message}).`;
+  }
+}
+
+verseInput.addEventListener("input", renderAutocomplete);
+verseInput.addEventListener("focus", renderAutocomplete);
+verseInput.addEventListener("keydown", (e) => {
+  if (!acList.classList.contains("open")) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const matched = resolveAvailableVerse(verseInput.value);
+      if (matched) fillAndLookup(matched);
+      else renderAutocomplete();
+    }
+    return;
+  }
+  const items = Array.from(acList.querySelectorAll(".ac-item"));
+  if (e.key === "ArrowDown") {
+    e.preventDefault();
+    highlightAc(activeIndex + 1);
+  } else if (e.key === "ArrowUp") {
+    e.preventDefault();
+    highlightAc(activeIndex - 1);
+  } else if (e.key === "Enter") {
+    e.preventDefault();
+    const chosen = activeIndex >= 0 ? items[activeIndex]?.firstElementChild?.textContent : items[0]?.firstElementChild?.textContent;
+    if (chosen) fillAndLookup(chosen);
+  } else if (e.key === "Escape") {
+    closeAutocomplete();
+  }
 });
 
-document.getElementById("clearBtn").addEventListener("click", () => {
-  lookupHistory = [];
-  updateHistoryUI();
-  document.getElementById("refInput").value = "";
-  setBadge("", "Ready");
-  document.getElementById("resultsContainer").innerHTML = `<div class="note">Enter a verse reference above (or tap one of the quick pills) to test instant static cross-references.</div>`;
+document.addEventListener("click", (e) => {
+  if (!verseInput.contains(e.target) && !acList.contains(e.target)) {
+    closeAutocomplete();
+  }
 });
 
-document.getElementById("backBtn").addEventListener("click", () => {
-  const prev = lookupHistory.pop();
-  if (prev) runLookup(prev, false, "");
+lookupBtn.addEventListener("click", () => runLookup(verseInput.value));
+clearBtn.addEventListener("click", () => {
+  verseInput.value = "";
+  closeAutocomplete();
+  resultsWrap.innerHTML = `<div class="empty-card">Pick a verse from autocomplete or tap one of the quick pills above to test static cross-references.</div>`;
+  verseInput.focus();
 });
 
-document.getElementById("versionSelect").addEventListener("change", () => {
-  const val = document.getElementById("refInput").value.trim();
-  if (val) runLookup(val, false, "");
-});
-
-document.querySelectorAll("[data-sample]").forEach(btn => {
-  btn.addEventListener("click", () => {
-    lookupHistory = [];
-    runLookup(btn.getAttribute("data-sample"), false, "");
+document.querySelectorAll(".quick-pill").forEach(pill => {
+  pill.addEventListener("click", () => {
+    const matched = resolveAvailableVerse(pill.dataset.ref);
+    if (matched) {
+      fillAndLookup(matched);
+    } else {
+      verseInput.value = pill.dataset.ref;
+      renderAutocomplete();
+    }
   });
 });
 
-loadExternalXrefs();
+versionSelect.addEventListener("change", () => {
+  if (resolveAvailableVerse(verseInput.value)) {
+    runLookup(verseInput.value);
+  }
+});
+
+init();
 </script>
 </body>
 </html>
