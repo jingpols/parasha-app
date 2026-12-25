@@ -1496,31 +1496,60 @@ function expandXrefList(rawRefs, sourceLabel) {
   return expanded;
 }
 
+function normalizeCrKey(raw) {
+  return String(raw || "").replace(/^#/, "").trim().toLowerCase();
+}
+
 function extractXrefMap(doc, extraData = null) {
   const byId = {};
   const byIndex = [];
+  const byVerse = {};
+
+  const pushToMap = (map, key, links) => {
+    if (!key || !links.length) return;
+    if (!map[key]) map[key] = [];
+    links.forEach(l => { if (!map[key].includes(l)) map[key].push(l); });
+  };
+
   doc.querySelectorAll(".crossrefs li").forEach(li => {
     const anchor = li.querySelector("[id], a[name]");
     const rawId = li.id || li.getAttribute("data-cr") || anchor?.id || anchor?.getAttribute("name") || "";
-    const id = rawId.replace(/^#/, "").trim();
-    const links = Array.from(li.querySelectorAll("a.bibleref, a")).map(a => a.textContent.trim()).filter(t => t && /\d/.test(t));
+    const id = normalizeCrKey(rawId);
+
+    let links = Array.from(li.querySelectorAll("a.bibleref, a"))
+      .map(a => a.textContent.trim())
+      .filter(t => t && /\d/.test(t));
+
+    if (!links.length) {
+      const text = li.textContent.replace(/^[a-z0-9]+\.\s*/i, "").trim();
+      if (/\d/.test(text)) {
+        links = text.split(";").map(s => s.trim()).filter(Boolean);
+      }
+    }
+
     if (links.length) {
-      if (id) byId[id] = links;
+      if (id) pushToMap(byId, id, links);
       byIndex.push(links);
+
+      const vMatch = (li.getAttribute("data-verse") || id || li.textContent || "").match(/(\d+):(\d+)/);
+      if (vMatch) {
+        pushToMap(byVerse, `${vMatch[1]}:${vMatch[2]}`, links);
+      }
     }
   });
+
   const extraXrefs = extraData?.crossrefs || extraData?.xrefs;
   if (extraXrefs && typeof extraXrefs === "object") {
     Object.entries(extraXrefs).forEach(([k, v]) => {
-      const cleanKey = k.replace(/^#/, "").trim();
-      if (Array.isArray(v) && v.length) byId[cleanKey] = v;
-      else if (typeof v === "string") {
-        const parsed = v.split(";").map(s => s.trim()).filter(Boolean);
-        if (parsed.length) byId[cleanKey] = parsed;
-      }
+      const cleanKey = normalizeCrKey(k);
+      const parsed = Array.isArray(v)
+        ? v.map(s => String(s).trim()).filter(Boolean)
+        : String(v || "").split(";").map(s => s.trim()).filter(Boolean);
+      if (parsed.length) pushToMap(byId, cleanKey, parsed);
     });
   }
-  return { byId, byIndex };
+
+  return { byId, byIndex, byVerse };
 }
 
 function formatChapterFromRef(ref, contextRef = "") {
@@ -1561,7 +1590,7 @@ function buildModalVerseHtml(pEl) {
   return clone.textContent === "" ? "" : clone.innerHTML.replace(/\s+/g, " ").trim();
 }
 
-async function fetchProxyHtml(targetUrl, timeoutMs = 6000) {
+async function fetchProxyHtml(targetUrl, timeoutMs = 7000) {
   const proxies = [
     `https://calm-lab-82e3.rjacobp.workers.dev/?url=${encodeURIComponent(targetUrl)}`,
     `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
@@ -1581,42 +1610,51 @@ async function fetchProxyHtml(targetUrl, timeoutMs = 6000) {
 }
 
 function collectAllXrefsForVerse(doc, verseRef, xrefIndexInVerse = 0) {
-  const { byId, byIndex } = extractXrefMap(doc);
+  const { byId, byIndex, byVerse } = extractXrefMap(doc);
   const collected = [];
+  const pushAll = arr => {
+    if (!Array.isArray(arr)) return;
+    arr.forEach(item => { if (!collected.includes(item)) collected.push(item); });
+  };
+
   const verseMatch = String(verseRef || "").match(/(\d+):(\d+)\s*$/);
-  const targetVerse = verseMatch ? verseMatch[2] : "";
+  const chapNum = verseMatch ? verseMatch[1] : "";
+  const verseNum = verseMatch ? verseMatch[2] : "";
 
   const sups = Array.from(doc.querySelectorAll(".passage-text .crossreference"));
-  if (targetVerse) {
+  if (verseNum) {
     sups.forEach(sup => {
       const parentSpan = sup.closest("span.text");
       const vNum = parentSpan?.querySelector(".versenum")?.textContent?.replace(/\D/g, "") || "";
-      if (vNum === targetVerse) {
+      if (vNum === verseNum) {
         const rawTarget = sup.getAttribute("data-cr") || sup.querySelector("a")?.getAttribute("href") || "";
-        const crId = rawTarget.replace(/^#/, "").trim();
-        if (crId && Array.isArray(byId[crId])) collected.push(...byId[crId]);
+        const crId = normalizeCrKey(rawTarget);
+        if (crId && byId[crId]) pushAll(byId[crId]);
       }
     });
+    if (chapNum && byVerse[`${chapNum}:${verseNum}`]) {
+      pushAll(byVerse[`${chapNum}:${verseNum}`]);
+    }
   }
 
   if (!collected.length) {
     const targetSup = sups[xrefIndexInVerse] || sups[0];
     if (targetSup) {
       const rawTarget = targetSup.getAttribute("data-cr") || targetSup.querySelector("a")?.getAttribute("href") || "";
-      const crId = rawTarget.replace(/^#/, "").trim();
-      if (crId && Array.isArray(byId[crId])) collected.push(...byId[crId]);
+      const crId = normalizeCrKey(rawTarget);
+      if (crId && byId[crId]) pushAll(byId[crId]);
     }
   }
 
   if (!collected.length) {
-    byIndex.forEach(arr => collected.push(...arr));
+    byIndex.forEach(pushAll);
   }
 
   return collected;
 }
 
 async function fetchLiveXrefsForVerse(verseRef, xrefIndexInVerse) {
-  const text = await fetchProxyHtml(bibleGatewayUrl(verseRef), 6000);
+  const text = await fetchProxyHtml(bibleGatewayUrl(verseRef), 7000);
   if (!text) return [];
   const doc = new DOMParser().parseFromString(text, "text/html");
   return collectAllXrefsForVerse(doc, verseRef, xrefIndexInVerse);
@@ -1651,6 +1689,13 @@ async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse
   if (!resolvedRefs.length) {
     badgeEl.textContent = "Live";
     resolvedRefs = await fetchLiveXrefsForVerse(sourceLabel, xrefIndexInVerse);
+  } else {
+    // Supplement cached/partial refs with any extra verse-level cross-references from live HTML
+    const liveExtras = await fetchLiveXrefsForVerse(sourceLabel, xrefIndexInVerse);
+    if (liveExtras.length) {
+      badgeEl.textContent = "Live";
+      resolvedRefs = [...resolvedRefs, ...liveExtras];
+    }
   }
 
   const uniqueRefs = expandXrefList(resolvedRefs, sourceLabel).slice(0, 15);
@@ -1668,7 +1713,7 @@ async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse
     let verseHtml = `<p class="xref-card-text" style="color:#6b7280;">Tap the icon above to open ${escapeHtml(expandedRef)}.</p>`;
     let subRefsHtml = "";
 
-    const html = await fetchProxyHtml(bibleGatewayUrl(expandedRef), 6000);
+    const html = await fetchProxyHtml(bibleGatewayUrl(expandedRef), 7000);
     if (html) {
       const doc = new DOMParser().parseFromString(html, "text/html");
       const pEl = doc.querySelector(".passage-text");
@@ -1677,11 +1722,10 @@ async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse
         const subItems = [];
         pEl.querySelectorAll(".crossreference").forEach(sup => {
           const rawTarget = sup.getAttribute("data-cr") || sup.querySelector("a")?.getAttribute("href") || "";
-          const crId = rawTarget.replace(/^#/, "").trim();
+          const crId = normalizeCrKey(rawTarget);
           const list = byId[crId];
           if (list && list.length) {
             const headRef = list[0];
-            const headTarget = formatChapterFromRef(headRef);
             const headLink = `<a href="#" data-xref-drill="${escapeHtml(headRef)}">${escapeHtml(headRef)}</a>`;
             const restLinks = list.slice(1)
               .flatMap(r => r.split(";").map(s => s.trim()).filter(Boolean))
@@ -2172,7 +2216,7 @@ function renderPassageFromHtml(html, sectionKey, container, extraData = null, fa
     const xrefItems = [];
     clone.querySelectorAll(".crossreference").forEach(x => {
       const rawTarget = x.getAttribute("data-cr") || x.querySelector("a")?.getAttribute("href") || "";
-      const crId = rawTarget.replace(/^#/, "").trim();
+      const crId = normalizeCrKey(rawTarget);
       const label = x.textContent.replace(/[()]/g, "").trim();
       if (!label) { x.remove(); return; }
       const refs = (crId && xrefById[crId]) || xrefByIndex[globalXrefCounter] || [];
