@@ -1016,6 +1016,7 @@
   .xref-item-card.lookup-card {
     border: 1.5px solid var(--green);
     background: #f4fbf1;
+    scroll-margin-top: 4px;
   }
 
   .xref-lookup-label {
@@ -1781,6 +1782,26 @@ function normalizeVerseKey(ref) {
   return expandBookName(ref || "").toLowerCase().replace(/\s+/g, " ").replace(/\.$/, "").trim();
 }
 
+function cleanXrefToken(raw, defaultBook, defaultChap) {
+  let s = String(raw || "")
+    .replace(/[\[\]()]/g, "")
+    .replace(/^(?:s|see|cf|compare|comp|cp|cited|quoted|ch|chap|and|also|or)(?:\s+in)?\.?\s+/i, "")
+    .trim();
+  if (!s) return "";
+
+  const verMatch = s.match(/^(?:ver|vv?)\.?\s*(\d+(?:[-–]\d+)?)$/i);
+  if (verMatch && defaultBook && defaultChap) {
+    return `${defaultBook} ${defaultChap}:${verMatch[1]}`;
+  }
+  return expandBookName(s);
+}
+
+function isValidVerseRef(ref) {
+  const s = String(ref || "").trim();
+  if (!s || /^ver\b/i.test(s)) return false;
+  return /^((?:[1-3]\s*)?[A-Za-z]+(?:\s+of\s+[A-Za-z]+)?)\s+\d+(?::\d+(?:[-–]\d+)?)?$/i.test(s);
+}
+
 function expandXrefList(rawRefs, sourceLabel) {
   const sourceNorm = normalizeVerseKey(sourceLabel);
   const srcMatch = sourceLabel.match(/^((?:[1-3]\s*)?[A-Za-z]+(?:\s+of\s+[A-Za-z]+)?)\s+(\d+)/i);
@@ -1790,8 +1811,8 @@ function expandXrefList(rawRefs, sourceLabel) {
   const seen = new Set();
 
   const addRef = r => {
-    const clean = expandBookName(r.replace(/[\[\]]/g, "").trim());
-    if (!clean || !/\d/.test(clean)) return;
+    const clean = String(r || "").trim();
+    if (!isValidVerseRef(clean)) return;
     const norm = normalizeVerseKey(clean);
     if (sourceNorm && norm === sourceNorm) return;
     if (!seen.has(norm)) {
@@ -1803,8 +1824,8 @@ function expandXrefList(rawRefs, sourceLabel) {
   (Array.isArray(rawRefs) ? rawRefs : [String(rawRefs || "")]).forEach(entry => {
     let lastBook = defaultBook;
     let lastChap = defaultChap;
-    entry.replace(/[\[\]]/g, "").split(";").map(s => s.trim()).filter(Boolean).forEach(part => {
-      const s = part.replace(/^(?:(?:see|cf|compare|comp|cp|cited|quoted|ch|chap|and|also|or)(?:\s+in)?\.?\s+)+/i, "").trim();
+    String(entry || "").replace(/[\[\]]/g, "").split(";").map(s => s.trim()).filter(Boolean).forEach(part => {
+      const s = cleanXrefToken(part, lastBook, lastChap);
       if (!s) return;
       const bcv = s.match(/^((?:[1-3]\s*)?[A-Za-z\.]+(?:\s+of\s+[A-Za-z]+)?)\s+(\d+):(.+)$/i);
       if (bcv) {
@@ -1813,7 +1834,7 @@ function expandXrefList(rawRefs, sourceLabel) {
         bcv[3].split(",").map(v => v.trim()).filter(Boolean).forEach(v => addRef(`${lastBook} ${lastChap}:${v}`));
         return;
       }
-      const bc = s.match(/^((?:[1-3]\s*)?[A-Za-z\.]+(?:\s+of\s+[A-Za-z]+)?)\s+(\d+(?:-\d+)?)$/i);
+      const bc = s.match(/^((?:[1-3]\s*)?[A-Za-z\.]+(?:\s+of\s+[A-Za-z]+)?)\s+(\d+(?:[-–]\d+)?)$/i);
       if (bc) {
         lastBook = expandBookName(bc[1].trim());
         lastChap = bc[2];
@@ -1826,7 +1847,7 @@ function expandXrefList(rawRefs, sourceLabel) {
         cv[2].split(",").map(v => v.trim()).filter(Boolean).forEach(v => addRef(`${lastBook} ${lastChap}:${v}`));
         return;
       }
-      if (/^\d+(?:-\d+)?(?:\s*,\s*\d+(?:-\d+)?)*$/.test(s) && lastBook && lastChap) {
+      if (/^\d+(?:[-–]\d+)?(?:\s*,\s*\d+(?:[-–]\d+)?)*$/.test(s) && lastBook && lastChap) {
         s.split(",").map(v => v.trim()).filter(Boolean).forEach(v => addRef(`${lastBook} ${lastChap}:${v}`));
         return;
       }
@@ -1909,7 +1930,7 @@ function formatChapterFromRef(ref, contextRef = "") {
   const ctxMatch = contextRef.match(/^((?:[1-3]\s*)?[A-Za-z]+(?:\s+of\s+[A-Za-z]+)?)\s+(\d+)/i);
   const ctxBook = ctxMatch ? expandBookName(ctxMatch[1].trim()) : "";
   const ctxChap = ctxMatch ? ctxMatch[2] : "";
-  const s = (ref || "").replace(/[\[\]()]/g, "").replace(/^(?:(?:see|cf|compare|comp|cp|cited|quoted|and|also|or)(?:\s+in)?\.?\s+)+/i, "").trim();
+  const s = cleanXrefToken(ref, ctxBook, ctxChap);
   if (/^(?:ver|vv|v)\.?\s+\d+/i.test(s) && ctxBook && ctxChap) return `${ctxBook} ${ctxChap}`;
   const chOnly = s.match(/^(?:ch|chap)\.?\s+(\d+)/i);
   if (chOnly && ctxBook) return `${ctxBook} ${chOnly[1]}`;
@@ -2051,9 +2072,9 @@ async function fetchModalVersePreview(ref, version) {
     const list = byId[crId] || [];
     list.forEach(item => {
       item.split(";").map(s => s.trim()).filter(Boolean).forEach(part => {
-        const clean = expandBookName(part);
+        const clean = cleanXrefToken(part, "", "");
         const norm = normalizeVerseKey(clean);
-        if (clean && /\d/.test(clean) && !seen.has(norm)) {
+        if (isValidVerseRef(clean) && !seen.has(norm)) {
           seen.add(norm);
           nested.push(clean);
         }
@@ -2094,6 +2115,7 @@ async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse
   titleEl.textContent = `Cross References for ${expandedSource}`;
   badgeEl.textContent = "Static";
   bodyEl.innerHTML = `<div class="xref-item-card lookup-card"><div class="xref-lookup-label">Lookup Verse</div><div class="xref-card-head"><span class="xref-card-ref">${escapeHtml(expandedSource)}</span><span class="xref-ver-pill">${escapeHtml(activeVer)}</span></div><p class="xref-card-text">Loading cross references…</p></div>`;
+  bodyEl.scrollTop = 0;
   modal.classList.add("open");
 
   const letterHint = options.letterHint || "";
@@ -2166,6 +2188,8 @@ async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse
 
     bodyEl.innerHTML = lookupCardHtml + targetCardsHtml;
   }
+
+  bodyEl.scrollTop = 0;
 
   const staticMap = await loadStaticXrefMap();
 
