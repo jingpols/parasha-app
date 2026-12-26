@@ -967,20 +967,27 @@
   .xref-header-meta {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     flex-shrink: 0;
     padding-top: 2px;
   }
 
-  .xref-back-btn {
+  .xref-back-btn,
+  .xref-label-toggle {
     border: 1px solid #cbd5e1;
     background: #ffffff;
     color: #374151;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
-    padding: 4px 9px;
+    padding: 4px 8px;
     border-radius: 999px;
     cursor: pointer;
+  }
+
+  .xref-label-toggle.is-short {
+    border-color: var(--green-border);
+    background: var(--green-light);
+    color: var(--green-dark);
   }
 
   .xref-back-btn.hidden {
@@ -1458,6 +1465,7 @@
       <h2 class="xref-modal-title" id="xrefModalTitle">Cross References</h2>
       <div class="xref-header-meta">
         <button class="xref-back-btn hidden" id="xrefBackBtn" type="button">← Back</button>
+        <button class="xref-label-toggle is-short" id="xrefLabelToggle" type="button" aria-pressed="true" title="Toggle short or full book names on cross-reference pills">Short</button>
         <span class="xref-mode-badge" id="xrefModeBadge">Static</span>
       </div>
     </div>
@@ -1528,6 +1536,7 @@
 <script>
 const VERSION_KEY = "parasha_bible_version_v1";
 const XREF_VERSION_KEY = "parasha_xref_version";
+const XREF_LABEL_MODE_KEY = "parasha_xref_label_mode_v1";
 const HIGHLIGHTS_KEY = "parasha_highlights_v1";
 const FONT_SIZE_KEY = "parasha_font_size_v1";
 const BOOKMARKS_KEY = "parasha_bookmarks_v1";
@@ -1535,6 +1544,75 @@ const PARASHA_CACHE_BASE = "https://jingpols.github.io/parasha-data/parasha_cach
 const STATIC_XREFS_URL = "./data/xrefs.json";
 
 let staticXrefMapPromise = null;
+
+const SHORT_BOOK_LABELS = {
+  "Genesis": "Gen", "Exodus": "Ex", "Leviticus": "Lev", "Numbers": "Num", "Deuteronomy": "Deut",
+  "Joshua": "Josh", "Judges": "Judg", "Ruth": "Ru",
+  "1 Samuel": "1Sa", "2 Samuel": "2Sa", "1 Kings": "1Ki", "2 Kings": "2Ki",
+  "1 Chronicles": "1Ch", "2 Chronicles": "2Ch", "Ezra": "Ezr", "Nehemiah": "Neh", "Esther": "Est",
+  "Job": "Jb", "Psalms": "Ps", "Proverbs": "Prov", "Ecclesiastes": "Eccl", "Song of Solomon": "Song",
+  "Isaiah": "Isa", "Jeremiah": "Jer", "Lamentations": "Lam", "Ezekiel": "Ezek", "Daniel": "Dan",
+  "Hosea": "Hos", "Joel": "Jl", "Amos": "Am", "Obadiah": "Ob", "Jonah": "Jon", "Micah": "Mic",
+  "Nahum": "Nah", "Habakkuk": "Hab", "Zephaniah": "Zeph", "Hag": "Hag", "Haggai": "Hag",
+  "Zechariah": "Zech", "Malachi": "Mal",
+  "Matthew": "Mt", "Mark": "Mk", "Luke": "Lk", "John": "Jn", "Acts": "Ac",
+  "Romans": "Rom", "1 Corinthians": "1Co", "2 Corinthians": "2Co", "Galatians": "Gal",
+  "Ephesians": "Eph", "Philippians": "Phil", "Colossians": "Col",
+  "1 Thessalonians": "1Th", "2 Thessalonians": "2Th", "1 Timothy": "1Ti", "2 Timothy": "2Ti",
+  "Titus": "Tit", "Philemon": "Phm", "Hebrews": "Heb", "James": "Jas",
+  "1 Peter": "1Pe", "2 Peter": "2Pe", "1 John": "1Jn", "2 John": "2Jn", "3 John": "3Jn",
+  "Jude": "Jd", "Revelation": "Rev"
+};
+
+function getXrefLabelMode() {
+  try {
+    return localStorage.getItem(XREF_LABEL_MODE_KEY) === "full" ? "full" : "short";
+  } catch {
+    return "short";
+  }
+}
+
+function setXrefLabelMode(mode) {
+  const normalized = mode === "full" ? "full" : "short";
+  try {
+    localStorage.setItem(XREF_LABEL_MODE_KEY, normalized);
+  } catch {}
+  syncXrefLabelToggle();
+  applyXrefLabelModeToModal();
+}
+
+function syncXrefLabelToggle() {
+  const btn = document.getElementById("xrefLabelToggle");
+  if (!btn) return;
+  const isShort = getXrefLabelMode() === "short";
+  btn.textContent = isShort ? "Short" : "Full";
+  btn.classList.toggle("is-short", isShort);
+  btn.setAttribute("aria-pressed", isShort ? "true" : "false");
+}
+
+function formatXrefPillText(canonicalRef) {
+  const expanded = expandBookName(canonicalRef || "").trim();
+  if (getXrefLabelMode() === "full") return expanded;
+  const m = expanded.match(/^((?:[1-3]\s*)?[A-Za-z]+(?:\s+of\s+[A-Za-z]+)?)\s+(.+)$/);
+  if (!m) return expanded;
+  const shortBook = SHORT_BOOK_LABELS[m[1]] || m[1];
+  return `${shortBook} ${m[2]}`;
+}
+
+function applyXrefLabelModeToModal() {
+  const bodyEl = document.getElementById("xrefModalBody");
+  if (!bodyEl) return;
+  bodyEl.querySelectorAll(".xref-pill-btn[data-xref-drill]").forEach(btn => {
+    const canonical = btn.getAttribute("data-xref-drill") || "";
+    btn.textContent = formatXrefPillText(canonical);
+    btn.title = canonical;
+  });
+  bodyEl.querySelectorAll(".xref-nested-label[data-nested-ref][data-nested-count]").forEach(el => {
+    const ref = el.getAttribute("data-nested-ref") || "";
+    const count = el.getAttribute("data-nested-count") || "0";
+    el.textContent = `Cross-references of ${formatXrefPillText(ref)} (${count})`;
+  });
+}
 
 function expandBookName(ref) {
   const clean = String(ref || "").replace(/\(E\)/gi, "").trim();
@@ -2096,6 +2174,7 @@ function syncXrefBackButton() {
 async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse = 0, options = {}) {
   const activeVer = getActiveXrefVersion();
   persistXrefVersion(activeVer);
+  syncXrefLabelToggle();
 
   if (options.pushHistory && document.getElementById("xrefModal").classList.contains("open") && options.prevState) {
     xrefHistory.push(options.prevState);
@@ -2220,12 +2299,13 @@ async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse
           .filter(sub => !blocked.has(normalizeVerseKey(sub)))
           .slice(0, 8);
         if (nestedRefs.length) {
-          const pillsHtml = nestedRefs.map(sub =>
-            `<button type="button" class="xref-pill-btn" data-xref-drill="${escapeHtml(normalizeDrillRef(sub))}">${escapeHtml(sub)}</button>`
-          ).join("");
+          const pillsHtml = nestedRefs.map(sub => {
+            const canonical = normalizeDrillRef(sub);
+            return `<button type="button" class="xref-pill-btn" data-xref-drill="${escapeHtml(canonical)}" title="${escapeHtml(canonical)}">${escapeHtml(formatXrefPillText(canonical))}</button>`;
+          }).join("");
           nestedSlot.innerHTML = `
             <div class="xref-nested-wrap">
-              <div class="xref-nested-label">Cross-references of ${escapeHtml(ref)} (${nestedRefs.length})</div>
+              <div class="xref-nested-label" data-nested-ref="${escapeHtml(ref)}" data-nested-count="${nestedRefs.length}">Cross-references of ${escapeHtml(formatXrefPillText(ref))} (${nestedRefs.length})</div>
               <div class="xref-nested-pills">${pillsHtml}</div>
             </div>
           `;
@@ -2249,6 +2329,12 @@ function closeXrefModal() {
   syncXrefBackButton();
   document.getElementById("xrefModal").classList.remove("open");
 }
+
+document.getElementById("xrefLabelToggle").addEventListener("click", () => {
+  const nextMode = getXrefLabelMode() === "short" ? "full" : "short";
+  setXrefLabelMode(nextMode);
+  showToast(nextMode === "short" ? "Short cross-ref labels" : "Full cross-ref labels");
+});
 
 document.getElementById("xrefBackBtn").addEventListener("click", () => {
   const prev = xrefHistory.pop();
@@ -3170,6 +3256,7 @@ function toggleDrawer() {
 
 async function init() {
   applyFontSize(fontSize);
+  syncXrefLabelToggle();
   updateBookmarkBadge();
   loadStaticXrefMap();
 
@@ -3267,6 +3354,7 @@ document.querySelectorAll(".jump-tab").forEach(btn => {
 
 window.addEventListener("pageshow", () => {
   bookmarks = loadBookmarks();
+  syncXrefLabelToggle();
   updateBookmarkBadge();
   refreshBookmarkButtons();
   const saved = localStorage.getItem(XREF_VERSION_KEY) || localStorage.getItem(VERSION_KEY) || "KJV";
