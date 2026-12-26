@@ -51,7 +51,7 @@
     min-height: 100dvh;
     margin: 0 auto;
     background: var(--bg);
-    padding-bottom: calc(40px + env(safe-area-inset-bottom));
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
     box-shadow: 0 0 24px rgba(0, 0, 0, 0.06);
   }
 
@@ -579,11 +579,17 @@
     cursor: pointer;
     border-radius: 4px;
     padding: 1px 2px;
-    transition: background 0.14s ease;
+    transition: background 0.14s ease, outline-color 0.14s ease;
   }
 
   .verse-inline.bookmarked-verse {
     box-shadow: inset 0 -2px 0 var(--green);
+  }
+
+  .verse-inline.selected-verse {
+    background: #dcfce7;
+    outline: 1.5px dashed var(--green-dark);
+    outline-offset: 1px;
   }
 
   .chap-num-big {
@@ -662,6 +668,67 @@
     font-weight: 600;
     padding: 9px 14px;
     border-radius: 8px;
+  }
+
+  /* Floating Verse Selection / Copy Bar */
+  .copy-bar {
+    position: fixed;
+    left: 50%;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(120%);
+    width: calc(100% - 24px);
+    max-width: 680px;
+    background: #1f2937;
+    color: #ffffff;
+    border-radius: 14px;
+    padding: 10px 14px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.32);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 75;
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  .copy-bar.open {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .copy-bar-label {
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  .copy-bar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .copy-bar-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+  }
+
+  .copy-bar-btn.primary {
+    background: var(--green);
+    color: #ffffff;
   }
 
   .toast {
@@ -1245,6 +1312,15 @@
   <main id="sectionsContainer"></main>
 </div>
 
+<div class="copy-bar" id="copyBar" role="region" aria-label="Selected verses actions">
+  <span class="copy-bar-label" id="copyBarLabel">0 verses selected</span>
+  <div class="copy-bar-actions">
+    <button class="copy-bar-btn primary" id="copySelectedBtn" type="button">Copy</button>
+    <button class="copy-bar-btn" id="bookmarkSelectedBtn" type="button">Bookmark</button>
+    <button class="copy-bar-btn" id="clearSelectedBtn" type="button">Clear</button>
+  </div>
+</div>
+
 <div class="jump-modal-backdrop" id="chapJumpModal" role="dialog" aria-modal="true" aria-label="Jump to chapter">
   <div class="jump-modal">
     <div class="jump-modal-header">
@@ -1445,6 +1521,21 @@ function safeUrl(raw) {
   if (!s) return "reading.html";
   if (/^(https?:\/\/|reading\.html(\?.*)?(#.*)?$|index\.html$)/i.test(s)) return s;
   return "reading.html";
+}
+
+async function copyToClipboard(text, successMsg = "Copied to clipboard") {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(successMsg);
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    showToast(successMsg);
+  }
 }
 
 const BIBLE_BOOKS = [
@@ -1947,6 +2038,89 @@ let activeBookmarkTagFilter = "";
 let editingBookmarkId = null;
 let fontSize = parseInt(localStorage.getItem(FONT_SIZE_KEY) || "17", 10);
 let toastTimer = null;
+const selectedVerses = new Map();
+
+function extractPlainVerseText(span) {
+  const clone = span.cloneNode(true);
+  clone.querySelectorAll(".chap-num-big, .verse-num, .xref").forEach(n => n.remove());
+  return clone.textContent.replace(/\s+/g, " ").trim();
+}
+
+function formatSelectionCitation() {
+  const list = Array.from(selectedVerses.values());
+  if (!list.length) return "";
+  list.sort((a, b) => a.order - b.order);
+
+  const first = list[0];
+  const parsed = first.ref.match(/^(.+?)\s+(\d+):(\d+)$/);
+  if (!parsed) {
+    return `${first.ref} (${selectedVersion})\n` + list.map(v => `${v.verse ? `${v.verse} ` : ""}${v.text}`).join(" ");
+  }
+
+  const bookChap = `${parsed[1]} ${parsed[2]}`;
+  const nums = list.map(v => parseInt(v.verse, 10)).filter(n => !Number.isNaN(n));
+  let rangeStr = parsed[3];
+  if (nums.length > 1) {
+    const isContiguous = nums.every((n, i) => i === 0 || n === nums[i - 1] + 1);
+    rangeStr = isContiguous ? `${nums[0]}–${nums[nums.length - 1]}` : nums.join(",");
+  }
+
+  const body = list.map(v => (v.verse ? `${v.verse} ${v.text}` : v.text)).join(" ");
+  return `${bookChap}:${rangeStr} (${selectedVersion})\n${body}`;
+}
+
+function updateCopyBar() {
+  const bar = document.getElementById("copyBar");
+  const label = document.getElementById("copyBarLabel");
+  const count = selectedVerses.size;
+  if (!count) {
+    bar.classList.remove("open");
+    return;
+  }
+  const list = Array.from(selectedVerses.values()).sort((a, b) => a.order - b.order);
+  const first = list[0];
+  const parsed = first.ref.match(/^(.+?)\s+(\d+):(\d+)$/);
+  let summary = `${count} verse${count === 1 ? "" : "s"} selected`;
+  if (parsed) {
+    const nums = list.map(v => parseInt(v.verse, 10)).filter(n => !Number.isNaN(n));
+    const rangeStr = nums.length > 1
+      ? (nums.every((n, i) => i === 0 || n === nums[i - 1] + 1) ? `${nums[0]}–${nums[nums.length - 1]}` : nums.join(","))
+      : parsed[3];
+    summary = `${parsed[1]} ${parsed[2]}:${rangeStr}`;
+  }
+  label.textContent = summary;
+  bar.classList.add("open");
+}
+
+function clearSelectedVerses() {
+  selectedVerses.clear();
+  document.querySelectorAll(".verse-inline.selected-verse").forEach(el => el.classList.remove("selected-verse"));
+  updateCopyBar();
+}
+
+document.getElementById("copySelectedBtn").addEventListener("click", async () => {
+  if (!selectedVerses.size) return;
+  await copyToClipboard(formatSelectionCitation(), "Copied selected verses");
+});
+
+document.getElementById("bookmarkSelectedBtn").addEventListener("click", () => {
+  if (!selectedVerses.size) return;
+  const list = Array.from(selectedVerses.values()).sort((a, b) => a.order - b.order);
+  const first = list[0];
+  const parsed = first.ref.match(/^(.+?)\s+(\d+):(\d+)$/);
+  const ref = parsed
+    ? `${parsed[1]} ${parsed[2]}:${list.length > 1 ? `${list[0].verse}–${list[list.length - 1].verse}` : parsed[3]}`
+    : first.ref;
+  openBookmarkEditor({
+    id: `verse_${normalizeVerseKey(ref)}`,
+    ref,
+    url: `reading.html?q=${encodeURIComponent(ref)}`,
+    kind: "verse",
+    version: selectedVersion
+  });
+});
+
+document.getElementById("clearSelectedBtn").addEventListener("click", clearSelectedVerses);
 
 function loadHighlights() {
   try { return JSON.parse(localStorage.getItem(HIGHLIGHTS_KEY)) || {}; } catch { return {}; }
@@ -2268,7 +2442,7 @@ async function fetchWithTimeout(url, ms = 7000) {
   try { return await fetch(url, { signal: ctrl.signal }); } finally { clearTimeout(id); }
 }
 
-function attachHighlightAndBookmark(el, hlKey, verseBookmarkMeta) {
+function attachHighlightAndBookmark(el, hlKey, verseBookmarkMeta, selectionMeta) {
   const level = highlights[hlKey] || 0;
   if (level) el.classList.add(`hl-${level}`);
   el.setAttribute("data-verse-bookmark-id", verseBookmarkMeta.id);
@@ -2290,11 +2464,17 @@ function attachHighlightAndBookmark(el, hlKey, verseBookmarkMeta) {
   el.addEventListener("contextmenu", e => { e.preventDefault(); openBookmarkEditor(verseBookmarkMeta); });
   el.onclick = () => {
     if (longPressed) { longPressed = false; return; }
-    const next = ((highlights[hlKey] || 0) + 1) % 6;
-    el.classList.remove("hl-1", "hl-2", "hl-3", "hl-4", "hl-5");
-    if (next === 0) delete highlights[hlKey];
-    else { highlights[hlKey] = next; el.classList.add(`hl-${next}`); }
-    saveHighlights();
+    if (selectedVerses.has(selectionMeta.key)) {
+      selectedVerses.delete(selectionMeta.key);
+      el.classList.remove("selected-verse");
+    } else {
+      selectedVerses.set(selectionMeta.key, {
+        ...selectionMeta,
+        text: extractPlainVerseText(el)
+      });
+      el.classList.add("selected-verse");
+    }
+    updateCopyBar();
   };
 }
 
@@ -2382,7 +2562,7 @@ function renderPassageFromHtml(html, sectionKey, container, extraData = null, fa
     }
   };
 
-  items.forEach(item => {
+  items.forEach((item, orderIdx) => {
     if (item.heading) {
       flushFlow();
       const h = document.createElement("h3");
@@ -2399,13 +2579,18 @@ function renderPassageFromHtml(html, sectionKey, container, extraData = null, fa
 
     const key = `${searchQuery ? "q_" + searchQuery : parashaId}_${sectionKey}_${item.key}`;
     const verseLabel = formatSourceVerseLabel(item.key, fallbackRef);
-    attachHighlightAndBookmark(span, key, {
-      id: `verse_${normalizeVerseKey(verseLabel)}`,
-      ref: verseLabel,
-      url: `reading.html?q=${encodeURIComponent(verseLabel)}`,
-      kind: "verse",
-      version: selectedVersion
-    });
+    attachHighlightAndBookmark(
+      span,
+      key,
+      {
+        id: `verse_${normalizeVerseKey(verseLabel)}`,
+        ref: verseLabel,
+        url: `reading.html?q=${encodeURIComponent(verseLabel)}`,
+        kind: "verse",
+        version: selectedVersion
+      },
+      { key, ref: verseLabel, verse: item.verse, order: orderIdx }
+    );
 
     span.querySelectorAll(".xref").forEach(pill => {
       pill.onclick = e => {
@@ -2478,13 +2663,18 @@ async function fetchPassageText(sectionKey, ref, container) {
             span.innerHTML = `${chap}<span class="verse-num">${v.verse}</span>${escapeHtml(v.text.trim())} `;
             const key = `${searchQuery ? "q_" + searchQuery : parashaId}_${sectionKey}_${v.chapter}_${v.verse}`;
             const vRef = `${expandBookName(cleanRef)} ${v.chapter}:${v.verse}`;
-            attachHighlightAndBookmark(span, key, {
-              id: `verse_${normalizeVerseKey(vRef)}`,
-              ref: vRef,
-              url: `reading.html?q=${encodeURIComponent(vRef)}`,
-              kind: "verse",
-              version: selectedVersion
-            });
+            attachHighlightAndBookmark(
+              span,
+              key,
+              {
+                id: `verse_${normalizeVerseKey(vRef)}`,
+                ref: vRef,
+                url: `reading.html?q=${encodeURIComponent(vRef)}`,
+                kind: "verse",
+                version: selectedVersion
+              },
+              { key, ref: vRef, verse: String(v.verse), order: idx }
+            );
             flow.appendChild(span);
           });
           container.appendChild(flow);
@@ -2501,7 +2691,23 @@ async function fetchPassageText(sectionKey, ref, container) {
   container.innerHTML = `<div class="fallback-note">Could not fetch <strong>${escapeHtml(selectedVersion)}</strong> right now.<br><a class="open-ext-btn" href="${escapeHtml(safeUrl(bgUrl))}" target="_blank" rel="noopener">Open in ${escapeHtml(selectedVersion)}</a></div>`;
 }
 
+function wireSectionCopyButton(card, ref) {
+  const btn = card.querySelector(".copy-section-btn");
+  if (!btn) return;
+  btn.onclick = async () => {
+    const spans = Array.from(card.querySelectorAll(".verse-inline"));
+    if (!spans.length) return;
+    const lines = spans.map(sp => {
+      const vNum = sp.querySelector(".verse-num")?.textContent?.trim() || "";
+      const txt = extractPlainVerseText(sp);
+      return vNum ? `${vNum} ${txt}` : txt;
+    });
+    await copyToClipboard(`${expandBookName(ref)} (${selectedVersion})\n${lines.join(" ")}`, "Copied passage");
+  };
+}
+
 function renderSearchSection(query) {
+  clearSelectedVerses();
   const container = document.getElementById("sectionsContainer");
   container.innerHTML = "";
   const ref = normalizeSearchRef(query);
@@ -2516,6 +2722,7 @@ function renderSearchSection(query) {
       </div>
       <div class="header-actions">
         <span class="source-badge">Loading…</span>
+        <button class="mini-link copy-section-btn" type="button">Copy</button>
         <button class="mini-link bookmark-btn" data-bookmark-id="${escapeHtml(bmId)}" type="button">Bookmark</button>
       </div>
     </div>
@@ -2530,6 +2737,7 @@ function renderSearchSection(query) {
     headingEl.onclick = () => openChapterJumper(parsedRef.book, parsedRef.chapter);
   }
   card.querySelector(".bookmark-btn").onclick = () => openBookmarkEditor({ id: bmId, ref, url: `reading.html?q=${encodeURIComponent(ref)}`, kind: "search", version: selectedVersion });
+  wireSectionCopyButton(card, ref);
 
   container.appendChild(card);
   refreshBookmarkButtons();
@@ -2540,6 +2748,7 @@ function renderSections() {
   if (searchQuery) { renderSearchSection(searchQuery); return; }
   if (!currentReading) return;
 
+  clearSelectedVerses();
   const container = document.getElementById("sectionsContainer");
   container.innerHTML = "";
 
@@ -2566,6 +2775,7 @@ function renderSections() {
           <div class="ch-pills">${chButtons}</div>
         </div>
         <div class="header-actions">
+          <button class="mini-link copy-section-btn" type="button">Copy</button>
           <button class="mini-link bookmark-btn" data-bookmark-id="${escapeHtml(bmId)}" type="button">Bookmark</button>
           <a class="mini-link" href="${escapeHtml(safeUrl(bibleGatewayUrl(part.ref)))}" target="_blank" rel="noopener">BibleGateway</a>
           <span class="source-badge">Loading…</span>
@@ -2575,6 +2785,7 @@ function renderSections() {
     `;
 
     card.querySelector(".bookmark-btn").onclick = () => openBookmarkEditor({ id: bmId, ref: bmRef, url: `reading.html?id=${currentReading.parasha_number}#section-${part.key}`, kind: "section", version: selectedVersion, defaultTags: [part.key.toLowerCase()] });
+    wireSectionCopyButton(card, part.ref);
     const versesWrap = card.querySelector(".verses-wrap");
 
     container.appendChild(card);
