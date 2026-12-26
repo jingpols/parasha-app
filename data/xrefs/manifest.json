@@ -1,0 +1,337 @@
+{
+  "version": "2026-12-26-98f3f4",
+  "minVotes": 2,
+  "maxPerVerse": 25,
+  "books": {
+    "1CH": {
+      "file": "1CH.json",
+      "verses": 755,
+      "hash": "6b739fe8"
+    },
+    "1CO": {
+      "file": "1CO.json",
+      "verses": 421,
+      "hash": "7f65960a"
+    },
+    "1JN": {
+      "file": "1JN.json",
+      "verses": 105,
+      "hash": "e1fa79fc"
+    },
+    "1KI": {
+      "file": "1KI.json",
+      "verses": 749,
+      "hash": "cc14a36a"
+    },
+    "1PE": {
+      "file": "1PE.json",
+      "verses": 105,
+      "hash": "d5b8e038"
+    },
+    "1SA": {
+      "file": "1SA.json",
+      "verses": 743,
+      "hash": "be052238"
+    },
+    "1TH": {
+      "file": "1TH.json",
+      "verses": 89,
+      "hash": "1adc5223"
+    },
+    "1TI": {
+      "file": "1TI.json",
+      "verses": 113,
+      "hash": "50086acc"
+    },
+    "2CH": {
+      "file": "2CH.json",
+      "verses": 800,
+      "hash": "b7b5ea04"
+    },
+    "2CO": {
+      "file": "2CO.json",
+      "verses": 256,
+      "hash": "3880d9a5"
+    },
+    "2JN": {
+      "file": "2JN.json",
+      "verses": 13,
+      "hash": "c8a416d6"
+    },
+    "2KI": {
+      "file": "2KI.json",
+      "verses": 683,
+      "hash": "b7bdbaaf"
+    },
+    "2PE": {
+      "file": "2PE.json",
+      "verses": 60,
+      "hash": "1622d23e"
+    },
+    "2SA": {
+      "file": "2SA.json",
+      "verses": 636,
+      "hash": "ea4e8f9d"
+    },
+    "2TH": {
+      "file": "2TH.json",
+      "verses": 47,
+      "hash": "06be1847"
+    },
+    "2TI": {
+      "file": "2TI.json",
+      "verses": 82,
+      "hash": "69e55cfd"
+    },
+    "3JN": {
+      "file": "3JN.json",
+      "verses": 15,
+      "hash": "f715d689"
+    },
+    "ACT": {
+      "file": "ACT.json",
+      "verses": 968,
+      "hash": "d839a599"
+    },
+    "AMO": {
+      "file": "AMO.json",
+      "verses": 146,
+      "hash": "655b44fc"
+    },
+    "COL": {
+      "file": "COL.json",
+      "verses": 95,
+      "hash": "4de497f7"
+    },
+    "DAN": {
+      "file": "DAN.json",
+      "verses": 342,
+      "hash": "7c67d7e9"
+    },
+    "DEU": {
+      "file": "DEU.json",
+      "verses": 913,
+      "hash": "7f766110"
+    },
+    "ECC": {
+      "file": "ECC.json",
+      "verses": 221,
+      "hash": "1e647100"
+    },
+    "EPH": {
+      "file": "EPH.json",
+      "verses": 155,
+      "hash": "bf5b517d"
+    },
+    "EST": {
+      "file": "EST.json",
+      "verses": 151,
+      "hash": "23effe44"
+    },
+    "EXO": {
+      "file": "EXO.json",
+      "verses": 1080,
+      "hash": "0c4b9af8"
+    },
+    "EZK": {
+      "file": "EZK.json",
+      "verses": 1192,
+      "hash": "323452d0"
+    },
+    "EZR": {
+      "file": "EZR.json",
+      "verses": 247,
+      "hash": "c4048887"
+    },
+    "GAL": {
+      "file": "GAL.json",
+      "verses": 148,
+      "hash": "eb9ff844"
+    },
+    "GEN": {
+      "file": "GEN.json",
+      "verses": 1363,
+      "hash": "5eaa69eb"
+    },
+    "HAB": {
+      "file": "HAB.json",
+      "verses": 55,
+      "hash": "76bb8147"
+    },
+    "HAG": {
+      "file": "HAG.json",
+      "verses": 37,
+      "hash": "87d33189"
+    },
+    "HEB": {
+      "file": "HEB.json",
+      "verses": 302,
+      "hash": "7d3197c8"
+    },
+    "HOS": {
+      "file": "HOS.json",
+      "verses": 196,
+      "hash": "17e8e1b3"
+    },
+    "ISA": {
+      "file": "ISA.json",
+      "verses": 1282,
+      "hash": "406a5c0e"
+    },
+    "JAS": {
+      "file": "JAS.json",
+      "verses": 106,
+      "hash": "e0f206e9"
+    },
+    "JDG": {
+      "file": "JDG.json",
+      "verses": 536,
+      "hash": "4b6ef7ca"
+    },
+    "JER": {
+      "file": "JER.json",
+      "verses": 1326,
+      "hash": "41340bd6"
+    },
+    "JHN": {
+      "file": "JHN.json",
+      "verses": 851,
+      "hash": "ae2c1a14"
+    },
+    "JOB": {
+      "file": "JOB.json",
+      "verses": 1029,
+      "hash": "45a67827"
+    },
+    "JOL": {
+      "file": "JOL.json",
+      "verses": 73,
+      "hash": "0acb90e9"
+    },
+    "JON": {
+      "file": "JON.json",
+      "verses": 47,
+      "hash": "df468199"
+    },
+    "JOS": {
+      "file": "JOS.json",
+      "verses": 599,
+      "hash": "523ee95c"
+    },
+    "JUD": {
+      "file": "JUD.json",
+      "verses": 25,
+      "hash": "00ce0bfb"
+    },
+    "LAM": {
+      "file": "LAM.json",
+      "verses": 151,
+      "hash": "29c8fab8"
+    },
+    "LEV": {
+      "file": "LEV.json",
+      "verses": 742,
+      "hash": "86ab5446"
+    },
+    "LUK": {
+      "file": "LUK.json",
+      "verses": 1103,
+      "hash": "1a2b6861"
+    },
+    "MAL": {
+      "file": "MAL.json",
+      "verses": 55,
+      "hash": "d3c2f376"
+    },
+    "MAT": {
+      "file": "MAT.json",
+      "verses": 1033,
+      "hash": "15bf9f5d"
+    },
+    "MIC": {
+      "file": "MIC.json",
+      "verses": 105,
+      "hash": "542bcb93"
+    },
+    "MRK": {
+      "file": "MRK.json",
+      "verses": 643,
+      "hash": "ece09dce"
+    },
+    "NAH": {
+      "file": "NAH.json",
+      "verses": 47,
+      "hash": "49edcc08"
+    },
+    "NEH": {
+      "file": "NEH.json",
+      "verses": 363,
+      "hash": "87999417"
+    },
+    "NUM": {
+      "file": "NUM.json",
+      "verses": 1014,
+      "hash": "06bbe1dd"
+    },
+    "OBA": {
+      "file": "OBA.json",
+      "verses": 21,
+      "hash": "fb9dab5f"
+    },
+    "PHM": {
+      "file": "PHM.json",
+      "verses": 25,
+      "hash": "fbea7af1"
+    },
+    "PHP": {
+      "file": "PHP.json",
+      "verses": 104,
+      "hash": "4a74b9a3"
+    },
+    "PRO": {
+      "file": "PRO.json",
+      "verses": 894,
+      "hash": "18afeab0"
+    },
+    "PSA": {
+      "file": "PSA.json",
+      "verses": 2447,
+      "hash": "bb1b1d80"
+    },
+    "REV": {
+      "file": "REV.json",
+      "verses": 402,
+      "hash": "9745773a"
+    },
+    "ROM": {
+      "file": "ROM.json",
+      "verses": 431,
+      "hash": "02f0a0d4"
+    },
+    "RUT": {
+      "file": "RUT.json",
+      "verses": 79,
+      "hash": "d79937da"
+    },
+    "SNG": {
+      "file": "SNG.json",
+      "verses": 116,
+      "hash": "5bd56ab6"
+    },
+    "TIT": {
+      "file": "TIT.json",
+      "verses": 46,
+      "hash": "c82cf9d5"
+    },
+    "ZEC": {
+      "file": "ZEC.json",
+      "verses": 206,
+      "hash": "983691ea"
+    },
+    "ZEP": {
+      "file": "ZEP.json",
+      "verses": 53,
+      "hash": "57548077"
+    }
+  }
+}
