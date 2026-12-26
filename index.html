@@ -1540,7 +1540,7 @@ async function fetchAndCacheData(forceReload = false) {
 async function loadReadings({ forceReload = false } = {}) {
   const reloadBtn = document.getElementById("reloadReadingsBtn");
   const statusEl = document.getElementById("cacheStatus");
-  const cachedReadings = readDataCache(READINGS_CACHE_TTL_MS ? READINGS_CACHE_KEY : READINGS_CACHE_KEY);
+  const cachedReadings = readDataCache(READINGS_CACHE_KEY);
   const cachedVersions = readDataCache(VERSIONS_CACHE_KEY);
 
   if (!forceReload && cachedReadings) {
