@@ -262,7 +262,7 @@
     -webkit-backdrop-filter: blur(8px);
     color: #ffffff;
     margin: 0;
-    padding: 0 4px;
+    padding: 0 2px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.15);
     box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
   }
@@ -273,14 +273,14 @@
 
   .jump-tab {
     position: relative;
-    flex: 1;
+    flex: 1 1 0;
     min-width: 0;
     border: none;
     border-bottom: 3px solid transparent;
     background: transparent;
     color: rgba(255, 255, 255, 0.72);
     text-align: left;
-    padding: 8px 8px 9px;
+    padding: 8px 7px 9px;
     border-right: 1px solid rgba(255, 255, 255, 0.18);
     cursor: pointer;
     transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
@@ -294,7 +294,7 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 700;
     margin-bottom: 2px;
   }
@@ -317,11 +317,11 @@
 
   .jump-tab .ref {
     display: block;
-    font-size: 11px;
-    color: rgba(243, 244, 246, 0.78);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: 10.5px;
+    line-height: 1.25;
+    color: rgba(243, 244, 246, 0.85);
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .jump-tab.is-active {
@@ -453,7 +453,7 @@
   .section-card {
     padding: 20px 18px 18px;
     border-bottom: 8px solid #f1f5f4;
-    scroll-margin-top: 112px;
+    scroll-margin-top: 124px;
   }
 
   .section-card:last-child {
@@ -473,9 +473,9 @@
   .heading-left {
     display: flex;
     flex-direction: row;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
     min-width: 0;
   }
 
@@ -483,12 +483,11 @@
     margin: 0;
     flex: 1 1 auto;
     min-width: 0;
-    font-size: clamp(18px, 5vw, 22px);
+    font-size: clamp(17px, 4.6vw, 22px);
     font-weight: 700;
     line-height: 1.25;
     color: var(--green);
-    word-break: keep-all;
-    overflow-wrap: normal;
+    overflow-wrap: break-word;
   }
 
   .header-actions {
@@ -577,7 +576,7 @@
     justify-content: flex-end;
     gap: 6px;
     flex-shrink: 0;
-    max-width: 45vw;
+    max-width: 36vw;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -1339,11 +1338,11 @@
 
   @media (max-width: 480px) {
     .chapter-heading {
-      font-size: 18px;
+      font-size: 16.5px;
     }
 
     .ch-pills {
-      max-width: 42vw;
+      max-width: 34vw;
       gap: 4px;
     }
 
@@ -1619,28 +1618,36 @@ function expandBookName(ref) {
   const map = [
     [/^Gen(?:\.|\b)/i, "Genesis"], [/^Ex(?:od)?(?:\.|\b)/i, "Exodus"], [/^Lev(?:\.|\b)/i, "Leviticus"],
     [/^Nu(?:m)?(?:\.|\b)/i, "Numbers"], [/^Deut(?:\.|\b)/i, "Deuteronomy"], [/^Josh(?:\.|\b)/i, "Joshua"],
-    [/^Judg(?:\.|\b)/i, "Judges"], [/^1\s*(?:Sam|Sa)(?:\.|\b)/i, "1 Samuel"], [/^2\s*(?:Sam|Sa)(?:\.|\b)/i, "2 Samuel"],
+    [/^Judg(?:\.|\b)/i, "Judges"], [/^Ru(?:\.|\b)/i, "Ruth"],
+    [/^1\s*(?:Sam|Sa)(?:\.|\b)/i, "1 Samuel"], [/^2\s*(?:Sam|Sa)(?:\.|\b)/i, "2 Samuel"],
     [/^1\s*(?:Ki|Kin|Kgs|Kings)(?:\.|\b)/i, "1 Kings"], [/^2\s*(?:Ki|Kin|Kgs|Kings)(?:\.|\b)/i, "2 Kings"],
     [/^1\s*(?:Chr|Chron)(?:\.|\b)/i, "1 Chronicles"], [/^2\s*(?:Chr|Chron)(?:\.|\b)/i, "2 Chronicles"],
-    [/^Ezr(?:\.|\b)/i, "Ezra"], [/^Neh(?:\.|\b)/i, "Nehemiah"], [/^Esth(?:\.|\b)/i, "Esther"],
+    [/^Ezr(?:\.|\b)/i, "Ezra"], [/^Neh(?:\.|\b)/i, "Nehemiah"], [/^Esth?(?:\.|\b)/i, "Esther"],
     [/^Ps(?:alms?|a)?(?:\.|\b)/i, "Psalms"], [/^Pr(?:ov|o)(?:\.|\b)/i, "Proverbs"], [/^Ecc(?:l|les)?(?:\.|\b)/i, "Ecclesiastes"],
     [/^Isa(?:\.|\b)/i, "Isaiah"], [/^Jer(?:\.|\b)/i, "Jeremiah"], [/^Lam(?:\.|\b)/i, "Lamentations"],
     [/^Ezek(?:\.|\b)/i, "Ezekiel"], [/^Dan(?:\.|\b)/i, "Daniel"], [/^Hos(?:\.|\b)/i, "Hosea"],
-    [/^Obad(?:\.|\b)/i, "Obadiah"], [/^Mic(?:\.|\b)/i, "Micah"], [/^Nah(?:\.|\b)/i, "Nahum"],
-    [/^Hab(?:\.|\b)/i, "Habakkuk"], [/^Zeph(?:\.|\b)/i, "Zephaniah"], [/^Hag(?:\.|\b)/i, "Haggai"],
-    [/^Zech(?:\.|\b)/i, "Zechariah"], [/^Mal(?:\.|\b)/i, "Malachi"], [/^Matt(?:\.|\b)/i, "Matthew"],
-    [/^Mk(?:\.|\b)/i, "Mark"], [/^Lk(?:\.|\b)/i, "Luke"], [/^Joh(?:n)?(?:\.|\b)/i, "John"],
+    [/^Obad(?:\.|\b)/i, "Obadiah"], [/^Jon(?:\.|\b)/i, "Jonah"], [/^Mic(?:\.|\b)/i, "Micah"],
+    [/^Nah(?:\.|\b)/i, "Nahum"], [/^Hab(?:\.|\b)/i, "Habakkuk"], [/^Zeph(?:\.|\b)/i, "Zephaniah"],
+    [/^Hag(?:\.|\b)/i, "Haggai"], [/^Zech(?:\.|\b)/i, "Zechariah"], [/^Mal(?:\.|\b)/i, "Malachi"],
+    [/^Matt(?:\.|\b)/i, "Matthew"], [/^Mk(?:\.|\b)/i, "Mark"], [/^Lk(?:\.|\b)/i, "Luke"],
+    [/^Joh(?:n)?(?:\.|\b)/i, "John"], [/^Ac(?:\.|\b)/i, "Acts"],
     [/^Rom(?:\.|\b)/i, "Romans"], [/^1\s*(?:Cor|Co)(?:\.|\b)/i, "1 Corinthians"], [/^2\s*(?:Cor|Co)(?:\.|\b)/i, "2 Corinthians"],
     [/^Gal(?:\.|\b)/i, "Galatians"], [/^Eph(?:\.|\b)/i, "Ephesians"], [/^Phil(?:\.|\b)/i, "Philippians"],
     [/^Col(?:\.|\b)/i, "Colossians"], [/^1\s*Thess(?:\.|\b)/i, "1 Thessalonians"], [/^2\s*Thess(?:\.|\b)/i, "2 Thessalonians"],
     [/^1\s*Tim(?:\.|\b)/i, "1 Timothy"], [/^2\s*(?:Tim|Ti)(?:\.|\b)/i, "2 Timothy"], [/^Tit(?:\.|\b)/i, "Titus"],
     [/^Philem(?:\.|\b)/i, "Philemon"], [/^Heb(?:\.|\b)/i, "Hebrews"], [/^(?:Jms|Jas)(?:\.|\b)/i, "James"],
-    [/^1\s*(?:Pet|Pt)(?:\.|\b)/i, "1 Peter"], [/^2\s*(?:Pet|Pt)(?:\.|\b)/i, "2 Peter"], [/^1\s*Jn(?:\.|\b)/i, "1 John"],
-    [/^2\s*Jn(?:\.|\b)/i, "2 John"], [/^3\s*Jn(?:\.|\b)/i, "3 John"], [/^Rev(?:\.|\b)/i, "Revelation"]
+    [/^1\s*(?:Pet|Pt)(?:\.|\b)/i, "1 Peter"], [/^2\s*(?:Pet|Pt)(?:\.|\b)/i, "2 Peter"],
+    [/^1\s*Jn(?:\.|\b)/i, "1 John"], [/^2\s*Jn(?:\.|\b)/i, "2 John"], [/^3\s*Jn(?:\.|\b)/i, "3 John"],
+    [/^Rev(?:\.|\b)/i, "Revelation"]
   ];
-  let out = clean;
-  map.forEach(([regex, full]) => { out = out.replace(regex, full); });
-  return out;
+  return clean
+    .split(";")
+    .map(part => {
+      let out = part.trim();
+      map.forEach(([regex, full]) => { out = out.replace(regex, full); });
+      return out;
+    })
+    .join("; ");
 }
 
 function normalizeDrillRef(ref) {
@@ -2417,12 +2424,12 @@ function setupSectionObserver() {
 
     if (visibleSections.size) {
       const topKey = Array.from(visibleSections.entries())
-        .sort((a, b) => Math.abs(a[1] - 112) - Math.abs(b[1] - 112))[0][0];
+        .sort((a, b) => Math.abs(a[1] - 124) - Math.abs(b[1] - 124))[0][0];
       setActiveReadingSection(topKey);
       return;
     }
 
-    const headerOffset = (document.getElementById("topChrome")?.offsetHeight || 112) + 8;
+    const headerOffset = (document.getElementById("topChrome")?.offsetHeight || 124) + 8;
     let currentKey = "torah";
     sectionEls.forEach(el => {
       if (el.getBoundingClientRect().top <= headerOffset) {
@@ -2431,7 +2438,7 @@ function setupSectionObserver() {
     });
     setActiveReadingSection(currentKey);
   }, {
-    rootMargin: "-112px 0px -55% 0px",
+    rootMargin: "-124px 0px -55% 0px",
     threshold: [0, 0.1]
   });
 
@@ -3212,16 +3219,17 @@ function renderSections() {
     card.className = "section-card";
     card.id = `section-${part.key}`;
     card.dataset.section = part.key;
+    const expandedRef = expandBookName(part.ref);
     const chButtons = extractChapterButtons(part.ref)
       .map(b => `<a class="ch-pill" href="reading.html?q=${encodeURIComponent(`${b.book} ${b.ch}`)}">${escapeHtml(b.label)}</a>`)
       .join("");
     const bmId = `parasha_${currentReading.parasha_number}_${part.key}`;
-    const bmRef = `Parasha ${currentReading.parasha_number} · ${part.label}: ${expandBookName(part.ref)}`;
+    const bmRef = `Parasha ${currentReading.parasha_number} · ${part.label}: ${expandedRef}`;
 
     card.innerHTML = `
       <div class="chapter-title-row">
         <div class="heading-left">
-          <h2 class="chapter-heading">${escapeHtml(part.label)}: ${escapeHtml(expandBookName(part.ref))}</h2>
+          <h2 class="chapter-heading">${escapeHtml(part.label)}: ${escapeHtml(expandedRef)}</h2>
           <div class="ch-pills">${chButtons}</div>
         </div>
         <div class="header-actions">
@@ -3315,9 +3323,9 @@ async function init() {
     updateNavLabel();
 
     document.getElementById("jumpTabs").classList.remove("hidden");
-    document.getElementById("tabTorahRef").textContent = currentReading.torah;
-    document.getElementById("tabHaftarahRef").textContent = currentReading.haftarah;
-    document.getElementById("tabApostolicRef").textContent = currentReading.apostolic;
+    document.getElementById("tabTorahRef").textContent = expandBookName(currentReading.torah);
+    document.getElementById("tabHaftarahRef").textContent = expandBookName(currentReading.haftarah);
+    document.getElementById("tabApostolicRef").textContent = expandBookName(currentReading.apostolic);
 
     renderVersionChips();
     renderSections();
