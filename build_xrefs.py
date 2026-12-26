@@ -1,89 +1,205 @@
+#!/usr/bin/env python3
+"""Convert OpenBible cross-references TSV into per-book JSON shards and manifest.json."""
+
+from __future__ import annotations
+
+import argparse
 import csv
+import hashlib
 import json
-import re
 from collections import defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 
 BOOK_MAP = {
-    "Gen": "Genesis", "Exod": "Exodus", "Lev": "Leviticus", "Num": "Numbers",
-    "Deut": "Deuteronomy", "Josh": "Joshua", "Judg": "Judges", "Ruth": "Ruth",
-    "1Sam": "1 Samuel", "2Sam": "2 Samuel", "1Kgs": "1 Kings", "2Kgs": "2 Kings",
-    "1Chr": "1 Chronicles", "2Chr": "2 Chronicles", "Ezra": "Ezra", "Neh": "Nehemiah",
-    "Esth": "Esther", "Job": "Job", "Ps": "Psalms", "Prov": "Proverbs",
-    "Eccl": "Ecclesiastes", "Song": "Song of Solomon", "Isa": "Isaiah", "Jer": "Jeremiah",
-    "Lam": "Lamentations", "Ezek": "Ezekiel", "Dan": "Daniel", "Hos": "Hosea",
-    "Joel": "Joel", "Amos": "Amos", "Obad": "Obadiah", "Jonah": "Jonah",
-    "Mic": "Micah", "Nah": "Nahum", "Hab": "Habakkuk", "Zeph": "Zephaniah",
-    "Hag": "Haggai", "Zech": "Zechariah", "Mal": "Malachi",
-    "Matt": "Matthew", "Mark": "Mark", "Luke": "Luke", "John": "John",
-    "Acts": "Acts", "Rom": "Romans", "1Cor": "1 Corinthians", "2Cor": "2 Corinthians",
-    "Gal": "Galatians", "Eph": "Ephesians", "Phil": "Philippians", "Col": "Colossians",
-    "1Tess": "1 Thessalonians", "2Tess": "2 Thessalonians", "1Thess": "1 Thessalonians",
-    "2Thess": "2 Thessalonians", "1Tim": "1 Timothy", "2Tim": "2 Timothy",
-    "Titus": "Titus", "Phlm": "Philemon", "Heb": "Hebrews", "Jas": "James",
-    "1Pet": "1 Peter", "2Pet": "2 Peter", "1John": "1 John", "2John": "2 John",
-    "3John": "3 John", "Jude": "Jude", "Rev": "Revelation",
+    "GEN": "GEN",
+    "EXOD": "EXO",
+    "LEV": "LEV",
+    "NUM": "NUM",
+    "DEUT": "DEU",
+    "JOSH": "JOS",
+    "JUDG": "JDG",
+    "RUTH": "RUT",
+    "1SAM": "1SA",
+    "2SAM": "2SA",
+    "1KGS": "1KI",
+    "2KGS": "2KI",
+    "1CHR": "1CH",
+    "2CHR": "2CH",
+    "EZRA": "EZR",
+    "NEH": "NEH",
+    "ESTH": "EST",
+    "JOB": "JOB",
+    "PS": "PSA",
+    "PROV": "PRO",
+    "ECCL": "ECC",
+    "SONG": "SNG",
+    "ISA": "ISA",
+    "JER": "JER",
+    "LAM": "LAM",
+    "EZEK": "EZK",
+    "DAN": "DAN",
+    "HOS": "HOS",
+    "JOEL": "JOL",
+    "AMOS": "AMO",
+    "OBAD": "OBA",
+    "JONAH": "JON",
+    "MIC": "MIC",
+    "NAHUM": "NAH",
+    "HAB": "HAB",
+    "ZEPH": "ZEP",
+    "HAG": "HAG",
+    "ZECH": "ZEC",
+    "MAL": "MAL",
+    "MATT": "MAT",
+    "MARK": "MRK",
+    "LUKE": "LUK",
+    "JOHN": "JHN",
+    "ACTS": "ACT",
+    "ROM": "ROM",
+    "1COR": "1CO",
+    "2COR": "2CO",
+    "GAL": "GAL",
+    "EPH": "EPH",
+    "PHIL": "PHP",
+    "COL": "COL",
+    "1THESS": "1TH",
+    "2THESS": "2TH",
+    "1TIM": "1TI",
+    "2TIM": "2TI",
+    "TITUS": "TIT",
+    "PHLM": "PHM",
+    "HEB": "HEB",
+    "JAS": "JAS",
+    "1PET": "1PE",
+    "2PET": "2PE",
+    "1JOHN": "1JN",
+    "2JOHN": "2JN",
+    "3JOHN": "3JN",
+    "JUDE": "JUD",
+    "REV": "REV",
 }
 
-REF_RE = re.compile(r"^([1-3]?[A-Za-z]+)\.(\d+)\.(\d+)$")
+
+def normalize_ref(raw: str) -> str:
+    """Normalize 'Gen.1.1' or '1Cor.13.13' into 'GEN.1.1' / '1CO.13.13'."""
+    parts = raw.strip().split(".")
+    if len(parts) < 3:
+        return raw.strip().upper()
+    book = BOOK_MAP.get(parts[0].upper(), parts[0].upper())
+    return ".".join([book, *parts[1:]])
 
 
-def parse_ref(token: str) -> str | None:
-    m = REF_RE.match(token.strip())
-    if not m:
-        return None
-    book_code, chap, verse = m.groups()
-    book = BOOK_MAP.get(book_code)
-    if not book:
-        return None
-    return f"{book} {int(chap)}:{int(verse)}"
+def sha256_short(payload: bytes, length: int = 8) -> str:
+    return hashlib.sha256(payload).hexdigest()[:length]
 
 
-def build_xrefs(tsv_path: str, out_path: str, min_votes: int = 1, max_per_verse: int = 25) -> None:
-    grouped: dict[str, list[tuple[int, str]]] = defaultdict(list)
+def build_shards(
+    tsv_path: Path,
+    out_dir: Path,
+    min_votes: int = 2,
+    max_per_verse: int = 25,
+) -> dict[str, object]:
+    grouped_by_book: dict[str, dict[str, list[tuple[str, int]]]] = defaultdict(
+        lambda: defaultdict(list)
+    )
 
-    with open(tsv_path, "r", encoding="utf-8", newline="") as f:
-        reader = csv.reader(f, delimiter="\t")
+    with tsv_path.open("r", encoding="utf-8", newline="") as handle:
+        lines = (line for line in handle if line.strip() and not line.startswith("#"))
+        reader = csv.DictReader(lines, delimiter="\t")
+
         for row in reader:
-            if len(row) < 2:
+            src_raw = (row.get("From Verse") or "").strip()
+            dst_raw = (row.get("To Verse") or "").strip()
+            votes_raw = (row.get("Votes") or "0").strip()
+
+            if not src_raw or not dst_raw:
                 continue
-            src = parse_ref(row[0])
-            if not src:
-                continue
-            target_raw = row[1].split("-")[0]  # keep start verse for single-verse lookups
-            dst = parse_ref(target_raw)
-            if not dst or dst == src:
-                continue
-            votes = 0
-            if len(row) >= 3:
-                try:
-                    votes = int(row[2])
-                except ValueError:
-                    votes = 0
+
+            # OpenBible occasionally encodes ranges like "Prov.1.1-Prov.1.7"
+            dst_start = dst_raw.split("-", 1)[0]
+            try:
+                votes = int(votes_raw)
+            except ValueError:
+                votes = 0
+
             if votes < min_votes:
                 continue
-            grouped[src].append((votes, dst))
 
-    out: dict[str, list[str]] = {}
-    for src, pairs in grouped.items():
-        pairs.sort(key=lambda x: (-x[0], x[1]))
-        seen = set()
-        refs = []
-        for _, dst in pairs:
-            if dst not in seen:
-                seen.add(dst)
-                refs.append(dst)
-                if len(refs) >= max_per_verse:
-                    break
-        if refs:
-            out[src] = refs
+            src = normalize_ref(src_raw)
+            dst = normalize_ref(dst_start)
+            book_code = src.split(".", 1)[0]
+            grouped_by_book[book_code][src].append((dst, votes))
 
-    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
-    with open(out_path, "w", encoding="utf-8") as f:
-        json.dump(out, f, separators=(",", ":"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    books_meta: dict[str, dict[str, object]] = {}
+    combined_hasher = hashlib.sha256()
 
-    print(f"Wrote {len(out):,} verse keys -> {out_path}")
+    for book_code in sorted(grouped_by_book):
+        verses_dict = grouped_by_book[book_code]
+        shard_data: dict[str, list[list[object]]] = {}
+
+        for src in sorted(verses_dict):
+            ranked = sorted(verses_dict[src], key=lambda item: (-item[1], item[0]))[
+                :max_per_verse
+            ]
+            # Compact tuple format serialized as JSON array: [targetRef, votes]
+            shard_data[src] = [[dst, votes] for dst, votes in ranked]
+
+        payload = json.dumps(
+            shard_data, separators=(",", ":"), ensure_ascii=False
+        ).encode("utf-8")
+
+        shard_file = f"{book_code}.json"
+        (out_dir / shard_file).write_bytes(payload)
+
+        book_hash = sha256_short(payload)
+        combined_hasher.update(payload)
+
+        books_meta[book_code] = {
+            "file": shard_file,
+            "verses": len(shard_data),
+            "hash": book_hash,
+        }
+
+    build_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    manifest: dict[str, object] = {
+        "version": f"{build_date}-{combined_hasher.hexdigest()[:6]}",
+        "minVotes": min_votes,
+        "maxPerVerse": max_per_verse,
+        "books": books_meta,
+    }
+
+    manifest_path = out_dir / "manifest.json"
+    manifest_bytes = json.dumps(manifest, indent=2, ensure_ascii=False).encode("utf-8")
+    manifest_path.write_bytes(manifest_bytes)
+
+    return manifest
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Build per-book xrefs JSON shards and manifest.json from OpenBible TSV."
+    )
+    parser.add_argument(
+        "--input", required=True, type=Path, help="Path to OpenBible TSV file"
+    )
+    parser.add_argument(
+        "--out-dir",
+        default=Path("data/xrefs"),
+        type=Path,
+        help="Output directory for shards and manifest.json",
+    )
+    parser.add_argument("--min-votes", type=int, default=2)
+    parser.add_argument("--max-per-verse", type=int, default=25)
+    args = parser.parse_args()
+
+    manifest = build_shards(args.input, args.out_dir, args.min_votes, args.max_per_verse)
+    print(
+        f"Built {len(manifest['books'])} book shards in {args.out_dir} "
+        f"(version {manifest['version']})"
+    )
 
 
 if __name__ == "__main__":
-    build_xrefs("cross_references.txt", "parasha-data/xrefs.json", min_votes=1, max_per_verse=25)
+    main()
