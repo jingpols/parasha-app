@@ -1350,7 +1350,7 @@ function expandBookName(ref) {
     [/^Gen(?:\.|\b)/i, "Genesis"], [/^Ex(?:od)?(?:\.|\b)/i, "Exodus"], [/^Lev(?:\.|\b)/i, "Leviticus"],
     [/^Num(?:\.|\b)/i, "Numbers"], [/^Deut(?:\.|\b)/i, "Deuteronomy"], [/^Josh(?:\.|\b)/i, "Joshua"],
     [/^Judg(?:\.|\b)/i, "Judges"], [/^1\s*(?:Sam|Sa)(?:\.|\b)/i, "1 Samuel"], [/^2\s*(?:Sam|Sa)(?:\.|\b)/i, "2 Samuel"],
-    [/^1\s*(?:Ki|Kgs)(?:\.|\b)/i, "1 Kings"], [/^2\s*(?:Ki|Kgs)(?:\.|\b)/i, "2 Kings"],
+    [/^1\s*(?:Ki|Kin|Kgs|Kings)(?:\.|\b)/i, "1 Kings"], [/^2\s*(?:Ki|Kin|Kgs|Kings)(?:\.|\b)/i, "2 Kings"],
     [/^1\s*(?:Chr|Chron)(?:\.|\b)/i, "1 Chronicles"], [/^2\s*(?:Chr|Chron)(?:\.|\b)/i, "2 Chronicles"],
     [/^Neh(?:\.|\b)/i, "Nehemiah"], [/^Esth(?:\.|\b)/i, "Esther"], [/^Ps(?:alms?|a)?(?:\.|\b)/i, "Psalms"],
     [/^Pr(?:ov|o)(?:\.|\b)/i, "Proverbs"], [/^Ecc(?:l|les)?(?:\.|\b)/i, "Ecclesiastes"], [/^Isa(?:\.|\b)/i, "Isaiah"],
@@ -1468,7 +1468,8 @@ const BIBLE_BOOKS = [
 ];
 
 function getAdjacentChapter(bookName, chapter, dir) {
-  const idx = BIBLE_BOOKS.findIndex(([b]) => b.toLowerCase() === bookName.toLowerCase());
+  const expandedBook = expandBookName(bookName);
+  const idx = BIBLE_BOOKS.findIndex(([b]) => b.toLowerCase() === expandedBook.toLowerCase());
   if (idx === -1) return null;
   const [book, maxChap] = BIBLE_BOOKS[idx];
   const nextChap = chapter + dir;
@@ -1483,7 +1484,8 @@ let jumperState = null;
 function buildChapterGrid(bookName, activeChapter) {
   const label = document.getElementById("chapJumpLabel");
   const grid = document.getElementById("chapJumpGrid");
-  const entry = BIBLE_BOOKS.find(([b]) => b.toLowerCase() === bookName.toLowerCase());
+  const expandedBook = expandBookName(bookName);
+  const entry = BIBLE_BOOKS.find(([b]) => b.toLowerCase() === expandedBook.toLowerCase());
   if (!entry) return;
   const [matchedBook, totalChaps] = entry;
   label.textContent = `${matchedBook} (${totalChaps} chapter${totalChaps === 1 ? "" : "s"})`;
@@ -1500,7 +1502,8 @@ function buildChapterGrid(bookName, activeChapter) {
 function openChapterJumper(bookName, activeChapter) {
   const modal = document.getElementById("chapJumpModal");
   const select = document.getElementById("bookJumpSelect");
-  const entry = BIBLE_BOOKS.find(([b]) => b.toLowerCase() === bookName.toLowerCase());
+  const expandedBook = expandBookName(bookName);
+  const entry = BIBLE_BOOKS.find(([b]) => b.toLowerCase() === expandedBook.toLowerCase());
   if (!entry) return;
   jumperState = { book: entry[0], chapter: activeChapter };
   if (!select.options.length) {
@@ -2188,8 +2191,9 @@ function updateNavLabel() {
 }
 
 function parseSingleChapter(ref) {
-  const m = ref.match(/^(.+?)\s+(\d+)$/);
-  return m ? { book: m[1].trim(), chapter: parseInt(m[2], 10) } : null;
+  const cleaned = String(ref || "").replace(/:\d+(?:\s*[-–]\s*\d+(?::\d+)?)?$/, "").trim();
+  const m = cleaned.match(/^(.+?)\s+(\d+)$/);
+  return m ? { book: expandBookName(m[1].trim()), chapter: parseInt(m[2], 10) } : null;
 }
 
 function extractChapterButtons(ref) {
@@ -2199,7 +2203,7 @@ function extractChapterButtons(ref) {
   ref.replace(/\(E\)/gi, "").split(";").forEach(seg => {
     const s = seg.trim();
     if (!s) return;
-    const bookMatch = s.match(/^((?:[1-3]\s*)?[A-Za-z\.]+)\s+(.+)$/);
+    const bookMatch = s.match(/^((?:[1-3]\s*)?(?:Ki|Kin|Kgs|Kings|[A-Za-z\.]+))\s+(.+)$/i);
     const book = bookMatch ? expandBookName(bookMatch[1].trim()) : lastBook;
     const rangePart = bookMatch ? bookMatch[2].trim() : s;
     if (!book) return;
