@@ -458,6 +458,50 @@
     stroke-width: 2.2;
   }
 
+  /* Cache status bar */
+  .cache-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 14px 8px;
+    font-size: 12px;
+    color: #6b7280;
+  }
+
+  .reload-btn {
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    color: #1f2937;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .reload-btn:hover {
+    background: #f9fafb;
+  }
+
+  .reload-btn:disabled {
+    opacity: 0.65;
+    cursor: default;
+  }
+
+  .reload-btn.spinning .reload-icon {
+    display: inline-block;
+    animation: parashaSpin 0.8s linear infinite;
+  }
+
+  @keyframes parashaSpin {
+    to { transform: rotate(360deg); }
+  }
+
   /* Readings List */
   .reading-list {
     list-style: none;
@@ -881,6 +925,14 @@
     </button>
   </div>
 
+  <div class="cache-bar">
+    <span id="cacheStatus">Checking saved readings…</span>
+    <button class="reload-btn" id="reloadReadingsBtn" type="button" title="Reload Parasha readings from server">
+      <span class="reload-icon">↻</span>
+      <span>Reload</span>
+    </button>
+  </div>
+
   <ul class="reading-list" id="readingList">
     <li class="empty-state">Loading readings...</li>
   </ul>
@@ -969,6 +1021,9 @@
 <script>
 const BOOKMARKS_KEY = "parasha_bookmarks_v1";
 const VERSION_KEY = "parasha_bible_version_v1";
+const READINGS_CACHE_KEY = "parasha_readings_cache_v1";
+const VERSIONS_CACHE_KEY = "parasha_versions_cache_v1";
+const DATA_CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 7;
 
 let readings = [];
 let versions = [];
@@ -1001,6 +1056,37 @@ function formatBookmarkTimestamp(isoStr) {
     hour: "numeric",
     minute: "2-digit"
   });
+}
+
+function readDataCache(key) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(key));
+    if (!raw || typeof raw !== "object" || !Array.isArray(raw.items) || !raw.items.length) {
+      return null;
+    }
+    return raw;
+  } catch {
+    return null;
+  }
+}
+
+function writeDataCache(key, items) {
+  try {
+    localStorage.setItem(key, JSON.stringify({
+      savedAt: Date.now(),
+      items
+    }));
+  } catch {}
+}
+
+function formatCacheStatus(savedAt, prefix) {
+  const stamp = new Date(savedAt).toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit"
+  });
+  return `${prefix} (${stamp})`;
 }
 
 function normalizeBookmarkEntry(entry) {
@@ -1427,29 +1513,92 @@ function openDetailModal(r) {
   window.location.href = `reading.html?id=${r.parasha_number}`;
 }
 
-async function init() {
-  updateBookmarksToggleCount();
+async function fetchAndCacheData(forceReload = false) {
+  const fetchMode = forceReload ? "reload" : "default";
+  const [readingsRes, versionsRes] = await Promise.all([
+    fetch("parasha_readings.json", { cache: fetchMode }),
+    fetch("bible_versions.json", { cache: fetchMode })
+  ]);
+
+  if (!readingsRes.ok) throw new Error(`readings HTTP ${readingsRes.status}`);
+  if (!versionsRes.ok) throw new Error(`versions HTTP ${versionsRes.status}`);
+
+  const readingsData = await readingsRes.json();
+  const sortedReadings = Object.values(readingsData).sort((a, b) => a.parasha_number - b.parasha_number);
+
+  const versionsData = await versionsRes.json();
+  const parsedVersions = versionsData.versions || [];
+
+  writeDataCache(READINGS_CACHE_KEY, sortedReadings);
+  if (parsedVersions.length) {
+    writeDataCache(VERSIONS_CACHE_KEY, parsedVersions);
+  }
+
+  return { readings: sortedReadings, versions: parsedVersions };
+}
+
+async function loadReadings({ forceReload = false } = {}) {
+  const reloadBtn = document.getElementById("reloadReadingsBtn");
+  const statusEl = document.getElementById("cacheStatus");
+  const cachedReadings = readDataCache(READINGS_CACHE_TTL_MS ? READINGS_CACHE_KEY : READINGS_CACHE_KEY);
+  const cachedVersions = readDataCache(VERSIONS_CACHE_KEY);
+
+  if (!forceReload && cachedReadings) {
+    readings = cachedReadings.items;
+    if (cachedVersions) versions = cachedVersions.items;
+    document.getElementById("bvLabel").textContent = selectedVersion === "APSD-CEB" ? "CEB" : selectedVersion;
+    renderVersions();
+    renderBookmarksPanel();
+    renderReadings();
+    statusEl.textContent = formatCacheStatus(cachedReadings.savedAt, "Saved locally");
+
+    if ((Date.now() - cachedReadings.savedAt) <= DATA_CACHE_TTL_MS) {
+      return;
+    }
+  }
+
+  reloadBtn.disabled = true;
+  reloadBtn.classList.add("spinning");
+  if (!cachedReadings) {
+    statusEl.textContent = "Loading readings…";
+  }
+
   try {
-    const [readingsRes, versionsRes] = await Promise.all([
-      fetch("parasha_readings.json"),
-      fetch("bible_versions.json")
-    ]);
-
-    const readingsData = await readingsRes.json();
-    readings = Object.values(readingsData).sort((a, b) => a.parasha_number - b.parasha_number);
-
-    const versionsData = await versionsRes.json();
-    versions = versionsData.versions || [];
+    const fresh = await fetchAndCacheData(forceReload);
+    readings = fresh.readings;
+    if (fresh.versions.length) versions = fresh.versions;
 
     document.getElementById("bvLabel").textContent = selectedVersion === "APSD-CEB" ? "CEB" : selectedVersion;
     renderVersions();
     renderBookmarksPanel();
     renderReadings();
+    statusEl.textContent = formatCacheStatus(Date.now(), forceReload ? "Reloaded & saved" : "Updated & saved");
+    if (forceReload) showToast("Readings reloaded");
   } catch (err) {
-    document.getElementById("readingList").innerHTML =
-      `<li class="empty-state">Could not load JSON files. Make sure <strong>parasha_readings.json</strong> and <strong>bible_versions.json</strong> are in the same folder as <strong>index.html</strong>.</li>`;
-    console.error(err);
+    if (cachedReadings) {
+      readings = cachedReadings.items;
+      if (cachedVersions) versions = cachedVersions.items;
+      document.getElementById("bvLabel").textContent = selectedVersion === "APSD-CEB" ? "CEB" : selectedVersion;
+      renderVersions();
+      renderBookmarksPanel();
+      renderReadings();
+      statusEl.textContent = formatCacheStatus(cachedReadings.savedAt, "Offline — local copy");
+      if (forceReload) showToast("Offline — showing saved copy");
+    } else {
+      statusEl.textContent = "Load failed";
+      document.getElementById("readingList").innerHTML =
+        `<li class="empty-state">Could not load JSON files. Make sure <strong>parasha_readings.json</strong> and <strong>bible_versions.json</strong> are in the same folder as <strong>index.html</strong>.</li>`;
+      console.error(err);
+    }
+  } finally {
+    reloadBtn.disabled = false;
+    reloadBtn.classList.remove("spinning");
   }
+}
+
+async function init() {
+  updateBookmarksToggleCount();
+  await loadReadings({ forceReload: false });
 }
 
 window.addEventListener("pageshow", () => {
@@ -1531,6 +1680,10 @@ document.getElementById("searchBtn").addEventListener("click", () => {
 document.getElementById("bookFilter").addEventListener("change", () => {
   renderBookmarksPanel();
   renderReadings();
+});
+
+document.getElementById("reloadReadingsBtn").addEventListener("click", () => {
+  loadReadings({ forceReload: true });
 });
 
 const bookmarksToggle = document.getElementById("bookmarksToggle");
