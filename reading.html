@@ -676,7 +676,6 @@
     border-radius: 8px;
   }
 
-  /* Floating Verse Selection / Copy / Highlight Bar */
   .copy-bar {
     position: fixed;
     left: 50%;
@@ -1531,17 +1530,43 @@ function safeUrl(raw) {
 }
 
 async function copyToClipboard(text, successMsg = "Copied to clipboard") {
+  const value = String(text || "");
+  if (!value) return;
+
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function" && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(value);
+      showToast(successMsg);
+      return;
+    } catch {
+      // fall through to DOM selection fallback
+    }
+  }
+
   try {
-    await navigator.clipboard.writeText(text);
-    showToast(successMsg);
-  } catch {
     const ta = document.createElement("textarea");
-    ta.value = text;
+    ta.value = value;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "0";
+    ta.style.left = "0";
+    ta.style.width = "2em";
+    ta.style.height = "2em";
+    ta.style.opacity = "0.01";
+    ta.style.fontSize = "16px";
     document.body.appendChild(ta);
+    ta.focus();
     ta.select();
-    document.execCommand("copy");
+    ta.setSelectionRange(0, ta.value.length);
+    const ok = document.execCommand("copy");
     ta.remove();
-    showToast(successMsg);
+    if (ok) {
+      showToast(successMsg);
+    } else {
+      showToast("Copy blocked by browser");
+    }
+  } catch {
+    showToast("Copy failed");
   }
 }
 
