@@ -1148,8 +1148,29 @@
 
   .xref-modal-footer {
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
     padding-top: 10px;
+  }
+
+  .xref-footer-back-btn {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1f2937;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .xref-footer-back-btn:active {
+    background: #f3f4f6;
+  }
+
+  .xref-footer-back-btn.hidden {
+    display: none;
   }
 
   .xref-close-btn {
@@ -1161,6 +1182,7 @@
     padding: 8px 14px;
     border-radius: 999px;
     cursor: pointer;
+    margin-left: auto;
   }
 
   .bm-modal {
@@ -1470,6 +1492,7 @@
     </div>
     <div class="xref-modal-body" id="xrefModalBody"></div>
     <div class="xref-modal-footer">
+      <button class="xref-footer-back-btn hidden" id="xrefModalBackBtn" type="button">← Back</button>
       <button class="xref-close-btn" id="xrefModalClose" type="button">Close</button>
     </div>
   </div>
@@ -2174,8 +2197,23 @@ let xrefHistory = [];
 let lastOpenedXrefContext = null;
 
 function syncXrefBackButton() {
-  const backBtn = document.getElementById("xrefBackBtn");
-  if (backBtn) backBtn.classList.toggle("hidden", xrefHistory.length === 0);
+  const hasHistory = xrefHistory.length > 0;
+  const headerBackBtn = document.getElementById("xrefBackBtn");
+  const footerBackBtn = document.getElementById("xrefModalBackBtn");
+  if (headerBackBtn) headerBackBtn.classList.toggle("hidden", !hasHistory);
+  if (footerBackBtn) footerBackBtn.classList.toggle("hidden", !hasHistory);
+}
+
+function goBackXrefModal() {
+  const prev = xrefHistory.pop();
+  if (!prev) {
+    closeXrefModal();
+    return;
+  }
+  openXrefModal(prev.sourceLabel, prev.refs, prev.isCachedSource, prev.xrefIndexInVerse, {
+    fromBack: true,
+    letterHint: prev.letterHint || ""
+  });
 }
 
 async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse = 0, options = {}) {
@@ -2343,17 +2381,8 @@ document.getElementById("xrefLabelToggle").addEventListener("click", () => {
   showToast(nextMode === "short" ? "Short cross-ref labels" : "Full cross-ref labels");
 });
 
-document.getElementById("xrefBackBtn").addEventListener("click", () => {
-  const prev = xrefHistory.pop();
-  if (!prev) {
-    closeXrefModal();
-    return;
-  }
-  openXrefModal(prev.sourceLabel, prev.refs, prev.isCachedSource, prev.xrefIndexInVerse, {
-    fromBack: true,
-    letterHint: prev.letterHint || ""
-  });
-});
+document.getElementById("xrefBackBtn").addEventListener("click", goBackXrefModal);
+document.getElementById("xrefModalBackBtn").addEventListener("click", goBackXrefModal);
 
 document.getElementById("xrefModalClose").addEventListener("click", closeXrefModal);
 document.getElementById("xrefModal").addEventListener("click", e => {
