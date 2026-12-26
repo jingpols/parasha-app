@@ -289,6 +289,20 @@
     background: #ffffff;
   }
 
+  .xref-card.lookup-card {
+    border: 1.5px solid var(--green);
+    background: #f4fbf1;
+  }
+
+  .lookup-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--green-dark);
+    margin-bottom: 4px;
+  }
+
   .xref-head {
     display: flex;
     align-items: center;
@@ -304,6 +318,11 @@
     text-decoration: none;
   }
 
+  .xref-card.lookup-card .xref-ref {
+    color: var(--green-dark);
+    font-size: 16px;
+  }
+
   .xref-badge {
     font-size: 11px;
     font-weight: 700;
@@ -311,6 +330,12 @@
     background: #f1f5f9;
     border-radius: 999px;
     padding: 2px 8px;
+  }
+
+  .xref-card.lookup-card .xref-badge {
+    color: var(--green-dark);
+    background: var(--green-light);
+    border: 1px solid var(--green-border);
   }
 
   .xref-text {
@@ -706,25 +731,38 @@ async function runLookup(rawRef) {
   statusBadge.textContent = "Static";
   metaLine.textContent = `${matchedKey} → ${targets.length} cross-reference${targets.length === 1 ? "" : "s"} (${version} preview)`;
 
-  if (!targets.length) {
-    resultsWrap.innerHTML = `<div class="empty-card">No target verses listed for ${escapeHtml(matchedKey)}.</div>`;
-    return;
-  }
+  const lookupOpenHref = `reading.html?q=${encodeURIComponent(matchedKey)}`;
+  const lookupCardHtml = `
+    <article class="xref-card lookup-card" data-ref="${escapeHtml(matchedKey)}">
+      <div class="lookup-label">Lookup Verse</div>
+      <div class="xref-head">
+        <a class="xref-ref" href="${escapeHtml(lookupOpenHref)}">${escapeHtml(matchedKey)}</a>
+        <span class="xref-badge">Loading preview…</span>
+      </div>
+      <p class="xref-text">Fetching ${escapeHtml(version)} text…</p>
+    </article>
+  `;
 
-  const capped = targets.slice(0, 15);
-  resultsWrap.innerHTML = capped.map(ref => {
-    const openHref = `reading.html?q=${encodeURIComponent(ref)}`;
-    return `
-      <article class="xref-card" data-ref="${escapeHtml(ref)}">
-        <div class="xref-head">
-          <a class="xref-ref" href="${escapeHtml(openHref)}">${escapeHtml(ref)}</a>
-          <span class="xref-badge">Loading preview…</span>
-        </div>
-        <p class="xref-text">Fetching ${escapeHtml(version)} text…</p>
-        ${renderNestedXrefsHtml(ref)}
-      </article>
-    `;
-  }).join("");
+  if (!targets.length) {
+    resultsWrap.innerHTML = `${lookupCardHtml}<div class="empty-card">No target verses listed for ${escapeHtml(matchedKey)}.</div>`;
+  } else {
+    const capped = targets.slice(0, 15);
+    const xrefCardsHtml = capped.map(ref => {
+      const openHref = `reading.html?q=${encodeURIComponent(ref)}`;
+      return `
+        <article class="xref-card" data-ref="${escapeHtml(ref)}">
+          <div class="xref-head">
+            <a class="xref-ref" href="${escapeHtml(openHref)}">${escapeHtml(ref)}</a>
+            <span class="xref-badge">Loading preview…</span>
+          </div>
+          <p class="xref-text">Fetching ${escapeHtml(version)} text…</p>
+          ${renderNestedXrefsHtml(ref)}
+        </article>
+      `;
+    }).join("");
+
+    resultsWrap.innerHTML = lookupCardHtml + xrefCardsHtml;
+  }
 
   resultsWrap.querySelectorAll(".nested-pill").forEach(btn => {
     btn.addEventListener("click", () => {
