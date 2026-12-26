@@ -1033,6 +1033,43 @@ let editingBookmarkIndex = -1;
 let activeTagFilter = "";
 let toastTimer = null;
 
+function expandBookName(ref) {
+  const clean = String(ref || "").replace(/\(E\)/gi, "").trim();
+  const map = [
+    [/^Gen(?:\.|\b)/i, "Genesis"], [/^Ex(?:od)?(?:\.|\b)/i, "Exodus"], [/^Lev(?:\.|\b)/i, "Leviticus"],
+    [/^Nu(?:m)?(?:\.|\b)/i, "Numbers"], [/^Deut(?:\.|\b)/i, "Deuteronomy"], [/^Josh(?:\.|\b)/i, "Joshua"],
+    [/^Judg(?:\.|\b)/i, "Judges"], [/^Ru(?:\.|\b)/i, "Ruth"],
+    [/^1\s*(?:Sam|Sa)(?:\.|\b)/i, "1 Samuel"], [/^2\s*(?:Sam|Sa)(?:\.|\b)/i, "2 Samuel"],
+    [/^1\s*(?:Ki|Kin|Kgs|Kings)(?:\.|\b)/i, "1 Kings"], [/^2\s*(?:Ki|Kin|Kgs|Kings)(?:\.|\b)/i, "2 Kings"],
+    [/^1\s*(?:Chr|Chron)(?:\.|\b)/i, "1 Chronicles"], [/^2\s*(?:Chr|Chron)(?:\.|\b)/i, "2 Chronicles"],
+    [/^Ezr(?:\.|\b)/i, "Ezra"], [/^Neh(?:\.|\b)/i, "Nehemiah"], [/^Esth?(?:\.|\b)/i, "Esther"],
+    [/^Ps(?:alms?|a)?(?:\.|\b)/i, "Psalms"], [/^Pr(?:ov|o)(?:\.|\b)/i, "Proverbs"], [/^Ecc(?:l|les)?(?:\.|\b)/i, "Ecclesiastes"],
+    [/^Isa(?:\.|\b)/i, "Isaiah"], [/^Jer(?:\.|\b)/i, "Jeremiah"], [/^Lam(?:\.|\b)/i, "Lamentations"],
+    [/^Ezek(?:\.|\b)/i, "Ezekiel"], [/^Dan(?:\.|\b)/i, "Daniel"], [/^Hos(?:\.|\b)/i, "Hosea"],
+    [/^Obad(?:\.|\b)/i, "Obadiah"], [/^Jon(?:\.|\b)/i, "Jonah"], [/^Mic(?:\.|\b)/i, "Micah"],
+    [/^Nah(?:\.|\b)/i, "Nahum"], [/^Hab(?:\.|\b)/i, "Habakkuk"], [/^Zeph(?:\.|\b)/i, "Zephaniah"],
+    [/^Hag(?:\.|\b)/i, "Haggai"], [/^Zech(?:\.|\b)/i, "Zechariah"], [/^Mal(?:\.|\b)/i, "Malachi"],
+    [/^Matt(?:\.|\b)/i, "Matthew"], [/^Mk(?:\.|\b)/i, "Mark"], [/^Lk(?:\.|\b)/i, "Luke"],
+    [/^Joh(?:n)?(?:\.|\b)/i, "John"], [/^Ac(?:\.|\b)/i, "Acts"],
+    [/^Rom(?:\.|\b)/i, "Romans"], [/^1\s*(?:Cor|Co)(?:\.|\b)/i, "1 Corinthians"], [/^2\s*(?:Cor|Co)(?:\.|\b)/i, "2 Corinthians"],
+    [/^Gal(?:\.|\b)/i, "Galatians"], [/^Eph(?:\.|\b)/i, "Ephesians"], [/^Phil(?:\.|\b)/i, "Philippians"],
+    [/^Col(?:\.|\b)/i, "Colossians"], [/^1\s*Thess(?:\.|\b)/i, "1 Thessalonians"], [/^2\s*Thess(?:\.|\b)/i, "2 Thessalonians"],
+    [/^1\s*Tim(?:\.|\b)/i, "1 Timothy"], [/^2\s*(?:Tim|Ti)(?:\.|\b)/i, "2 Timothy"], [/^Tit(?:\.|\b)/i, "Titus"],
+    [/^Philem(?:\.|\b)/i, "Philemon"], [/^Heb(?:\.|\b)/i, "Hebrews"], [/^(?:Jms|Jas)(?:\.|\b)/i, "James"],
+    [/^1\s*(?:Pet|Pt)(?:\.|\b)/i, "1 Peter"], [/^2\s*(?:Pet|Pt)(?:\.|\b)/i, "2 Peter"],
+    [/^1\s*Jn(?:\.|\b)/i, "1 John"], [/^2\s*Jn(?:\.|\b)/i, "2 John"], [/^3\s*Jn(?:\.|\b)/i, "3 John"],
+    [/^Rev(?:\.|\b)/i, "Revelation"]
+  ];
+  return clean
+    .split(";")
+    .map(part => {
+      let out = part.trim();
+      map.forEach(([regex, full]) => { out = out.replace(regex, full); });
+      return out;
+    })
+    .join("; ");
+}
+
 function escHtml(str) {
   return String(str || "")
     .replace(/&/g, "&amp;")
@@ -1159,8 +1196,11 @@ function matchesBookFilter(bookmark, filter) {
   if (!filter || filter === "all" || filter === "bookmarked") return true;
 
   const r = readings.find(x => Number(x.parasha_number) === Number(bookmark.parashaId));
-  if (r && r.torah && r.torah.toLowerCase().startsWith(filter.toLowerCase())) {
-    return true;
+  if (r && r.torah) {
+    const torahFull = expandBookName(r.torah).toLowerCase();
+    if (r.torah.toLowerCase().startsWith(filter.toLowerCase()) || torahFull.startsWith(filter.toLowerCase())) {
+      return true;
+    }
   }
 
   const refLower = String(bookmark.ref || "").trim().toLowerCase();
@@ -1262,7 +1302,7 @@ function isBookmarked(id) {
 }
 
 function formatReadingText(r) {
-  return `${r.parasha_number}. ${r.title}\nTorah: ${r.torah}\nHaftarah: ${r.haftarah}\nApostolic: ${r.apostolic}`;
+  return `${r.parasha_number}. ${r.title}\nTorah: ${expandBookName(r.torah)}\nHaftarah: ${expandBookName(r.haftarah)}\nApostolic: ${expandBookName(r.apostolic)}`;
 }
 
 async function copyText(text) {
@@ -1298,7 +1338,10 @@ function getFilteredReadings() {
       return false;
     }
     if (!query) return true;
-    const haystack = `${r.parasha_number} ${r.title} ${r.torah} ${r.haftarah} ${r.apostolic}`.toLowerCase();
+    const torahFull = expandBookName(r.torah);
+    const haftarahFull = expandBookName(r.haftarah);
+    const apostolicFull = expandBookName(r.apostolic);
+    const haystack = `${r.parasha_number} ${r.title} ${r.torah} ${torahFull} ${r.haftarah} ${haftarahFull} ${r.apostolic} ${apostolicFull}`.toLowerCase();
     return haystack.includes(query);
   });
 }
@@ -1414,9 +1457,11 @@ function buildRefRow(kind, label, refText, parashaNumber) {
   chip.textContent = label;
   chip.onclick = e => e.stopPropagation();
 
+  const fullRef = expandBookName(refText);
   const text = document.createElement("span");
   text.className = "ref-text";
-  text.textContent = refText;
+  text.textContent = fullRef;
+  text.title = fullRef;
 
   row.append(chip, text);
   return row;
