@@ -937,11 +937,11 @@
 
   .xref-modal {
     width: 100%;
-    max-width: 440px;
-    max-height: 82dvh;
-    background: #f5f3fa;
+    max-width: 480px;
+    max-height: 84dvh;
+    background: #f4f6f5;
     border-radius: 22px;
-    padding: 20px 18px 16px;
+    padding: 18px 16px 14px;
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
     display: flex;
     flex-direction: column;
@@ -952,16 +952,16 @@
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 14px;
+    gap: 10px;
+    margin-bottom: 12px;
   }
 
   .xref-modal-title {
     margin: 0;
-    font-size: 19px;
-    font-weight: 500;
+    font-size: 18px;
+    font-weight: 700;
     line-height: 1.28;
-    color: #1f2937;
+    color: var(--heading);
   }
 
   .xref-header-meta {
@@ -988,10 +988,13 @@
   }
 
   .xref-mode-badge {
-    font-size: 12px;
-    font-weight: 600;
-    color: #6b7280;
-    padding-top: 2px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--green-dark);
+    background: var(--green-light);
+    border: 1px solid var(--green-border);
+    border-radius: 999px;
+    padding: 3px 9px;
     flex-shrink: 0;
   }
 
@@ -999,8 +1002,29 @@
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
     padding-right: 2px;
+  }
+
+  .xref-item-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+  }
+
+  .xref-item-card.lookup-card {
+    border: 1.5px solid var(--green);
+    background: #f4fbf1;
+  }
+
+  .xref-lookup-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--green-dark);
+    margin-bottom: 4px;
   }
 
   .xref-card-head {
@@ -1008,25 +1032,50 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    background: #e9eff7;
-    border-radius: 10px;
-    padding: 10px 14px;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
 
   .xref-card-ref {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 700;
     color: #1b6ca8;
+    text-decoration: none;
+  }
+
+  .xref-item-card.lookup-card .xref-card-ref {
+    color: var(--green-dark);
+    font-size: 16px;
+  }
+
+  .xref-card-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .xref-ver-pill {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    background: #f1f5f9;
+    border-radius: 999px;
+    padding: 2px 8px;
+  }
+
+  .xref-item-card.lookup-card .xref-ver-pill {
+    color: var(--green-dark);
+    background: var(--green-light);
+    border: 1px solid var(--green-border);
   }
 
   .xref-open-btn {
     border: none;
-    background: transparent;
-    color: #4b5563;
+    background: #e9eff7;
+    color: #1b6ca8;
     width: 28px;
     height: 28px;
-    border-radius: 6px;
+    border-radius: 8px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1035,13 +1084,15 @@
   }
 
   .xref-card-text {
+    font-family: Georgia, "Times New Roman", serif;
     font-size: 15px;
     line-height: 1.65;
     color: #1f2937;
-    margin: 0 0 10px;
+    margin: 0;
   }
 
   .xref-card-text sup {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
     font-size: 0.72em;
     font-weight: 700;
     color: #374151;
@@ -1052,40 +1103,54 @@
 
   .xref-card-text sup.v-num {
     text-decoration: none;
-    color: #4b5563;
+    color: var(--green-dark);
     margin-right: 4px;
   }
 
-  .xref-sublist {
-    margin: 0;
-    padding-left: 20px;
-    font-size: 14px;
-    line-height: 1.55;
-    color: #2f5e8a;
+  .xref-nested-wrap {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
   }
 
-  .xref-sublist li {
-    margin-bottom: 4px;
+  .xref-nested-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-bottom: 6px;
   }
 
-  .xref-sublist a {
-    color: #2f5e8a;
-    text-decoration: underline;
+  .xref-nested-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .xref-pill-btn {
+    border: 1px solid var(--green-border);
+    background: var(--green-light);
+    color: var(--green-dark);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
     cursor: pointer;
   }
 
   .xref-modal-footer {
     display: flex;
     justify-content: flex-end;
-    padding-top: 12px;
+    padding-top: 10px;
   }
 
   .xref-close-btn {
     border: none;
     background: transparent;
-    color: #4c5a8a;
+    color: var(--green-dark);
     font-size: 15px;
-    font-weight: 600;
+    font-weight: 700;
     padding: 8px 14px;
     border-radius: 999px;
     cursor: pointer;
@@ -1461,6 +1526,7 @@
 
 <script>
 const VERSION_KEY = "parasha_bible_version_v1";
+const XREF_VERSION_KEY = "parasha_xref_version";
 const HIGHLIGHTS_KEY = "parasha_highlights_v1";
 const FONT_SIZE_KEY = "parasha_font_size_v1";
 const BOOKMARKS_KEY = "parasha_bookmarks_v1";
@@ -1515,6 +1581,13 @@ function normalizeStaticXrefKey(ref) {
     .trim();
 }
 
+function extractStaticTargetRef(entry) {
+  if (typeof entry === "string") return expandBookName(entry);
+  if (Array.isArray(entry) && entry.length) return expandBookName(String(entry[0] || ""));
+  if (entry && typeof entry === "object") return expandBookName(entry.ref || entry.verse || "");
+  return "";
+}
+
 async function loadStaticXrefMap() {
   if (!staticXrefMapPromise) {
     staticXrefMapPromise = fetch(STATIC_XREFS_URL, { cache: "default" })
@@ -1526,13 +1599,7 @@ async function loadStaticXrefMap() {
             const normKey = normalizeStaticXrefKey(k);
             if (!normKey) return;
             const list = Array.isArray(v)
-              ? v.map(entry => {
-                  if (typeof entry === "string") return expandBookName(entry);
-                  if (entry && typeof entry === "object") {
-                    return expandBookName(entry.ref || entry.verse || "");
-                  }
-                  return "";
-                }).filter(Boolean)
+              ? v.map(extractStaticTargetRef).filter(Boolean)
               : [];
             if (list.length) map.set(normKey, list);
           });
@@ -1570,6 +1637,21 @@ function safeUrl(raw) {
   if (!s) return "reading.html";
   if (/^(https?:\/\/|reading\.html(\?.*)?(#.*)?$|index\.html$)/i.test(s)) return s;
   return "reading.html";
+}
+
+function getActiveXrefVersion() {
+  try {
+    const saved = localStorage.getItem(XREF_VERSION_KEY);
+    if (saved) return saved;
+  } catch {}
+  return selectedVersion || "KJV";
+}
+
+function persistXrefVersion(ver) {
+  if (!ver) return;
+  try {
+    localStorage.setItem(XREF_VERSION_KEY, ver);
+  } catch {}
 }
 
 async function copyToClipboard(text, successMsg = "Copied to clipboard") {
@@ -1952,7 +2034,38 @@ async function fetchLiveXrefsForVerse(verseRef, xrefIndexInVerse, letterHint = "
   return collectAllXrefsForVerse(doc, normalizedRef, xrefIndexInVerse, letterHint);
 }
 
+async function fetchModalVersePreview(ref, version) {
+  const targetUrl = `https://www.biblegateway.com/passage/?search=${encodeURIComponent(ref.replace(/\(E\)/gi, "").trim())}&version=${encodeURIComponent(version)}`;
+  const html = await fetchProxyHtml(targetUrl, 7000);
+  if (!html) return { html: "", nested: [] };
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const pEl = doc.querySelector(".passage-text");
+  if (!pEl) return { html: "", nested: [] };
+
+  const { byId } = extractXrefMap(doc);
+  const nested = [];
+  const seen = new Set();
+  pEl.querySelectorAll(".crossreference").forEach(sup => {
+    const rawTarget = sup.getAttribute("data-cr") || sup.querySelector("a")?.getAttribute("href") || "";
+    const crId = normalizeCrKey(rawTarget);
+    const list = byId[crId] || [];
+    list.forEach(item => {
+      item.split(";").map(s => s.trim()).filter(Boolean).forEach(part => {
+        const clean = expandBookName(part);
+        const norm = normalizeVerseKey(clean);
+        if (clean && /\d/.test(clean) && !seen.has(norm)) {
+          seen.add(norm);
+          nested.push(clean);
+        }
+      });
+    });
+  });
+
+  return { html: buildModalVerseHtml(pEl), nested: nested.slice(0, 8) };
+}
+
 let xrefHistory = [];
+let lastOpenedXrefContext = null;
 
 function syncXrefBackButton() {
   const backBtn = document.getElementById("xrefBackBtn");
@@ -1960,6 +2073,9 @@ function syncXrefBackButton() {
 }
 
 async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse = 0, options = {}) {
+  const activeVer = getActiveXrefVersion();
+  persistXrefVersion(activeVer);
+
   if (options.pushHistory && document.getElementById("xrefModal").classList.contains("open") && options.prevState) {
     xrefHistory.push(options.prevState);
   } else if (!options.fromBack) {
@@ -1973,9 +2089,11 @@ async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse
   const bodyEl = document.getElementById("xrefModalBody");
 
   const expandedSource = normalizeDrillRef(sourceLabel);
+  lastOpenedXrefContext = { sourceLabel: expandedSource, refs, isCachedSource, xrefIndexInVerse, letterHint: options.letterHint || "" };
+
   titleEl.textContent = `Cross References for ${expandedSource}`;
   badgeEl.textContent = "Static";
-  bodyEl.innerHTML = `<p style="color:#6b7280;font-size:14px;margin:0;">Loading cross references...</p>`;
+  bodyEl.innerHTML = `<div class="xref-item-card lookup-card"><div class="xref-lookup-label">Lookup Verse</div><div class="xref-card-head"><span class="xref-card-ref">${escapeHtml(expandedSource)}</span><span class="xref-ver-pill">${escapeHtml(activeVer)}</span></div><p class="xref-card-text">Loading cross references…</p></div>`;
   modal.classList.add("open");
 
   const letterHint = options.letterHint || "";
@@ -2005,68 +2123,87 @@ async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse
     letterHint
   };
 
-  if (!uniqueRefs.length) {
-    const bgUrl = safeUrl(bibleGatewayUrl(expandedSource));
-    bodyEl.innerHTML = `<p class="xref-card-text" style="color:#6b7280;">No cross-reference verses were found for ${escapeHtml(expandedSource)}.<br><br><a href="${bgUrl}" target="_blank" rel="noopener" style="color:#1b6ca8;font-weight:600;">View on BibleGateway</a></p>`;
-    return;
-  }
-
-  const cardsHtml = await Promise.all(uniqueRefs.map(async expandedRef => {
-    const chapTarget = formatChapterFromRef(expandedRef);
-    const openUrl = safeUrl(`reading.html?q=${encodeURIComponent(chapTarget)}`);
-    let verseHtml = `<p class="xref-card-text" style="color:#6b7280;">Tap the icon above to open ${escapeHtml(expandedRef)}.</p>`;
-    let subRefsHtml = "";
-
-    const html = await fetchProxyHtml(bibleGatewayUrl(expandedRef), 7000);
-    if (html) {
-      const doc = new DOMParser().parseFromString(html, "text/html");
-      const pEl = doc.querySelector(".passage-text");
-      if (pEl) {
-        const { byId } = extractXrefMap(doc);
-        const subItems = [];
-        pEl.querySelectorAll(".crossreference").forEach(sup => {
-          const rawTarget = sup.getAttribute("data-cr") || sup.querySelector("a")?.getAttribute("href") || "";
-          const crId = normalizeCrKey(rawTarget);
-          const list = byId[crId];
-          if (list && list.length) {
-            const headRef = list[0];
-            const headDrill = normalizeDrillRef(headRef);
-            const headLink = `<a href="#" data-xref-drill="${escapeHtml(headDrill)}">${escapeHtml(headRef)}</a>`;
-            const restLinks = list.slice(1)
-              .flatMap(r => r.split(";").map(s => s.trim()).filter(Boolean))
-              .map(r => {
-                const resolved = normalizeDrillRef(formatChapterFromRef(r, headRef));
-                return `<a href="#" data-xref-drill="${escapeHtml(resolved)}">${escapeHtml(r)}</a>`;
-              })
-              .join("; ");
-            subItems.push(`<li>${headLink}${restLinks ? ` : ${restLinks}` : ""}</li>`);
-          }
-        });
-        const formattedHtml = buildModalVerseHtml(pEl);
-        if (formattedHtml) verseHtml = `<p class="xref-card-text">${formattedHtml}</p>`;
-        if (subItems.length) subRefsHtml = `<ol class="xref-sublist">${subItems.slice(0, 6).join("")}</ol>`;
-      }
-    }
-
-    return `
-      <div>
-        <div class="xref-card-head">
-          <span class="xref-card-ref">${escapeHtml(expandedRef)}</span>
-          <a class="xref-open-btn" href="${openUrl}" title="Open chapter" aria-label="Open ${escapeHtml(expandedRef)}">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-              <polyline points="15 3 21 3 21 9"/>
-              <line x1="10" y1="14" x2="21" y2="3"/>
-            </svg>
+  const lookupOpenUrl = safeUrl(`reading.html?q=${encodeURIComponent(formatChapterFromRef(expandedSource))}`);
+  const lookupCardHtml = `
+    <article class="xref-item-card lookup-card" data-xref-ref="${escapeHtml(expandedSource)}" data-is-lookup="1">
+      <div class="xref-lookup-label">Lookup Verse</div>
+      <div class="xref-card-head">
+        <a class="xref-card-ref" href="${lookupOpenUrl}">${escapeHtml(expandedSource)}</a>
+        <div class="xref-card-meta">
+          <span class="xref-ver-pill">${escapeHtml(activeVer)}</span>
+          <a class="xref-open-btn" href="${lookupOpenUrl}" title="Open chapter" aria-label="Open ${escapeHtml(expandedSource)}">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
           </a>
         </div>
-        ${verseHtml}
-        ${subRefsHtml}
       </div>
-    `;
-  }));
+      <p class="xref-card-text">Fetching ${escapeHtml(activeVer)} text…</p>
+    </article>
+  `;
 
-  bodyEl.innerHTML = cardsHtml.join("");
+  if (!uniqueRefs.length) {
+    const bgUrl = safeUrl(bibleGatewayUrl(expandedSource));
+    bodyEl.innerHTML = `${lookupCardHtml}<div class="xref-item-card"><p class="xref-card-text" style="color:#6b7280;font-family:-apple-system,sans-serif;">No cross-reference verses were found for ${escapeHtml(expandedSource)}. <a href="${bgUrl}" target="_blank" rel="noopener" style="color:#1b6ca8;font-weight:600;">View on BibleGateway</a></p></div>`;
+  } else {
+    const targetCardsHtml = uniqueRefs.map(expandedRef => {
+      const chapTarget = formatChapterFromRef(expandedRef);
+      const openUrl = safeUrl(`reading.html?q=${encodeURIComponent(chapTarget)}`);
+      return `
+        <article class="xref-item-card" data-xref-ref="${escapeHtml(expandedRef)}">
+          <div class="xref-card-head">
+            <a class="xref-card-ref" href="${openUrl}">${escapeHtml(expandedRef)}</a>
+            <div class="xref-card-meta">
+              <span class="xref-ver-pill">Loading…</span>
+              <a class="xref-open-btn" href="${openUrl}" title="Open chapter" aria-label="Open ${escapeHtml(expandedRef)}">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              </a>
+            </div>
+          </div>
+          <p class="xref-card-text">Fetching ${escapeHtml(activeVer)} text…</p>
+          <div class="xref-nested-slot"></div>
+        </article>
+      `;
+    }).join("");
+
+    bodyEl.innerHTML = lookupCardHtml + targetCardsHtml;
+  }
+
+  const staticMap = await loadStaticXrefMap();
+
+  await Promise.all(
+    Array.from(bodyEl.querySelectorAll(".xref-item-card[data-xref-ref]")).map(async card => {
+      const ref = card.getAttribute("data-xref-ref");
+      const isLookup = card.getAttribute("data-is-lookup") === "1";
+      const pillEl = card.querySelector(".xref-ver-pill");
+      const textEl = card.querySelector(".xref-card-text");
+      const nestedSlot = card.querySelector(".xref-nested-slot");
+
+      const preview = await fetchModalVersePreview(ref, activeVer);
+      if (preview.html) {
+        pillEl.textContent = activeVer;
+        textEl.innerHTML = preview.html;
+      } else {
+        pillEl.textContent = "Link only";
+        textEl.textContent = `Open ${ref} in reading.html to view passage text.`;
+      }
+
+      if (!isLookup && nestedSlot) {
+        const staticNested = staticMap.get(normalizeStaticXrefKey(ref)) || [];
+        const nestedRefs = expandXrefList(staticNested.length ? staticNested : preview.nested, ref).slice(0, 8);
+        if (nestedRefs.length) {
+          const pillsHtml = nestedRefs.map(sub =>
+            `<button type="button" class="xref-pill-btn" data-xref-drill="${escapeHtml(normalizeDrillRef(sub))}">${escapeHtml(sub)}</button>`
+          ).join("");
+          nestedSlot.innerHTML = `
+            <div class="xref-nested-wrap">
+              <div class="xref-nested-label">Cross-references of ${escapeHtml(ref)} (${nestedRefs.length})</div>
+              <div class="xref-nested-pills">${pillsHtml}</div>
+            </div>
+          `;
+        }
+      }
+    })
+  );
+
   bodyEl.querySelectorAll("[data-xref-drill]").forEach(link => {
     link.addEventListener("click", e => {
       e.preventDefault();
@@ -2106,7 +2243,7 @@ const searchQuery = (params.get("q") || "").trim();
 
 let currentReading = null;
 let versions = [];
-let selectedVersion = localStorage.getItem(VERSION_KEY) || "KJV";
+let selectedVersion = localStorage.getItem(XREF_VERSION_KEY) || localStorage.getItem(VERSION_KEY) || "KJV";
 let highlights = loadHighlights();
 let bookmarks = loadBookmarks();
 let activeBookmarkTagFilter = "";
@@ -2605,10 +2742,20 @@ function renderVersionChips() {
     btn.onclick = () => {
       selectedVersion = v.code;
       localStorage.setItem(VERSION_KEY, selectedVersion);
+      persistXrefVersion(selectedVersion);
       document.getElementById("versionFullName").textContent = getVersionName(selectedVersion);
       updateNavLabel();
       renderVersionChips();
       renderSections();
+      if (document.getElementById("xrefModal").classList.contains("open") && lastOpenedXrefContext) {
+        openXrefModal(
+          lastOpenedXrefContext.sourceLabel,
+          lastOpenedXrefContext.refs,
+          lastOpenedXrefContext.isCachedSource,
+          lastOpenedXrefContext.xrefIndexInVerse,
+          { fromBack: true, letterHint: lastOpenedXrefContext.letterHint }
+        );
+      }
       showToast(`Switched to ${v.code}`);
     };
     card.appendChild(btn);
@@ -3092,7 +3239,7 @@ window.addEventListener("pageshow", () => {
   bookmarks = loadBookmarks();
   updateBookmarkBadge();
   refreshBookmarkButtons();
-  const saved = localStorage.getItem(VERSION_KEY) || "KJV";
+  const saved = localStorage.getItem(XREF_VERSION_KEY) || localStorage.getItem(VERSION_KEY) || "KJV";
   if (saved !== selectedVersion) {
     selectedVersion = saved;
     document.getElementById("versionFullName").textContent = getVersionName(selectedVersion);
