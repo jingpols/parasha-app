@@ -1,0 +1,38 @@
+name: Build Topical Chains
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "build_chains.py"
+      - "data/xrefs/**"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Generate data/chains.json
+        run: |
+          python3 build_chains.py \
+            --xrefs-dir data/xrefs \
+            --out data/chains.json \
+            --max-verses 30 \
+            --min-votes 5 \
+            --format human
+
+      - name: Commit updated data/chains.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/chains.json
+          git diff --cached --quiet || git commit -m "Update data/chains.json from xrefs"
+          git push
