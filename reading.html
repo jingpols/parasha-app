@@ -781,6 +781,12 @@
     color: #ffffff;
   }
 
+  #lookupChainBtn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
   .toast {
     position: fixed;
     left: 50%;
@@ -1653,6 +1659,7 @@ let staticXrefMapPromise = null;
 const concordanceCache = new Map();
 const concordanceSnippetCache = new Map();
 let chainsDataCache = null;
+let chainsStateToken = 0;
 let activeChainKey = "";
 let activeChainIndex = 0;
 
@@ -2648,6 +2655,17 @@ document.getElementById("concordanceInput").addEventListener("keydown", e => {
 });
 
 /* Chain References (data/chains.json + personal bookmark tags) */
+async function ensureChainsLoaded() {
+  if (chainsDataCache !== null) return chainsDataCache;
+  try {
+    const res = await fetch(`${CHAINS_URL}?v=${Date.now()}`, { cache: "no-store" });
+    chainsDataCache = res.ok ? await res.json() : {};
+  } catch {
+    chainsDataCache = {};
+  }
+  return chainsDataCache;
+}
+
 function getMergedChains() {
   const merged = {};
   if (chainsDataCache && typeof chainsDataCache === "object") {
@@ -2677,6 +2695,49 @@ function getMergedChains() {
   });
   tagMap.forEach((v, k) => { merged[k] = v; });
   return merged;
+}
+
+function findMatchingChainKey(keyword) {
+  const q = String(keyword || "").trim().toLowerCase();
+  if (!q) return "";
+  const chains = getMergedChains();
+  return (
+    Object.keys(chains).find(k => {
+      const c = chains[k] || {};
+      const title = String(c.title || "").toLowerCase();
+      const keywords = Array.isArray(c.keywords)
+        ? c.keywords.map(kw => String(kw || "").toLowerCase())
+        : [];
+      return (
+        k.toLowerCase().includes(q) ||
+        title.includes(q) ||
+        keywords.some(kw => kw.includes(q) || q.includes(kw))
+      );
+    }) || ""
+  );
+}
+
+async function updateChainButtonState(keyword) {
+  const btn = document.getElementById("lookupChainBtn");
+  if (!btn) return;
+
+  const token = ++chainsStateToken;
+  const q = String(keyword || "").trim();
+
+  if (!q) {
+    btn.disabled = true;
+    btn.setAttribute("aria-disabled", "true");
+    btn.title = "No chain available for this word";
+    return;
+  }
+
+  await ensureChainsLoaded();
+  if (token !== chainsStateToken) return;
+
+  const hasMatch = Boolean(findMatchingChainKey(q));
+  btn.disabled = !hasMatch;
+  btn.setAttribute("aria-disabled", String(!hasMatch));
+  btn.title = hasMatch ? "Open Chain References" : "No chain available for this word";
 }
 
 async function renderChainViewer() {
@@ -2765,14 +2826,7 @@ async function renderChainViewer() {
 async function openChainsModal() {
   document.getElementById("navDrawer").classList.remove("open");
   document.getElementById("chevronBtn").classList.remove("open");
-  if (chainsDataCache === null) {
-    try {
-      const res = await fetch(CHAINS_URL, { cache: "default" });
-      chainsDataCache = res.ok ? await res.json() : {};
-    } catch {
-      chainsDataCache = {};
-    }
-  }
+  await ensureChainsLoaded();
   document.getElementById("chainsModal").classList.add("open");
   renderChainViewer();
 }
@@ -2783,39 +2837,26 @@ function closeChainsModal() {
 
 async function openChainsWithKeyword(keyword) {
   const q = String(keyword || "").trim().toLowerCase();
-  if (chainsDataCache === null) {
-    try {
-      const res = await fetch(CHAINS_URL, { cache: "default" });
-      chainsDataCache = res.ok ? await res.json() : {};
-    } catch {
-      chainsDataCache = {};
-    }
-  }
+  await ensureChainsLoaded();
 
   const filterInput = document.getElementById("chainFilterInput");
   if (filterInput) filterInput.value = q;
 
-  const chains = getMergedChains();
-  const matchKey = Object.keys(chains).find(k => {
-    const c = chains[k];
-    return (
-      k.toLowerCase().includes(q) ||
-      c.title.toLowerCase().includes(q) ||
-      (c.keywords || []).some(kw => kw.includes(q) || q.includes(kw))
-    );
-  });
-
+  const matchKey = findMatchingChainKey(q);
   activeChainKey = matchKey || "";
   activeChainIndex = 0;
+
+  document.getElementById("concordanceModal").classList.remove("open");
   document.getElementById("navDrawer").classList.remove("open");
   document.getElementById("chevronBtn").classList.remove("open");
   document.getElementById("chainsModal").classList.add("open");
+
   await renderChainViewer();
 
-  if (!matchKey && q.replace(/[^a-z]/g, "").length >= 3) {
-    closeChainsModal();
-    await openConcordanceWithKeyword(q);
-    showToast(`No chain for "${q}" — opened Concordance`);
+  if (!matchKey && q) {
+    const stepLabel = document.getElementById("chainStepLabel");
+    if (stepLabel) stepLabel.textContent = `No chain for "${q}"`;
+    showToast(`No chain for "${q}"`);
   }
 }
 
@@ -2841,7 +2882,7 @@ document.getElementById("chainNextBtn").addEventListener("click", () => {
 document.getElementById("chainFindConcordanceBtn")?.addEventListener("click", () => {
   const chains = getMergedChains();
   const chain = chains[activeChainKey];
-  const kw = (chain?.keywords?.[0] || chain?.title || activeChainKey || "")
+  const kw = (chain?.keywords?.[0] || chain?.title || activeChainKey || document.getElementById("chainFilterInput")?.value || "")
     .toLowerCase()
     .match(/[a-z]{3,}/)?.[0] || "";
   closeChainsModal();
@@ -2994,6 +3035,7 @@ function updateCopyBar() {
   if (!count) {
     shell.classList.remove("has-selection");
     bar.classList.remove("open");
+    updateChainButtonState("");
     return;
   }
   shell.classList.add("has-selection");
@@ -3006,6 +3048,7 @@ function updateCopyBar() {
   }
   label.textContent = summary;
   bar.classList.add("open");
+  updateChainButtonState(getActiveLookupKeyword());
 }
 
 function clearSelectedVerses() {
@@ -3027,7 +3070,8 @@ document.getElementById("lookupConcordanceBtn")?.addEventListener("click", () =>
   openConcordanceWithKeyword(kw);
 });
 
-document.getElementById("lookupChainBtn")?.addEventListener("click", () => {
+document.getElementById("lookupChainBtn")?.addEventListener("click", e => {
+  if (e.currentTarget.disabled) return;
   const kw = getActiveLookupKeyword();
   if (!kw) return showToast("Select a word first");
   openChainsWithKeyword(kw);
@@ -3080,8 +3124,10 @@ document.addEventListener("selectionchange", () => {
     const word = text.toLowerCase().match(/[a-z]{3,}/)?.[0] || text;
     document.getElementById("copyBarLabel").textContent = `Keyword: "${word}"`;
     document.getElementById("copyBar").classList.add("open");
+    updateChainButtonState(word);
   } else if (selectedVerses.size === 0) {
     document.getElementById("copyBar").classList.remove("open");
+    updateChainButtonState("");
   }
 });
 
@@ -3804,6 +3850,8 @@ async function init() {
   syncXrefLabelToggle();
   updateBookmarkBadge();
   loadStaticXrefMap();
+  ensureChainsLoaded();
+  updateChainButtonState("");
 
   try {
     const [readingsRes, versionsRes] = await Promise.all([fetch("parasha_readings.json"), fetch("bible_versions.json")]);
