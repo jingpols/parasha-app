@@ -732,9 +732,10 @@
     padding: 10px 14px;
     box-shadow: 0 12px 32px rgba(15, 23, 42, 0.32);
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 8px 10px;
     z-index: 75;
     opacity: 0;
     pointer-events: none;
@@ -754,19 +755,20 @@
     overflow: hidden;
     text-overflow: ellipsis;
     min-width: 0;
+    flex: 1 1 180px;
   }
 
   .copy-bar-actions {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 6px;
-    flex-shrink: 0;
   }
 
   .copy-bar-btn {
     border: none;
     border-radius: 8px;
-    padding: 7px 11px;
+    padding: 6px 10px;
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
@@ -1342,6 +1344,9 @@
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
   }
 
   .bm-btn.primary {
@@ -1488,6 +1493,8 @@
   <span class="copy-bar-label" id="copyBarLabel">0 verses selected</span>
   <div class="copy-bar-actions">
     <button class="copy-bar-btn primary" id="copySelectedBtn" type="button">Copy</button>
+    <button class="copy-bar-btn" id="lookupConcordanceBtn" type="button">Concordance</button>
+    <button class="copy-bar-btn" id="lookupChainBtn" type="button">Chains</button>
     <button class="copy-bar-btn" id="highlightSelectedBtn" type="button">Highlight</button>
     <button class="copy-bar-btn" id="bookmarkSelectedBtn" type="button">Bookmark</button>
     <button class="copy-bar-btn" id="clearSelectedBtn" type="button">Clear</button>
@@ -1619,7 +1626,10 @@
       <button class="bm-btn" id="chainNextBtn" type="button">Next →</button>
     </div>
     <div class="bm-footer">
-      <a class="bm-btn" id="chainOpenReaderLink" href="reading.html">Open Verse</a>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="bm-btn" id="chainOpenReaderLink" href="reading.html">Open Verse</a>
+        <button class="bm-btn" id="chainFindConcordanceBtn" type="button">Find in Concordance</button>
+      </div>
       <button class="bm-btn primary" id="chainsDone" type="button">Done</button>
     </div>
   </div>
@@ -2585,7 +2595,6 @@ async function runConcordanceSearch() {
     };
   });
 
-  // Populate hints for the first 12 results with a small concurrency cap
   const hintQueue = shownRefs.slice(0, 12);
   let cursor = 0;
   async function fillHints() {
@@ -2615,6 +2624,16 @@ function openConcordanceModal() {
 
 function closeConcordanceModal() {
   document.getElementById("concordanceModal").classList.remove("open");
+}
+
+async function openConcordanceWithKeyword(keyword) {
+  const clean = String(keyword || "").trim().toLowerCase().replace(/[^a-z]/g, "");
+  openConcordanceModal();
+  const input = document.getElementById("concordanceInput");
+  if (clean && input) {
+    input.value = clean;
+    await runConcordanceSearch();
+  }
 }
 
 document.getElementById("openConcordanceBtn").addEventListener("click", openConcordanceModal);
@@ -2762,6 +2781,44 @@ function closeChainsModal() {
   document.getElementById("chainsModal").classList.remove("open");
 }
 
+async function openChainsWithKeyword(keyword) {
+  const q = String(keyword || "").trim().toLowerCase();
+  if (chainsDataCache === null) {
+    try {
+      const res = await fetch(CHAINS_URL, { cache: "default" });
+      chainsDataCache = res.ok ? await res.json() : {};
+    } catch {
+      chainsDataCache = {};
+    }
+  }
+
+  const filterInput = document.getElementById("chainFilterInput");
+  if (filterInput) filterInput.value = q;
+
+  const chains = getMergedChains();
+  const matchKey = Object.keys(chains).find(k => {
+    const c = chains[k];
+    return (
+      k.toLowerCase().includes(q) ||
+      c.title.toLowerCase().includes(q) ||
+      (c.keywords || []).some(kw => kw.includes(q) || q.includes(kw))
+    );
+  });
+
+  activeChainKey = matchKey || "";
+  activeChainIndex = 0;
+  document.getElementById("navDrawer").classList.remove("open");
+  document.getElementById("chevronBtn").classList.remove("open");
+  document.getElementById("chainsModal").classList.add("open");
+  await renderChainViewer();
+
+  if (!matchKey && q.replace(/[^a-z]/g, "").length >= 3) {
+    closeChainsModal();
+    await openConcordanceWithKeyword(q);
+    showToast(`No chain for "${q}" — opened Concordance`);
+  }
+}
+
 document.getElementById("openChainsBtn").addEventListener("click", openChainsModal);
 document.getElementById("chainsClose").addEventListener("click", closeChainsModal);
 document.getElementById("chainsDone").addEventListener("click", closeChainsModal);
@@ -2780,6 +2837,15 @@ document.getElementById("chainNextBtn").addEventListener("click", () => {
   const chains = getMergedChains();
   const len = chains[activeChainKey]?.verses?.length || 0;
   if (activeChainIndex < len - 1) { activeChainIndex += 1; renderChainViewer(); }
+});
+document.getElementById("chainFindConcordanceBtn")?.addEventListener("click", () => {
+  const chains = getMergedChains();
+  const chain = chains[activeChainKey];
+  const kw = (chain?.keywords?.[0] || chain?.title || activeChainKey || "")
+    .toLowerCase()
+    .match(/[a-z]{3,}/)?.[0] || "";
+  closeChainsModal();
+  openConcordanceWithKeyword(kw);
 });
 
 const params = new URLSearchParams(window.location.search);
@@ -2899,6 +2965,20 @@ function formatSelectionCitation() {
   return `${bookChap}:${rangeStr} (${selectedVersion})\n${body}`;
 }
 
+function getActiveLookupKeyword() {
+  const rawSel = (window.getSelection && window.getSelection().toString()) || "";
+  const selMatch = rawSel.toLowerCase().match(/[a-z]{3,}/);
+  if (selMatch) return selMatch[0];
+
+  const combined = Array.from(selectedVerses.values())
+    .map(v => v.text || "")
+    .join(" ")
+    .toLowerCase();
+  const stopWords = new Set(["the", "and", "for", "that", "with", "from", "have", "this", "shall", "unto", "into", "your"]);
+  const words = combined.match(/[a-z]{3,}/g) || [];
+  return words.find(w => !stopWords.has(w)) || words[0] || "";
+}
+
 function updateSelectModeButtons() {
   document.querySelectorAll(".select-mode-btn").forEach(btn => {
     btn.classList.toggle("active-mode", selectionModeActive);
@@ -2941,6 +3021,18 @@ document.getElementById("copySelectedBtn").addEventListener("click", async () =>
   await copyToClipboard(formatSelectionCitation(), "Copied selected verses");
 });
 
+document.getElementById("lookupConcordanceBtn")?.addEventListener("click", () => {
+  const kw = getActiveLookupKeyword();
+  if (!kw) return showToast("Select a word first");
+  openConcordanceWithKeyword(kw);
+});
+
+document.getElementById("lookupChainBtn")?.addEventListener("click", () => {
+  const kw = getActiveLookupKeyword();
+  if (!kw) return showToast("Select a word first");
+  openChainsWithKeyword(kw);
+});
+
 document.getElementById("highlightSelectedBtn").addEventListener("click", () => {
   if (!selectedVerses.size) return;
   const entries = Array.from(selectedVerses.values());
@@ -2979,6 +3071,19 @@ document.getElementById("bookmarkSelectedBtn").addEventListener("click", () => {
 });
 
 document.getElementById("clearSelectedBtn").addEventListener("click", clearSelectedVerses);
+
+document.addEventListener("selectionchange", () => {
+  const sel = window.getSelection && window.getSelection();
+  const text = sel ? sel.toString().trim() : "";
+  const inReader = sel && sel.anchorNode && document.getElementById("sectionsContainer")?.contains(sel.anchorNode);
+  if (inReader && /[a-z]{3,}/i.test(text) && selectedVerses.size === 0) {
+    const word = text.toLowerCase().match(/[a-z]{3,}/)?.[0] || text;
+    document.getElementById("copyBarLabel").textContent = `Keyword: "${word}"`;
+    document.getElementById("copyBar").classList.add("open");
+  } else if (selectedVerses.size === 0) {
+    document.getElementById("copyBar").classList.remove("open");
+  }
+});
 
 function loadHighlights() {
   try { return JSON.parse(localStorage.getItem(HIGHLIGHTS_KEY)) || {}; } catch { return {}; }
