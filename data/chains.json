@@ -1,0 +1,33 @@
+{
+  "covenant": {
+    "title": "Covenant",
+    "verses": [
+      "Genesis 6:18",
+      "Genesis 9:9",
+      "Genesis 15:18",
+      "Exodus 19:5",
+      "Jeremiah 31:31",
+      "Hebrews 8:6"
+    ]
+  },
+  "passover": {
+    "title": "Passover / Lamb",
+    "verses": [
+      "Exodus 12:3",
+      "Exodus 12:13",
+      "Isaiah 53:7",
+      "John 1:29",
+      "1 Corinthians 5:7"
+    ]
+  },
+  "sabbath": {
+    "title": "Sabbath",
+    "verses": [
+      "Genesis 2:3",
+      "Exodus 20:8",
+      "Isaiah 58:13",
+      "Mark 2:27",
+      "Hebrews 4:9"
+    ]
+  }
+}
