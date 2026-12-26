@@ -2730,7 +2730,7 @@ function renderBookmarksLibrary() {
   });
 
   if (!filtered.length) {
-    listEl.innerHTML = `<p class="fallback-note" style="margin:0;">No matching bookmarks yet. Tap <strong>Bookmark Section</strong> on any reading or long-press a verse to save tags and notes.</p>`;
+    listEl.innerHTML = `<p class="fallback-note" style="margin:0;">No matching bookmarks yet. Tap <strong>Bookmark Section</strong> on any reading, or long-press a verse and tap <strong>Bookmark</strong> on the bottom bar.</p>`;
     return;
   }
 
@@ -2929,10 +2929,31 @@ function attachHighlightAndBookmark(el, hlKey, verseBookmarkMeta, selectionMeta)
 
   let pressTimer = null;
   let longPressed = false;
+
+  const toggleSelection = () => {
+    if (selectedVerses.has(selectionMeta.key)) {
+      selectedVerses.delete(selectionMeta.key);
+      el.classList.remove("selected-verse");
+    } else {
+      selectedVerses.set(selectionMeta.key, {
+        ...selectionMeta,
+        hlKey,
+        text: extractPlainVerseText(el)
+      });
+      el.classList.add("selected-verse");
+    }
+    updateCopyBar();
+  };
+
   const startPress = () => {
     longPressed = false;
     clearTimeout(pressTimer);
-    pressTimer = setTimeout(() => { longPressed = true; openBookmarkEditor(verseBookmarkMeta); }, 520);
+    pressTimer = setTimeout(() => {
+      longPressed = true;
+      selectionModeActive = true;
+      updateSelectModeButtons();
+      toggleSelection();
+    }, 450);
   };
   const cancelPress = () => clearTimeout(pressTimer);
 
@@ -2940,22 +2961,11 @@ function attachHighlightAndBookmark(el, hlKey, verseBookmarkMeta, selectionMeta)
   el.addEventListener("pointerup", cancelPress);
   el.addEventListener("pointercancel", cancelPress);
   el.addEventListener("pointerleave", cancelPress);
-  el.addEventListener("contextmenu", e => { e.preventDefault(); openBookmarkEditor(verseBookmarkMeta); });
+
   el.onclick = e => {
     if (longPressed) { longPressed = false; return; }
     if (e.shiftKey || selectionModeActive || selectedVerses.size > 0) {
-      if (selectedVerses.has(selectionMeta.key)) {
-        selectedVerses.delete(selectionMeta.key);
-        el.classList.remove("selected-verse");
-      } else {
-        selectedVerses.set(selectionMeta.key, {
-          ...selectionMeta,
-          hlKey,
-          text: extractPlainVerseText(el)
-        });
-        el.classList.add("selected-verse");
-      }
-      updateCopyBar();
+      toggleSelection();
       return;
     }
     const next = ((highlights[hlKey] || 0) + 1) % 6;
