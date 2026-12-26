@@ -483,6 +483,10 @@
     font-weight: 700;
   }
 
+  .app-shell.has-selection .section-bookmark-btn {
+    display: none;
+  }
+
   .source-badge {
     display: inline-flex;
     align-items: center;
@@ -1240,7 +1244,7 @@
 </head>
 <body>
 
-<div class="app-shell">
+<div class="app-shell" id="appShell">
   <div class="top-chrome" id="topChrome">
     <div id="hideOnScroll">
       <header class="topbar">
@@ -2079,6 +2083,15 @@ function extractPlainVerseText(span) {
   return clone.textContent.replace(/\s+/g, " ").trim();
 }
 
+function formatRangeFromSelected(list, fallbackVerse) {
+  const nums = list.map(v => parseInt(v.verse, 10)).filter(n => !Number.isNaN(n));
+  if (nums.length > 1) {
+    const isContiguous = nums.every((n, i) => i === 0 || n === nums[i - 1] + 1);
+    return isContiguous ? `${nums[0]}–${nums[nums.length - 1]}` : nums.join(",");
+  }
+  return fallbackVerse;
+}
+
 function formatSelectionCitation() {
   const list = Array.from(selectedVerses.values());
   if (!list.length) return "";
@@ -2091,13 +2104,7 @@ function formatSelectionCitation() {
   }
 
   const bookChap = `${parsed[1]} ${parsed[2]}`;
-  const nums = list.map(v => parseInt(v.verse, 10)).filter(n => !Number.isNaN(n));
-  let rangeStr = parsed[3];
-  if (nums.length > 1) {
-    const isContiguous = nums.every((n, i) => i === 0 || n === nums[i - 1] + 1);
-    rangeStr = isContiguous ? `${nums[0]}–${nums[nums.length - 1]}` : nums.join(",");
-  }
-
+  const rangeStr = formatRangeFromSelected(list, parsed[3]);
   const body = list.map(v => (v.verse ? `${v.verse} ${v.text}` : v.text)).join(" ");
   return `${bookChap}:${rangeStr} (${selectedVersion})\n${body}`;
 }
@@ -2110,23 +2117,22 @@ function updateSelectModeButtons() {
 }
 
 function updateCopyBar() {
+  const shell = document.getElementById("appShell");
   const bar = document.getElementById("copyBar");
   const label = document.getElementById("copyBarLabel");
   const count = selectedVerses.size;
   if (!count) {
+    shell.classList.remove("has-selection");
     bar.classList.remove("open");
     return;
   }
+  shell.classList.add("has-selection");
   const list = Array.from(selectedVerses.values()).sort((a, b) => a.order - b.order);
   const first = list[0];
   const parsed = first.ref.match(/^(.+?)\s+(\d+):(\d+)$/);
   let summary = `${count} verse${count === 1 ? "" : "s"} selected`;
   if (parsed) {
-    const nums = list.map(v => parseInt(v.verse, 10)).filter(n => !Number.isNaN(n));
-    const rangeStr = nums.length > 1
-      ? (nums.every((n, i) => i === 0 || n === nums[i - 1] + 1) ? `${nums[0]}–${nums[nums.length - 1]}` : nums.join(","))
-      : parsed[3];
-    summary = `${parsed[1]} ${parsed[2]}:${rangeStr}`;
+    summary = `${parsed[1]} ${parsed[2]}:${formatRangeFromSelected(list, parsed[3])}`;
   }
   label.textContent = summary;
   bar.classList.add("open");
@@ -2169,14 +2175,16 @@ document.getElementById("bookmarkSelectedBtn").addEventListener("click", () => {
   const first = list[0];
   const parsed = first.ref.match(/^(.+?)\s+(\d+):(\d+)$/);
   const ref = parsed
-    ? `${parsed[1]} ${parsed[2]}:${list.length > 1 ? `${list[0].verse}–${list[list.length - 1].verse}` : parsed[3]}`
+    ? `${parsed[1]} ${parsed[2]}:${formatRangeFromSelected(list, parsed[3])}`
     : first.ref;
+  const previewText = list.map(v => (v.verse ? `${v.verse} ${v.text}` : v.text)).join(" ");
   openBookmarkEditor({
     id: `verse_${normalizeVerseKey(ref)}`,
     ref,
     url: `reading.html?q=${encodeURIComponent(ref)}`,
     kind: "verse",
-    version: selectedVersion
+    version: selectedVersion,
+    defaultNote: previewText
   });
 });
 
@@ -2220,7 +2228,10 @@ function refreshBookmarkButtons() {
   document.querySelectorAll(".bookmark-btn[data-bookmark-id]").forEach(btn => {
     const saved = Boolean(findBookmarkById(btn.getAttribute("data-bookmark-id")));
     btn.classList.toggle("saved", saved);
-    btn.textContent = saved ? "Bookmarked" : "Bookmark";
+    const isSection = btn.classList.contains("section-bookmark-btn");
+    btn.textContent = saved
+      ? (isSection ? "Section Bookmarked" : "Bookmarked")
+      : (isSection ? "Bookmark Section" : "Bookmark");
   });
   document.querySelectorAll(".verse-inline[data-verse-bookmark-id]").forEach(el => {
     el.classList.toggle("bookmarked-verse", Boolean(findBookmarkById(el.getAttribute("data-verse-bookmark-id"))));
@@ -2233,7 +2244,7 @@ function openBookmarkEditor({ id, ref, url, kind, version, defaultTags = [], def
   document.getElementById("bmEditTitle").textContent = existing ? "Edit Bookmark" : "Add Bookmark";
   document.getElementById("bmRefInput").value = existing?.ref || ref;
   document.getElementById("bmTagsInput").value = (existing?.tags || defaultTags).join(", ");
-  document.getElementById("bmNoteInput").value = existing?.note || defaultNote;
+  document.getElementById("bmNoteInput").value = existing?.note ?? defaultNote;
   document.getElementById("bmDeleteBtn").style.visibility = existing ? "visible" : "hidden";
   const modal = document.getElementById("bmEditModal");
   modal.dataset.url = safeUrl(existing?.url || url || window.location.href);
@@ -2322,7 +2333,7 @@ function renderBookmarksLibrary() {
   });
 
   if (!filtered.length) {
-    listEl.innerHTML = `<p class="fallback-note" style="margin:0;">No matching bookmarks yet. Tap <strong>Bookmark</strong> on any section or long-press a verse to save tags and notes.</p>`;
+    listEl.innerHTML = `<p class="fallback-note" style="margin:0;">No matching bookmarks yet. Tap <strong>Bookmark Section</strong> on any reading or long-press a verse to save tags and notes.</p>`;
     return;
   }
 
@@ -2761,21 +2772,7 @@ async function fetchPassageText(sectionKey, ref, container) {
   container.innerHTML = `<div class="fallback-note">Could not fetch <strong>${escapeHtml(selectedVersion)}</strong> right now.<br><a class="open-ext-btn" href="${escapeHtml(safeUrl(bgUrl))}" target="_blank" rel="noopener">Open in ${escapeHtml(selectedVersion)}</a></div>`;
 }
 
-function wireSectionActions(card, ref) {
-  const copyBtn = card.querySelector(".copy-section-btn");
-  if (copyBtn) {
-    copyBtn.onclick = async () => {
-      const spans = Array.from(card.querySelectorAll(".verse-inline"));
-      if (!spans.length) return;
-      const lines = spans.map(sp => {
-        const vNum = sp.querySelector(".verse-num")?.textContent?.trim() || "";
-        const txt = extractPlainVerseText(sp);
-        return vNum ? `${vNum} ${txt}` : txt;
-      });
-      await copyToClipboard(`${expandBookName(ref)} (${selectedVersion})\n${lines.join(" ")}`, "Copied passage");
-    };
-  }
-
+function wireSectionActions(card) {
   const selectBtn = card.querySelector(".select-mode-btn");
   if (selectBtn) {
     selectBtn.onclick = () => {
@@ -2803,8 +2800,7 @@ function renderSearchSection(query) {
       <div class="header-actions">
         <span class="source-badge">Loading…</span>
         <button class="mini-link select-mode-btn" type="button">Select</button>
-        <button class="mini-link copy-section-btn" type="button">Copy</button>
-        <button class="mini-link bookmark-btn" data-bookmark-id="${escapeHtml(bmId)}" type="button">Bookmark</button>
+        <button class="mini-link bookmark-btn section-bookmark-btn" data-bookmark-id="${escapeHtml(bmId)}" type="button">Bookmark Section</button>
       </div>
     </div>
     <div class="verses-wrap"></div>
@@ -2818,7 +2814,7 @@ function renderSearchSection(query) {
     headingEl.onclick = () => openChapterJumper(parsedRef.book, parsedRef.chapter);
   }
   card.querySelector(".bookmark-btn").onclick = () => openBookmarkEditor({ id: bmId, ref, url: `reading.html?q=${encodeURIComponent(ref)}`, kind: "search", version: selectedVersion });
-  wireSectionActions(card, ref);
+  wireSectionActions(card);
 
   container.appendChild(card);
   refreshBookmarkButtons();
@@ -2857,8 +2853,7 @@ function renderSections() {
         </div>
         <div class="header-actions">
           <button class="mini-link select-mode-btn" type="button">Select</button>
-          <button class="mini-link copy-section-btn" type="button">Copy</button>
-          <button class="mini-link bookmark-btn" data-bookmark-id="${escapeHtml(bmId)}" type="button">Bookmark</button>
+          <button class="mini-link bookmark-btn section-bookmark-btn" data-bookmark-id="${escapeHtml(bmId)}" type="button">Bookmark Section</button>
           <a class="mini-link" href="${escapeHtml(safeUrl(bibleGatewayUrl(part.ref)))}" target="_blank" rel="noopener">BibleGateway</a>
           <span class="source-badge">Loading…</span>
         </div>
@@ -2867,7 +2862,7 @@ function renderSections() {
     `;
 
     card.querySelector(".bookmark-btn").onclick = () => openBookmarkEditor({ id: bmId, ref: bmRef, url: `reading.html?id=${currentReading.parasha_number}#section-${part.key}`, kind: "section", version: selectedVersion, defaultTags: [part.key.toLowerCase()] });
-    wireSectionActions(card, part.ref);
+    wireSectionActions(card);
     const versesWrap = card.querySelector(".verses-wrap");
 
     container.appendChild(card);
