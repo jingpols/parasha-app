@@ -472,6 +472,12 @@
     white-space: nowrap;
   }
 
+  .mini-link.active-mode {
+    color: var(--green-dark);
+    font-weight: 700;
+    text-decoration: underline;
+  }
+
   .bookmark-btn.saved {
     color: var(--green-dark);
     font-weight: 700;
@@ -670,7 +676,7 @@
     border-radius: 8px;
   }
 
-  /* Floating Verse Selection / Copy Bar */
+  /* Floating Verse Selection / Copy / Highlight Bar */
   .copy-bar {
     position: fixed;
     left: 50%;
@@ -1316,6 +1322,7 @@
   <span class="copy-bar-label" id="copyBarLabel">0 verses selected</span>
   <div class="copy-bar-actions">
     <button class="copy-bar-btn primary" id="copySelectedBtn" type="button">Copy</button>
+    <button class="copy-bar-btn" id="highlightSelectedBtn" type="button">Highlight</button>
     <button class="copy-bar-btn" id="bookmarkSelectedBtn" type="button">Bookmark</button>
     <button class="copy-bar-btn" id="clearSelectedBtn" type="button">Clear</button>
   </div>
@@ -2038,6 +2045,7 @@ let activeBookmarkTagFilter = "";
 let editingBookmarkId = null;
 let fontSize = parseInt(localStorage.getItem(FONT_SIZE_KEY) || "17", 10);
 let toastTimer = null;
+let selectionModeActive = false;
 const selectedVerses = new Map();
 
 function extractPlainVerseText(span) {
@@ -2069,6 +2077,13 @@ function formatSelectionCitation() {
   return `${bookChap}:${rangeStr} (${selectedVersion})\n${body}`;
 }
 
+function updateSelectModeButtons() {
+  document.querySelectorAll(".select-mode-btn").forEach(btn => {
+    btn.classList.toggle("active-mode", selectionModeActive);
+    btn.textContent = selectionModeActive ? "Selecting" : "Select";
+  });
+}
+
 function updateCopyBar() {
   const bar = document.getElementById("copyBar");
   const label = document.getElementById("copyBarLabel");
@@ -2094,13 +2109,33 @@ function updateCopyBar() {
 
 function clearSelectedVerses() {
   selectedVerses.clear();
+  selectionModeActive = false;
   document.querySelectorAll(".verse-inline.selected-verse").forEach(el => el.classList.remove("selected-verse"));
+  updateSelectModeButtons();
   updateCopyBar();
 }
 
 document.getElementById("copySelectedBtn").addEventListener("click", async () => {
   if (!selectedVerses.size) return;
   await copyToClipboard(formatSelectionCitation(), "Copied selected verses");
+});
+
+document.getElementById("highlightSelectedBtn").addEventListener("click", () => {
+  if (!selectedVerses.size) return;
+  const entries = Array.from(selectedVerses.values());
+  const firstLevel = highlights[entries[0].hlKey] || 0;
+  const next = (firstLevel + 1) % 6;
+  entries.forEach(entry => {
+    if (next === 0) delete highlights[entry.hlKey];
+    else highlights[entry.hlKey] = next;
+    const el = document.querySelector(`.verse-inline[data-hl-key="${CSS.escape(entry.hlKey)}"]`);
+    if (el) {
+      el.classList.remove("hl-1", "hl-2", "hl-3", "hl-4", "hl-5");
+      if (next) el.classList.add(`hl-${next}`);
+    }
+  });
+  saveHighlights();
+  showToast(next ? `Highlighted (${next})` : "Highlight cleared");
 });
 
 document.getElementById("bookmarkSelectedBtn").addEventListener("click", () => {
@@ -2446,6 +2481,7 @@ function attachHighlightAndBookmark(el, hlKey, verseBookmarkMeta, selectionMeta)
   const level = highlights[hlKey] || 0;
   if (level) el.classList.add(`hl-${level}`);
   el.setAttribute("data-verse-bookmark-id", verseBookmarkMeta.id);
+  el.setAttribute("data-hl-key", hlKey);
   if (findBookmarkById(verseBookmarkMeta.id)) el.classList.add("bookmarked-verse");
 
   let pressTimer = null;
@@ -2462,19 +2498,28 @@ function attachHighlightAndBookmark(el, hlKey, verseBookmarkMeta, selectionMeta)
   el.addEventListener("pointercancel", cancelPress);
   el.addEventListener("pointerleave", cancelPress);
   el.addEventListener("contextmenu", e => { e.preventDefault(); openBookmarkEditor(verseBookmarkMeta); });
-  el.onclick = () => {
+  el.onclick = e => {
     if (longPressed) { longPressed = false; return; }
-    if (selectedVerses.has(selectionMeta.key)) {
-      selectedVerses.delete(selectionMeta.key);
-      el.classList.remove("selected-verse");
-    } else {
-      selectedVerses.set(selectionMeta.key, {
-        ...selectionMeta,
-        text: extractPlainVerseText(el)
-      });
-      el.classList.add("selected-verse");
+    if (e.shiftKey || selectionModeActive || selectedVerses.size > 0) {
+      if (selectedVerses.has(selectionMeta.key)) {
+        selectedVerses.delete(selectionMeta.key);
+        el.classList.remove("selected-verse");
+      } else {
+        selectedVerses.set(selectionMeta.key, {
+          ...selectionMeta,
+          hlKey,
+          text: extractPlainVerseText(el)
+        });
+        el.classList.add("selected-verse");
+      }
+      updateCopyBar();
+      return;
     }
-    updateCopyBar();
+    const next = ((highlights[hlKey] || 0) + 1) % 6;
+    el.classList.remove("hl-1", "hl-2", "hl-3", "hl-4", "hl-5");
+    if (next === 0) delete highlights[hlKey];
+    else { highlights[hlKey] = next; el.classList.add(`hl-${next}`); }
+    saveHighlights();
   };
 }
 
@@ -2691,19 +2736,29 @@ async function fetchPassageText(sectionKey, ref, container) {
   container.innerHTML = `<div class="fallback-note">Could not fetch <strong>${escapeHtml(selectedVersion)}</strong> right now.<br><a class="open-ext-btn" href="${escapeHtml(safeUrl(bgUrl))}" target="_blank" rel="noopener">Open in ${escapeHtml(selectedVersion)}</a></div>`;
 }
 
-function wireSectionCopyButton(card, ref) {
-  const btn = card.querySelector(".copy-section-btn");
-  if (!btn) return;
-  btn.onclick = async () => {
-    const spans = Array.from(card.querySelectorAll(".verse-inline"));
-    if (!spans.length) return;
-    const lines = spans.map(sp => {
-      const vNum = sp.querySelector(".verse-num")?.textContent?.trim() || "";
-      const txt = extractPlainVerseText(sp);
-      return vNum ? `${vNum} ${txt}` : txt;
-    });
-    await copyToClipboard(`${expandBookName(ref)} (${selectedVersion})\n${lines.join(" ")}`, "Copied passage");
-  };
+function wireSectionActions(card, ref) {
+  const copyBtn = card.querySelector(".copy-section-btn");
+  if (copyBtn) {
+    copyBtn.onclick = async () => {
+      const spans = Array.from(card.querySelectorAll(".verse-inline"));
+      if (!spans.length) return;
+      const lines = spans.map(sp => {
+        const vNum = sp.querySelector(".verse-num")?.textContent?.trim() || "";
+        const txt = extractPlainVerseText(sp);
+        return vNum ? `${vNum} ${txt}` : txt;
+      });
+      await copyToClipboard(`${expandBookName(ref)} (${selectedVersion})\n${lines.join(" ")}`, "Copied passage");
+    };
+  }
+
+  const selectBtn = card.querySelector(".select-mode-btn");
+  if (selectBtn) {
+    selectBtn.onclick = () => {
+      selectionModeActive = !selectionModeActive;
+      updateSelectModeButtons();
+      showToast(selectionModeActive ? "Tap verses to select" : "Selection mode off");
+    };
+  }
 }
 
 function renderSearchSection(query) {
@@ -2722,6 +2777,7 @@ function renderSearchSection(query) {
       </div>
       <div class="header-actions">
         <span class="source-badge">Loading…</span>
+        <button class="mini-link select-mode-btn" type="button">Select</button>
         <button class="mini-link copy-section-btn" type="button">Copy</button>
         <button class="mini-link bookmark-btn" data-bookmark-id="${escapeHtml(bmId)}" type="button">Bookmark</button>
       </div>
@@ -2737,7 +2793,7 @@ function renderSearchSection(query) {
     headingEl.onclick = () => openChapterJumper(parsedRef.book, parsedRef.chapter);
   }
   card.querySelector(".bookmark-btn").onclick = () => openBookmarkEditor({ id: bmId, ref, url: `reading.html?q=${encodeURIComponent(ref)}`, kind: "search", version: selectedVersion });
-  wireSectionCopyButton(card, ref);
+  wireSectionActions(card, ref);
 
   container.appendChild(card);
   refreshBookmarkButtons();
@@ -2775,6 +2831,7 @@ function renderSections() {
           <div class="ch-pills">${chButtons}</div>
         </div>
         <div class="header-actions">
+          <button class="mini-link select-mode-btn" type="button">Select</button>
           <button class="mini-link copy-section-btn" type="button">Copy</button>
           <button class="mini-link bookmark-btn" data-bookmark-id="${escapeHtml(bmId)}" type="button">Bookmark</button>
           <a class="mini-link" href="${escapeHtml(safeUrl(bibleGatewayUrl(part.ref)))}" target="_blank" rel="noopener">BibleGateway</a>
@@ -2785,7 +2842,7 @@ function renderSections() {
     `;
 
     card.querySelector(".bookmark-btn").onclick = () => openBookmarkEditor({ id: bmId, ref: bmRef, url: `reading.html?id=${currentReading.parasha_number}#section-${part.key}`, kind: "section", version: selectedVersion, defaultTags: [part.key.toLowerCase()] });
-    wireSectionCopyButton(card, part.ref);
+    wireSectionActions(card, part.ref);
     const versesWrap = card.querySelector(".verses-wrap");
 
     container.appendChild(card);
