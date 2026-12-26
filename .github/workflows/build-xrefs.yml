@@ -1,4 +1,4 @@
-name: Build Cross-References JSON
+name: Build Cross-References Shards
 
 on:
   workflow_dispatch:
@@ -26,22 +26,19 @@ jobs:
           unzip -o /tmp/xrefs.zip -d /tmp/xref_data
           find /tmp/xref_data -name "cross_references*.txt" -exec cp {} cross_references.txt \;
 
-      - name: Generate compact xrefs.json
+      - name: Generate per-book xrefs shards
         run: |
-          python build_xrefs.py
-          mkdir -p data
-          if [ -f "parasha-data/xrefs.json" ]; then
-            cp parasha-data/xrefs.json data/xrefs.json
-          fi
+          python build_xrefs.py --input cross_references.txt --out-dir data/xrefs --min-votes 2 --max-per-verse 25
+          rm -f cross_references.txt
 
-      - name: Commit updated xrefs.json
+      - name: Commit updated xrefs shards
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f data/xrefs.json
+          git add -f data/xrefs
           if git diff --cached --quiet; then
-            echo "No changes to data/xrefs.json"
+            echo "No changes to data/xrefs"
           else
-            git commit -m "chore: update static xrefs.json"
+            git commit -m "chore: update static xrefs shards"
             git push
-          fi
+                  fi
