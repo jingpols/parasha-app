@@ -368,6 +368,7 @@
 
   .drawer-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     margin-bottom: 12px;
   }
@@ -1358,6 +1359,22 @@
     margin-top: 10px;
   }
 
+  .chain-nav-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .chain-step-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    text-align: center;
+    flex: 1;
+  }
+
   @media (max-width: 480px) {
     .chapter-heading {
       font-size: 16.5px;
@@ -1436,6 +1453,12 @@
         </button>
         <button class="drawer-btn" id="bookmarkCurrentPageBtn" type="button">
           + Bookmark Reading
+        </button>
+        <button class="drawer-btn" id="openConcordanceBtn" type="button">
+          Concordance
+        </button>
+        <button class="drawer-btn" id="openChainsBtn" type="button">
+          Chains
         </button>
       </div>
 
@@ -1553,6 +1576,45 @@
   </div>
 </div>
 
+<div class="bm-backdrop" id="concordanceModal" role="dialog" aria-modal="true" aria-label="Concordance Search">
+  <div class="bm-modal">
+    <div class="bm-header">
+      <h2 class="bm-title">Concordance (KJV Index)</h2>
+      <button class="jump-modal-close" id="concordanceClose" type="button" aria-label="Close">✕</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:10px;">
+      <input class="bm-input" id="concordanceInput" type="search" placeholder="Search word (e.g. covenant, sabbath, lamb)...">
+      <button class="bm-btn primary" id="concordanceSearchBtn" type="button">Find</button>
+    </div>
+    <div id="concordanceMeta" style="font-size:12px;color:#6b7280;margin-bottom:8px;">Type a word (3+ letters) to search.</div>
+    <div class="bm-body" id="concordanceResults"></div>
+    <div class="bm-footer">
+      <span style="font-size:11px;color:#6b7280;">Sharded static index</span>
+      <button class="bm-btn primary" id="concordanceDone" type="button">Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="bm-backdrop" id="chainsModal" role="dialog" aria-modal="true" aria-label="Chain References">
+  <div class="bm-modal">
+    <div class="bm-header">
+      <h2 class="bm-title">Chain References</h2>
+      <button class="jump-modal-close" id="chainsClose" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="bm-tags-row" id="chainTopicBar" style="margin-bottom:10px;"></div>
+    <div class="bm-body" id="chainViewerBody"></div>
+    <div class="chain-nav-row">
+      <button class="bm-btn" id="chainPrevBtn" type="button">← Prev</button>
+      <span class="chain-step-label" id="chainStepLabel">Select a chain</span>
+      <button class="bm-btn" id="chainNextBtn" type="button">Next →</button>
+    </div>
+    <div class="bm-footer">
+      <a class="bm-btn" id="chainOpenReaderLink" href="reading.html">Open Verse</a>
+      <button class="bm-btn primary" id="chainsDone" type="button">Done</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1564,8 +1626,14 @@ const FONT_SIZE_KEY = "parasha_font_size_v1";
 const BOOKMARKS_KEY = "parasha_bookmarks_v1";
 const PARASHA_CACHE_BASE = "https://jingpols.github.io/parasha-data/parasha_cache";
 const STATIC_XREFS_URL = "./data/xrefs.json";
+const CONCORDANCE_BASE = "./data/concordance";
+const CHAINS_URL = "./data/chains.json";
 
 let staticXrefMapPromise = null;
+const concordanceCache = new Map();
+let chainsDataCache = null;
+let activeChainKey = "";
+let activeChainIndex = 0;
 
 const SHORT_BOOK_LABELS = {
   "Genesis": "Gen", "Exodus": "Ex", "Leviticus": "Lev", "Numbers": "Num", "Deuteronomy": "Deut",
@@ -2387,6 +2455,246 @@ document.getElementById("xrefModalBackBtn").addEventListener("click", goBackXref
 document.getElementById("xrefModalClose").addEventListener("click", closeXrefModal);
 document.getElementById("xrefModal").addEventListener("click", e => {
   if (e.target.id === "xrefModal") closeXrefModal();
+});
+
+/* Concordance (sharded KJV index) */
+async function loadConcordanceShard(letter) {
+  const ch = String(letter || "").toLowerCase();
+  if (!/^[a-z]$/.test(ch)) return {};
+  if (concordanceCache.has(ch)) return concordanceCache.get(ch);
+  try {
+    const res = await fetch(`${CONCORDANCE_BASE}/${ch}.json`, { cache: "default" });
+    if (!res.ok) return {};
+    const data = await res.json();
+    concordanceCache.set(ch, data);
+    return data;
+  } catch {
+    return {};
+  }
+}
+
+async function runConcordanceSearch() {
+  const input = document.getElementById("concordanceInput");
+  const meta = document.getElementById("concordanceMeta");
+  const results = document.getElementById("concordanceResults");
+  const word = (input.value || "").trim().toLowerCase().replace(/[^a-z]/g, "");
+
+  if (word.length < 3) {
+    meta.textContent = "Please enter at least 3 letters.";
+    results.innerHTML = "";
+    return;
+  }
+
+  meta.textContent = `Searching "${word}"…`;
+  results.innerHTML = "";
+
+  const shard = await loadConcordanceShard(word[0]);
+  const refs = shard[word] || [];
+
+  if (!refs.length) {
+    const suggestions = Object.keys(shard).filter(k => k.startsWith(word)).slice(0, 8);
+    meta.textContent = `No exact match for "${word}".`;
+    if (suggestions.length) {
+      results.innerHTML = `<div class="bm-tags-row">${suggestions.map(s =>
+        `<button type="button" class="bm-preset-chip" data-conc-word="${escapeHtml(s)}">${escapeHtml(s)} (${shard[s].length})</button>`
+      ).join("")}</div>`;
+      results.querySelectorAll("[data-conc-word]").forEach(btn => {
+        btn.onclick = () => {
+          input.value = btn.getAttribute("data-conc-word");
+          runConcordanceSearch();
+        };
+      });
+    }
+    return;
+  }
+
+  const maxShow = 60;
+  meta.textContent = `${refs.length} verse${refs.length === 1 ? "" : "s"} contain "${word}"${refs.length > maxShow ? ` (showing first ${maxShow})` : ""}.`;
+
+  results.innerHTML = refs.slice(0, maxShow).map(ref => {
+    const chapTarget = formatChapterFromRef(ref);
+    const openUrl = safeUrl(`reading.html?q=${encodeURIComponent(chapTarget)}`);
+    return `
+      <div class="bm-card" data-conc-ref="${escapeHtml(ref)}">
+        <div class="bm-card-top">
+          <a class="bm-card-ref" href="${openUrl}">${escapeHtml(ref)}</a>
+          <button type="button" class="bm-btn conc-preview-btn">Preview</button>
+        </div>
+        <div class="bm-card-note conc-preview-text" style="display:none;margin-bottom:0;"></div>
+      </div>
+    `;
+  }).join("");
+
+  results.querySelectorAll(".conc-preview-btn").forEach(btn => {
+    btn.onclick = async () => {
+      const card = btn.closest(".bm-card");
+      const ref = card.getAttribute("data-conc-ref");
+      const box = card.querySelector(".conc-preview-text");
+      if (box.style.display === "block") {
+        box.style.display = "none";
+        btn.textContent = "Preview";
+        return;
+      }
+      box.style.display = "block";
+      box.textContent = `Loading ${selectedVersion}…`;
+      btn.textContent = "Hide";
+      const preview = await fetchModalVersePreview(ref, selectedVersion);
+      box.innerHTML = preview.html || `Open ${escapeHtml(ref)} to read in full.`;
+    };
+  });
+}
+
+function openConcordanceModal() {
+  document.getElementById("navDrawer").classList.remove("open");
+  document.getElementById("chevronBtn").classList.remove("open");
+  document.getElementById("concordanceModal").classList.add("open");
+  document.getElementById("concordanceInput").focus();
+}
+
+function closeConcordanceModal() {
+  document.getElementById("concordanceModal").classList.remove("open");
+}
+
+document.getElementById("openConcordanceBtn").addEventListener("click", openConcordanceModal);
+document.getElementById("concordanceClose").addEventListener("click", closeConcordanceModal);
+document.getElementById("concordanceDone").addEventListener("click", closeConcordanceModal);
+document.getElementById("concordanceModal").addEventListener("click", e => {
+  if (e.target.id === "concordanceModal") closeConcordanceModal();
+});
+document.getElementById("concordanceSearchBtn").addEventListener("click", runConcordanceSearch);
+document.getElementById("concordanceInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") runConcordanceSearch();
+});
+
+/* Chain References (data/chains.json + personal bookmark tags) */
+function getMergedChains() {
+  const merged = {};
+  if (chainsDataCache && typeof chainsDataCache === "object") {
+    Object.entries(chainsDataCache).forEach(([key, val]) => {
+      if (val && Array.isArray(val.verses) && val.verses.length) {
+        merged[key] = { title: val.title || key, verses: val.verses, source: "static" };
+      }
+    });
+  }
+  const tagMap = new Map();
+  bookmarks.forEach(bm => {
+    const parsedRef = String(bm.ref || "").match(/((?:[1-3]\s*)?[A-Za-z]+(?:\s+of\s+[A-Za-z]+)?\s+\d+(?::\d+(?:[-–]\d+)?)?)/);
+    if (!parsedRef) return;
+    (bm.tags || []).forEach(tag => {
+      const k = `tag_${tag}`;
+      if (!tagMap.has(k)) tagMap.set(k, { title: `#${tag} (Saved)`, verses: [], source: "tag" });
+      if (!tagMap.get(k).verses.includes(parsedRef[1])) tagMap.get(k).verses.push(parsedRef[1]);
+    });
+  });
+  tagMap.forEach((v, k) => { merged[k] = v; });
+  return merged;
+}
+
+async function renderChainViewer() {
+  const chains = getMergedChains();
+  const bar = document.getElementById("chainTopicBar");
+  const body = document.getElementById("chainViewerBody");
+  const stepLabel = document.getElementById("chainStepLabel");
+  const openLink = document.getElementById("chainOpenReaderLink");
+  const prevBtn = document.getElementById("chainPrevBtn");
+  const nextBtn = document.getElementById("chainNextBtn");
+
+  const keys = Object.keys(chains);
+  if (!keys.length) {
+    bar.innerHTML = "";
+    body.innerHTML = `<p class="fallback-note" style="margin:0;">No chains found yet. Run the builder to generate <code>data/chains.json</code> or tag bookmarks to build personal chains.</p>`;
+    stepLabel.textContent = "0 chains";
+    prevBtn.disabled = true;
+    nextBtn.disabled = true;
+    return;
+  }
+
+  if (!activeChainKey || !chains[activeChainKey]) {
+    activeChainKey = keys[0];
+    activeChainIndex = 0;
+  }
+
+  bar.innerHTML = keys.map(k =>
+    `<button type="button" class="v-chip${k === activeChainKey ? " active" : ""}" style="padding:3px 9px;font-size:11px;" data-chain-key="${escapeHtml(k)}">${escapeHtml(chains[k].title)}</button>`
+  ).join("");
+
+  bar.querySelectorAll("[data-chain-key]").forEach(btn => {
+    btn.onclick = () => {
+      activeChainKey = btn.getAttribute("data-chain-key") || keys[0];
+      activeChainIndex = 0;
+      renderChainViewer();
+    };
+  });
+
+  const chain = chains[activeChainKey];
+  const verses = chain.verses;
+  activeChainIndex = Math.max(0, Math.min(verses.length - 1, activeChainIndex));
+  const currentRef = verses[activeChainIndex];
+
+  stepLabel.textContent = `${activeChainIndex + 1} of ${verses.length}`;
+  prevBtn.disabled = activeChainIndex <= 0;
+  nextBtn.disabled = activeChainIndex >= verses.length - 1;
+  openLink.href = safeUrl(`reading.html?q=${encodeURIComponent(formatChapterFromRef(currentRef))}`);
+
+  body.innerHTML = `
+    <div class="bm-card">
+      <div class="bm-card-top">
+        <span class="bm-card-ref">${escapeHtml(currentRef)}</span>
+        <span class="bm-card-meta">${escapeHtml(chain.title)}</span>
+      </div>
+      <div class="bm-card-note" id="chainVersePreview">Loading ${escapeHtml(selectedVersion)}…</div>
+    </div>
+    <div class="bm-tags-row">${verses.map((v, i) =>
+      `<button type="button" class="bm-preset-chip" style="${i === activeChainIndex ? "background:var(--green);color:#fff;border-color:var(--green);" : ""}" data-chain-idx="${i}">${i + 1}. ${escapeHtml(formatXrefPillText(v))}</button>`
+    ).join("")}</div>
+  `;
+
+  body.querySelectorAll("[data-chain-idx]").forEach(btn => {
+    btn.onclick = () => {
+      activeChainIndex = parseInt(btn.getAttribute("data-chain-idx") || "0", 10);
+      renderChainViewer();
+    };
+  });
+
+  const preview = await fetchModalVersePreview(currentRef, selectedVersion);
+  const previewEl = document.getElementById("chainVersePreview");
+  if (previewEl) {
+    previewEl.innerHTML = preview.html || `Tap "Open Verse" to read ${escapeHtml(currentRef)} in full.`;
+  }
+}
+
+async function openChainsModal() {
+  document.getElementById("navDrawer").classList.remove("open");
+  document.getElementById("chevronBtn").classList.remove("open");
+  if (chainsDataCache === null) {
+    try {
+      const res = await fetch(CHAINS_URL, { cache: "default" });
+      chainsDataCache = res.ok ? await res.json() : {};
+    } catch {
+      chainsDataCache = {};
+    }
+  }
+  document.getElementById("chainsModal").classList.add("open");
+  renderChainViewer();
+}
+
+function closeChainsModal() {
+  document.getElementById("chainsModal").classList.remove("open");
+}
+
+document.getElementById("openChainsBtn").addEventListener("click", openChainsModal);
+document.getElementById("chainsClose").addEventListener("click", closeChainsModal);
+document.getElementById("chainsDone").addEventListener("click", closeChainsModal);
+document.getElementById("chainsModal").addEventListener("click", e => {
+  if (e.target.id === "chainsModal") closeChainsModal();
+});
+document.getElementById("chainPrevBtn").addEventListener("click", () => {
+  if (activeChainIndex > 0) { activeChainIndex -= 1; renderChainViewer(); }
+});
+document.getElementById("chainNextBtn").addEventListener("click", () => {
+  const chains = getMergedChains();
+  const len = chains[activeChainKey]?.verses?.length || 0;
+  if (activeChainIndex < len - 1) { activeChainIndex += 1; renderChainViewer(); }
 });
 
 const params = new URLSearchParams(window.location.search);
@@ -3404,6 +3712,9 @@ window.addEventListener("pageshow", () => {
   syncXrefLabelToggle();
   updateBookmarkBadge();
   refreshBookmarkButtons();
+  if (document.getElementById("chainsModal").classList.contains("open")) {
+    renderChainViewer();
+  }
   const saved = localStorage.getItem(XREF_VERSION_KEY) || localStorage.getItem(VERSION_KEY) || "KJV";
   if (saved !== selectedVersion) {
     selectedVersion = saved;
