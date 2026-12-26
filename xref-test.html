@@ -460,6 +460,8 @@
 
 <script>
 const XREFS_URL = "./data/xrefs.json";
+const XREF_VERSION_KEY = "parasha_xref_version";
+const ALLOWED_VERSIONS = new Set(["KJV", "ESV", "LEB", "NIV", "CJB", "TLV"]);
 const PROXY_BASE = "https://calm-lab-82e3.rjacobp.workers.dev/?url=";
 
 const BOOK_ALIASES = [
@@ -498,6 +500,25 @@ const resultsWrap = document.getElementById("resultsWrap");
 
 let activeIndex = -1;
 
+function loadSavedVersion() {
+  try {
+    const saved = localStorage.getItem(XREF_VERSION_KEY);
+    return saved && ALLOWED_VERSIONS.has(saved) ? saved : "KJV";
+  } catch {
+    return "KJV";
+  }
+}
+
+function saveVersion(version) {
+  try {
+    if (ALLOWED_VERSIONS.has(version)) {
+      localStorage.setItem(XREF_VERSION_KEY, version);
+    }
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
+
 function escapeHtml(str) {
   return String(str || "")
     .replace(/&/g, "&amp;")
@@ -525,7 +546,6 @@ function normalizeRef(raw) {
 function resolveAvailableVerse(raw) {
   const norm = normalizeRef(raw);
   if (exactKeyMap.has(norm)) return exactKeyMap.get(norm);
-  // Handle range keys like "Genesis 1:1-2" or verse-range targets if present
   const head = norm.split("-")[0].trim();
   return exactKeyMap.get(head) || null;
 }
@@ -794,6 +814,7 @@ async function runLookup(rawRef) {
 }
 
 async function init() {
+  versionSelect.value = loadSavedVersion();
   try {
     const res = await fetch(XREFS_URL, { cache: "default" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -882,6 +903,7 @@ document.querySelectorAll(".quick-pill").forEach(pill => {
 });
 
 versionSelect.addEventListener("change", () => {
+  saveVersion(versionSelect.value);
   if (resolveAvailableVerse(verseInput.value)) {
     runLookup(verseInput.value);
   }
