@@ -28,6 +28,9 @@
     --hl-pink: #fde7ec;
     --hl-cyan: #7cf0ff;
     --reader-size: 17px;
+    --tab-torah: #7ed9d0;
+    --tab-haftarah: #f6b29a;
+    --tab-apostolic: #e2b8f5;
   }
 
   * {
@@ -253,15 +256,15 @@
 
   .jump-tabs {
     display: flex;
-    align-items: center;
-    background: rgba(70, 90, 104, 0.94);
+    align-items: stretch;
+    background: rgba(54, 72, 84, 0.96);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     color: #ffffff;
     margin: 0;
-    padding: 8px 6px;
+    padding: 0 4px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
   }
 
   .jump-tabs.hidden {
@@ -269,15 +272,18 @@
   }
 
   .jump-tab {
+    position: relative;
     flex: 1;
     min-width: 0;
     border: none;
+    border-bottom: 3px solid transparent;
     background: transparent;
-    color: #ffffff;
+    color: rgba(255, 255, 255, 0.72);
     text-align: left;
-    padding: 2px 8px;
-    border-right: 1px solid rgba(255, 255, 255, 0.3);
+    padding: 8px 8px 9px;
+    border-right: 1px solid rgba(255, 255, 255, 0.18);
     cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
   }
 
   .jump-tab:last-of-type {
@@ -285,24 +291,57 @@
   }
 
   .jump-tab .label {
-    display: block;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     font-size: 13px;
     font-weight: 700;
     margin-bottom: 2px;
   }
 
-  .jump-tab.torah .label { color: #7ed9d0; }
-  .jump-tab.haftarah .label { color: #f6b29a; }
-  .jump-tab.apostolic .label { color: #e2b8f5; }
+  .jump-tab .label::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: currentColor;
+    opacity: 0;
+    transform: scale(0.4);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    flex-shrink: 0;
+  }
+
+  .jump-tab.torah .label { color: var(--tab-torah); }
+  .jump-tab.haftarah .label { color: var(--tab-haftarah); }
+  .jump-tab.apostolic .label { color: var(--tab-apostolic); }
 
   .jump-tab .ref {
     display: block;
     font-size: 11px;
-    color: #f3f4f6;
+    color: rgba(243, 244, 246, 0.78);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
+
+  .jump-tab.is-active {
+    background: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+  }
+
+  .jump-tab.is-active .label::before {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .jump-tab.is-active .ref {
+    color: #ffffff;
+    font-weight: 600;
+  }
+
+  .jump-tab.torah.is-active { border-bottom-color: var(--tab-torah); }
+  .jump-tab.haftarah.is-active { border-bottom-color: var(--tab-haftarah); }
+  .jump-tab.apostolic.is-active { border-bottom-color: var(--tab-apostolic); }
 
   .nav-drawer {
     display: none;
@@ -414,7 +453,7 @@
   .section-card {
     padding: 20px 18px 18px;
     border-bottom: 8px solid #f1f5f4;
-    scroll-margin-top: 62px;
+    scroll-margin-top: 112px;
   }
 
   .section-card:last-child {
@@ -1280,16 +1319,16 @@
       </div>
     </div>
 
-    <div class="jump-tabs hidden" id="jumpTabs">
-      <button class="jump-tab torah" type="button" data-target="section-torah">
+    <div class="jump-tabs hidden" id="jumpTabs" role="tablist" aria-label="Reading sections">
+      <button class="jump-tab torah is-active" type="button" data-section="torah" data-target="section-torah" aria-current="true">
         <span class="label">Torah</span>
         <span class="ref" id="tabTorahRef">-</span>
       </button>
-      <button class="jump-tab haftarah" type="button" data-target="section-haftarah">
+      <button class="jump-tab haftarah" type="button" data-section="haftarah" data-target="section-haftarah" aria-current="false">
         <span class="label">Haftarah</span>
         <span class="ref" id="tabHaftarahRef">-</span>
       </button>
-      <button class="jump-tab apostolic" type="button" data-target="section-apostolic">
+      <button class="jump-tab apostolic" type="button" data-section="apostolic" data-target="section-apostolic" aria-current="false">
         <span class="label">Apostolic</span>
         <span class="ref" id="tabApostolicRef">-</span>
       </button>
@@ -2077,6 +2116,75 @@ let toastTimer = null;
 let selectionModeActive = false;
 const selectedVerses = new Map();
 
+let activeReadingSection = "torah";
+let sectionObserver = null;
+let jumpScrollLockTimer = null;
+let isJumpScrolling = false;
+
+function setActiveReadingSection(sectionKey) {
+  const valid = ["torah", "haftarah", "apostolic"].includes(sectionKey) ? sectionKey : "torah";
+  activeReadingSection = valid;
+  document.querySelectorAll(".jump-tab").forEach(btn => {
+    const isActive = btn.dataset.section === valid;
+    btn.classList.toggle("is-active", isActive);
+    btn.setAttribute("aria-current", isActive ? "true" : "false");
+  });
+}
+
+function disconnectSectionObserver() {
+  if (sectionObserver) {
+    sectionObserver.disconnect();
+    sectionObserver = null;
+  }
+}
+
+function setupSectionObserver() {
+  disconnectSectionObserver();
+  if (searchQuery || !("IntersectionObserver" in window)) return;
+
+  const sectionEls = ["torah", "haftarah", "apostolic"]
+    .map(key => document.getElementById(`section-${key}`))
+    .filter(Boolean);
+  if (!sectionEls.length) return;
+
+  const visibleSections = new Map();
+
+  sectionObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      const key = entry.target.dataset.section;
+      if (!key) return;
+      if (entry.isIntersecting) {
+        visibleSections.set(key, entry.boundingClientRect.top);
+      } else {
+        visibleSections.delete(key);
+      }
+    });
+
+    if (isJumpScrolling) return;
+
+    if (visibleSections.size) {
+      const topKey = Array.from(visibleSections.entries())
+        .sort((a, b) => Math.abs(a[1] - 112) - Math.abs(b[1] - 112))[0][0];
+      setActiveReadingSection(topKey);
+      return;
+    }
+
+    const headerOffset = (document.getElementById("topChrome")?.offsetHeight || 112) + 8;
+    let currentKey = "torah";
+    sectionEls.forEach(el => {
+      if (el.getBoundingClientRect().top <= headerOffset) {
+        currentKey = el.dataset.section || currentKey;
+      }
+    });
+    setActiveReadingSection(currentKey);
+  }, {
+    rootMargin: "-112px 0px -55% 0px",
+    threshold: [0, 0.1]
+  });
+
+  sectionEls.forEach(el => sectionObserver.observe(el));
+}
+
 function extractPlainVerseText(span) {
   const clone = span.cloneNode(true);
   clone.querySelectorAll(".chap-num-big, .verse-num, .xref").forEach(n => n.remove());
@@ -2784,6 +2892,7 @@ function wireSectionActions(card) {
 }
 
 function renderSearchSection(query) {
+  disconnectSectionObserver();
   clearSelectedVerses();
   const container = document.getElementById("sectionsContainer");
   container.innerHTML = "";
@@ -2839,6 +2948,7 @@ function renderSections() {
     const card = document.createElement("section");
     card.className = "section-card";
     card.id = `section-${part.key}`;
+    card.dataset.section = part.key;
     const chButtons = extractChapterButtons(part.ref)
       .map(b => `<a class="ch-pill" href="reading.html?q=${encodeURIComponent(`${b.book} ${b.ch}`)}">${escapeHtml(b.label)}</a>`)
       .join("");
@@ -2869,6 +2979,8 @@ function renderSections() {
     fetchPassageText(part.key, part.ref, versesWrap);
   });
 
+  setActiveReadingSection(activeReadingSection);
+  setupSectionObserver();
   refreshBookmarkButtons();
 }
 
@@ -2960,11 +3072,18 @@ document.getElementById("fontPlus").addEventListener("click", () => applyFontSiz
 
 document.querySelectorAll(".jump-tab").forEach(btn => {
   btn.addEventListener("click", () => {
+    const sectionKey = btn.dataset.section || "torah";
     const el = document.getElementById(btn.dataset.target);
     if (el) {
+      setActiveReadingSection(sectionKey);
       document.getElementById("navDrawer").classList.remove("open");
       document.getElementById("chevronBtn").classList.remove("open");
+      isJumpScrolling = true;
+      clearTimeout(jumpScrollLockTimer);
       el.scrollIntoView({ behavior: "smooth", block: "start" });
+      jumpScrollLockTimer = setTimeout(() => {
+        isJumpScrolling = false;
+      }, 750);
     }
   });
 });
