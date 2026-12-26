@@ -1540,19 +1540,19 @@ function expandBookName(ref) {
   const clean = String(ref || "").replace(/\(E\)/gi, "").trim();
   const map = [
     [/^Gen(?:\.|\b)/i, "Genesis"], [/^Ex(?:od)?(?:\.|\b)/i, "Exodus"], [/^Lev(?:\.|\b)/i, "Leviticus"],
-    [/^Num(?:\.|\b)/i, "Numbers"], [/^Deut(?:\.|\b)/i, "Deuteronomy"], [/^Josh(?:\.|\b)/i, "Joshua"],
+    [/^Nu(?:m)?(?:\.|\b)/i, "Numbers"], [/^Deut(?:\.|\b)/i, "Deuteronomy"], [/^Josh(?:\.|\b)/i, "Joshua"],
     [/^Judg(?:\.|\b)/i, "Judges"], [/^1\s*(?:Sam|Sa)(?:\.|\b)/i, "1 Samuel"], [/^2\s*(?:Sam|Sa)(?:\.|\b)/i, "2 Samuel"],
     [/^1\s*(?:Ki|Kin|Kgs|Kings)(?:\.|\b)/i, "1 Kings"], [/^2\s*(?:Ki|Kin|Kgs|Kings)(?:\.|\b)/i, "2 Kings"],
     [/^1\s*(?:Chr|Chron)(?:\.|\b)/i, "1 Chronicles"], [/^2\s*(?:Chr|Chron)(?:\.|\b)/i, "2 Chronicles"],
-    [/^Neh(?:\.|\b)/i, "Nehemiah"], [/^Esth(?:\.|\b)/i, "Esther"], [/^Ps(?:alms?|a)?(?:\.|\b)/i, "Psalms"],
-    [/^Pr(?:ov|o)(?:\.|\b)/i, "Proverbs"], [/^Ecc(?:l|les)?(?:\.|\b)/i, "Ecclesiastes"], [/^Isa(?:\.|\b)/i, "Isaiah"],
-    [/^Jer(?:\.|\b)/i, "Jeremiah"], [/^Lam(?:\.|\b)/i, "Lamentations"], [/^Ezek(?:\.|\b)/i, "Ezekiel"],
-    [/^Dan(?:\.|\b)/i, "Daniel"], [/^Hos(?:\.|\b)/i, "Hosea"], [/^Obad(?:\.|\b)/i, "Obadiah"],
-    [/^Mic(?:\.|\b)/i, "Micah"], [/^Nah(?:\.|\b)/i, "Nahum"], [/^Hab(?:\.|\b)/i, "Habakkuk"],
-    [/^Zeph(?:\.|\b)/i, "Zephaniah"], [/^Hag(?:\.|\b)/i, "Haggai"], [/^Zech(?:\.|\b)/i, "Zechariah"],
-    [/^Mal(?:\.|\b)/i, "Malachi"], [/^Matt(?:\.|\b)/i, "Matthew"], [/^Mk(?:\.|\b)/i, "Mark"],
-    [/^Lk(?:\.|\b)/i, "Luke"], [/^Joh(?:n)?(?:\.|\b)/i, "John"], [/^Rom(?:\.|\b)/i, "Romans"],
-    [/^1\s*(?:Cor|Co)(?:\.|\b)/i, "1 Corinthians"], [/^2\s*(?:Cor|Co)(?:\.|\b)/i, "2 Corinthians"],
+    [/^Ezr(?:\.|\b)/i, "Ezra"], [/^Neh(?:\.|\b)/i, "Nehemiah"], [/^Esth(?:\.|\b)/i, "Esther"],
+    [/^Ps(?:alms?|a)?(?:\.|\b)/i, "Psalms"], [/^Pr(?:ov|o)(?:\.|\b)/i, "Proverbs"], [/^Ecc(?:l|les)?(?:\.|\b)/i, "Ecclesiastes"],
+    [/^Isa(?:\.|\b)/i, "Isaiah"], [/^Jer(?:\.|\b)/i, "Jeremiah"], [/^Lam(?:\.|\b)/i, "Lamentations"],
+    [/^Ezek(?:\.|\b)/i, "Ezekiel"], [/^Dan(?:\.|\b)/i, "Daniel"], [/^Hos(?:\.|\b)/i, "Hosea"],
+    [/^Obad(?:\.|\b)/i, "Obadiah"], [/^Mic(?:\.|\b)/i, "Micah"], [/^Nah(?:\.|\b)/i, "Nahum"],
+    [/^Hab(?:\.|\b)/i, "Habakkuk"], [/^Zeph(?:\.|\b)/i, "Zephaniah"], [/^Hag(?:\.|\b)/i, "Haggai"],
+    [/^Zech(?:\.|\b)/i, "Zechariah"], [/^Mal(?:\.|\b)/i, "Malachi"], [/^Matt(?:\.|\b)/i, "Matthew"],
+    [/^Mk(?:\.|\b)/i, "Mark"], [/^Lk(?:\.|\b)/i, "Luke"], [/^Joh(?:n)?(?:\.|\b)/i, "John"],
+    [/^Rom(?:\.|\b)/i, "Romans"], [/^1\s*(?:Cor|Co)(?:\.|\b)/i, "1 Corinthians"], [/^2\s*(?:Cor|Co)(?:\.|\b)/i, "2 Corinthians"],
     [/^Gal(?:\.|\b)/i, "Galatians"], [/^Eph(?:\.|\b)/i, "Ephesians"], [/^Phil(?:\.|\b)/i, "Philippians"],
     [/^Col(?:\.|\b)/i, "Colossians"], [/^1\s*Thess(?:\.|\b)/i, "1 Thessalonians"], [/^2\s*Thess(?:\.|\b)/i, "2 Thessalonians"],
     [/^1\s*Tim(?:\.|\b)/i, "1 Timothy"], [/^2\s*(?:Tim|Ti)(?:\.|\b)/i, "2 Timothy"], [/^Tit(?:\.|\b)/i, "Titus"],
@@ -2212,7 +2212,13 @@ async function openXrefModal(sourceLabel, refs, isCachedSource, xrefIndexInVerse
 
       if (!isLookup && nestedSlot) {
         const staticNested = staticMap.get(normalizeStaticXrefKey(ref)) || [];
-        const nestedRefs = expandXrefList(staticNested.length ? staticNested : preview.nested, ref).slice(0, 8);
+        const blocked = new Set([
+          normalizeVerseKey(ref),
+          normalizeVerseKey(expandedSource)
+        ]);
+        const nestedRefs = expandXrefList(staticNested.length ? staticNested : preview.nested, ref)
+          .filter(sub => !blocked.has(normalizeVerseKey(sub)))
+          .slice(0, 8);
         if (nestedRefs.length) {
           const pillsHtml = nestedRefs.map(sub =>
             `<button type="button" class="xref-pill-btn" data-xref-drill="${escapeHtml(normalizeDrillRef(sub))}">${escapeHtml(sub)}</button>`
