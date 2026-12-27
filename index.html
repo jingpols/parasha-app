@@ -644,8 +644,13 @@
     align-items: center;
   }
 
+  .conc-mini-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
   .concordance-body {
-    max-height: 260px;
+    max-height: 320px;
     overflow-y: auto;
     padding: 8px 12px;
   }
@@ -1144,6 +1149,7 @@
           <input type="checkbox" id="filterParashaByConc" checked>
           <span>Filter Parasha</span>
         </label>
+        <button type="button" class="conc-mini-btn" id="retryHintsBtn" title="Retry loading verse hints">Retry hints</button>
         <a class="conc-mini-btn" id="openReadingConcLink" href="reading.html">Open Reader</a>
         <button type="button" class="conc-mini-btn" id="clearConcordanceBtn">Clear</button>
       </div>
@@ -1337,6 +1343,7 @@ let concLookupSeq = 0;
 const shardCache = new Map();
 const queryMemoryCache = new Map();
 const verseHintCache = new Map();
+const verseChapterCache = new Map();
 let fullConcordanceCache = null;
 
 let concordanceState = {
@@ -1403,10 +1410,10 @@ function stripTags(html) {
 
 function truncateWordBoundary(text, maxLen = 120) {
   const clean = String(text || "").trim();
-  if (clean.length <= maxLen) return clean;
+  if (clean.length <= maxLen) return clean.replace(/[.…]{2,}$/g, "…");
   const slice = clean.slice(0, maxLen);
   const lastSpace = slice.lastIndexOf(" ");
-  const cut = lastSpace > 40 ? slice.slice(0, lastSpace) : slice.trimEnd();
+  const cut = (lastSpace > 40 ? slice.slice(0, lastSpace) : slice.trimEnd()).replace(/[.…]+$/g, "");
   return `${cut}…`;
 }
 
@@ -1828,12 +1835,47 @@ function highlightHint(text, term) {
   return safe.replace(new RegExp(`(${clean}[a-z]*)`, "gi"), "<mark>$1</mark>");
 }
 
+async function loadChapterVerses(bookId, chapter, versionCode) {
+  const ver = versionCode || "KJV";
+  const key = `${ver}:${bookId}:${chapter}`;
+  if (verseChapterCache.has(key)) return verseChapterCache.get(key);
+
+  const url = `https://bolls.life/get-text/${encodeURIComponent(ver)}/${bookId}/${chapter}/`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5500);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return null;
+    const rows = await res.json();
+    if (!Array.isArray(rows)) return null;
+    const map = new Map();
+    rows.forEach(r => {
+      const vNum = Number(r.verse);
+      const txt = stripTags(r.text || "");
+      if (vNum && txt) map.set(vNum, txt);
+    });
+    verseChapterCache.set(key, map);
+    return map;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function fetchVerseHintOnce(refStr, versionCode) {
   const parsed = parseVerseRef(refStr);
   if (!parsed) return "";
   const ver = versionCode || "KJV";
   const key = `${ver}:${parsed.bookId}:${parsed.chapter}:${parsed.verse}`;
   if (verseHintCache.has(key)) return verseHintCache.get(key);
+
+  const chapterMap = await loadChapterVerses(parsed.bookId, parsed.chapter, ver);
+  if (chapterMap && chapterMap.has(parsed.verse)) {
+    const hint = truncateWordBoundary(chapterMap.get(parsed.verse), 120);
+    verseHintCache.set(key, hint);
+    return hint;
+  }
 
   const url = `https://bolls.life/get-verse/${encodeURIComponent(ver)}/${parsed.bookId}/${parsed.chapter}/${parsed.verse}/`;
   const controller = new AbortController();
@@ -2110,11 +2152,66 @@ async function runConcordanceLookup(term) {
   renderConcordancePanelUI(term, concordanceState);
 }
 
+function hydrateConcordanceHints(term, state, { forceRetry = false } = {}) {
+  const bodyEl = document.getElementById("concordanceBody");
+  const retryBtn = document.getElementById("retryHintsBtn");
+  const seq = state.seq;
+
+  const queue = state.hits
+    .map((h, i) => ({ h, i, parsed: parseVerseRef(h.ref) }))
+    .filter(({ h, parsed }) => parsed && (forceRetry || !h.text));
+
+  if (!queue.length) return;
+
+  if (retryBtn) retryBtn.disabled = true;
+
+  let cursor = 0;
+  const workerCount = Math.min(4, queue.length);
+  const versionAtStart = selectedVersion;
+  let activeWorkers = workerCount;
+
+  async function runWorker() {
+    try {
+      while (cursor < queue.length) {
+        if (seq !== concLookupSeq || concordanceState.term !== term) return;
+        const item = queue[cursor++];
+        if (forceRetry) {
+          const k = `${versionAtStart}:${item.parsed.bookId}:${item.parsed.chapter}:${item.parsed.verse}`;
+          const ck = `${versionAtStart}:${item.parsed.bookId}:${item.parsed.chapter}`;
+          verseHintCache.delete(k);
+          verseChapterCache.delete(ck);
+        }
+        const hint = await fetchVerseHint(item.h.ref, versionAtStart);
+        if (seq !== concLookupSeq || concordanceState.term !== term) return;
+        const el = bodyEl.querySelector(`[data-hint-idx="${item.i}"]`);
+        if (!el) continue;
+        if (hint) {
+          item.h.text = hint;
+          el.classList.remove("fallback");
+          el.innerHTML = highlightHint(hint, term);
+        } else if (!item.h.text) {
+          el.classList.add("fallback");
+          el.textContent = "Tap to open verse";
+        }
+        await new Promise(r => setTimeout(r, 60));
+      }
+    } finally {
+      activeWorkers--;
+      if (activeWorkers === 0 && retryBtn && seq === concLookupSeq) {
+        retryBtn.disabled = false;
+      }
+    }
+  }
+
+  for (let w = 0; w < workerCount; w++) {
+    runWorker();
+  }
+}
+
 function renderConcordancePanelUI(term, state) {
   const titleEl = document.getElementById("concordanceTitle");
   const bodyEl = document.getElementById("concordanceBody");
   const badgeText = state.sourceLabel ? ` · ${state.sourceLabel}` : "";
-  const seq = state.seq;
 
   titleEl.innerHTML = `Concordance: "${escHtml(term)}" (${state.hits.length} hits)<span class="concordance-source">${escHtml(badgeText)}</span>`;
 
@@ -2124,10 +2221,16 @@ function renderConcordancePanelUI(term, state) {
   }
 
   bodyEl.innerHTML = state.hits.map((h, i) => {
-    const canHydrate = !h.text && i < 12 && parseVerseRef(h.ref);
-    const hintHtml = h.text
-      ? `<div class="conc-hit-text">${highlightHint(h.text, term)}</div>`
-      : canHydrate
+    const parsed = parseVerseRef(h.ref);
+    const cachedHint = (!h.text && parsed)
+      ? verseHintCache.get(`${selectedVersion}:${parsed.bookId}:${parsed.chapter}:${parsed.verse}`)
+      : "";
+    const finalText = h.text || cachedHint || "";
+    if (finalText) h.text = finalText;
+
+    const hintHtml = finalText
+      ? `<div class="conc-hit-text" data-hint-idx="${i}">${highlightHint(finalText, term)}</div>`
+      : parsed
         ? `<div class="conc-hit-text" data-hint-idx="${i}">Loading ${escHtml(selectedVersion)} hint…</div>`
         : `<div class="conc-hit-text fallback">Tap to open verse</div>`;
     return `
@@ -2138,38 +2241,7 @@ function renderConcordancePanelUI(term, state) {
     `;
   }).join("");
 
-  const queue = state.hits
-    .slice(0, 12)
-    .map((h, i) => ({ h, i }))
-    .filter(({ h }) => !h.text && parseVerseRef(h.ref));
-
-  if (!queue.length) return;
-
-  let cursor = 0;
-  const workerCount = Math.min(3, queue.length);
-  const versionAtStart = selectedVersion;
-
-  async function runWorker() {
-    while (cursor < queue.length) {
-      if (seq !== concLookupSeq || concordanceState.term !== term) return;
-      const item = queue[cursor++];
-      const hint = await fetchVerseHint(item.h.ref, versionAtStart);
-      if (seq !== concLookupSeq || concordanceState.term !== term) return;
-      const el = bodyEl.querySelector(`[data-hint-idx="${item.i}"]`);
-      if (!el) continue;
-      if (hint) {
-        item.h.text = hint;
-        el.innerHTML = highlightHint(hint, term);
-      } else {
-        el.classList.add("fallback");
-        el.textContent = "Tap to open verse";
-      }
-    }
-  }
-
-  for (let w = 0; w < workerCount; w++) {
-    runWorker();
-  }
+  hydrateConcordanceHints(term, state, { forceRetry: false });
 }
 
 function getFilteredReadings() {
@@ -2670,6 +2742,12 @@ document.getElementById("searchBtn").addEventListener("click", async () => {
 
 document.getElementById("filterParashaByConc").addEventListener("change", () => {
   renderReadings();
+});
+
+document.getElementById("retryHintsBtn").addEventListener("click", () => {
+  if (!concordanceState.term || !concordanceState.hits.length) return;
+  showToast("Retrying verse hints…");
+  hydrateConcordanceHints(concordanceState.term, concordanceState, { forceRetry: true });
 });
 
 document.getElementById("clearConcordanceBtn").addEventListener("click", () => {
