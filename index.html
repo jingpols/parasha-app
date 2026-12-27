@@ -432,6 +432,86 @@
     display: inline-flex;
   }
 
+  /* Autocomplete Dropdown */
+  .autocomplete-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 30;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+    max-height: 290px;
+    overflow-y: auto;
+    display: none;
+  }
+
+  .autocomplete-menu.open {
+    display: block;
+  }
+
+  .autocomplete-item {
+    width: 100%;
+    border: none;
+    border-bottom: 1px solid #f1f5f9;
+    background: transparent;
+    padding: 10px 12px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--text);
+  }
+
+  .autocomplete-item:last-child {
+    border-bottom: none;
+  }
+
+  .autocomplete-item:hover,
+  .autocomplete-item.active {
+    background: #eff6ff;
+  }
+
+  .autocomplete-main {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+
+  .autocomplete-sub {
+    font-size: 12px;
+    color: #6b7280;
+    flex-shrink: 0;
+  }
+
+  .autocomplete-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 12px 10px;
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+  }
+
+  .chapter-chip {
+    border: 1px solid #bfdbfe;
+    background: #ffffff;
+    color: var(--blue-dark);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .chapter-chip:hover {
+    background: #dbeafe;
+  }
+
   .search-btn {
     width: 58px;
     height: 46px;
@@ -500,6 +580,116 @@
 
   @keyframes parashaSpin {
     to { transform: rotate(360deg); }
+  }
+
+  /* Concordance Panel */
+  .concordance-panel {
+    display: none;
+    margin: 0 12px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    overflow: hidden;
+  }
+
+  .concordance-panel.open {
+    display: block;
+  }
+
+  .concordance-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    background: #eef2ff;
+    border-bottom: 1px solid #dbeafe;
+  }
+
+  .concordance-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--navy);
+  }
+
+  .concordance-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .conc-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #1e3a8a;
+    cursor: pointer;
+  }
+
+  .conc-mini-btn {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .concordance-body {
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 8px 12px;
+  }
+
+  .conc-hit {
+    display: block;
+    padding: 7px 0;
+    border-bottom: 1px solid #e2e8f0;
+    text-decoration: none;
+    color: var(--text);
+  }
+
+  .conc-hit:last-child {
+    border-bottom: none;
+  }
+
+  .conc-hit-ref {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--blue-dark);
+  }
+
+  .conc-hit-text {
+    font-size: 12.5px;
+    color: #475569;
+    margin-top: 2px;
+    line-height: 1.35;
+  }
+
+  .conc-note {
+    font-size: 12.5px;
+    color: #475569;
+    padding: 4px 0;
+    line-height: 1.4;
+  }
+
+  .parasha-hit-badge {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 8px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #dbeafe;
+    color: #1d4ed8;
+    font-size: 11.5px;
+    font-weight: 700;
+    vertical-align: middle;
   }
 
   /* Readings List */
@@ -915,10 +1105,11 @@
         id="searchInput"
         class="search-input"
         type="text"
-        placeholder="Enter Bible verse (e.g. John ...)"
+        placeholder="Book/chapter (Joh 10) or keyword (Baptism)..."
         autocomplete="off"
       >
       <button id="clearSearchBtn" class="clear-btn" type="button" aria-label="Clear search">&times;</button>
+      <div id="autocompleteMenu" class="autocomplete-menu" role="listbox" aria-label="Bible book suggestions"></div>
     </div>
     <button id="searchBtn" class="search-btn" type="button" aria-label="Search">
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg>
@@ -932,6 +1123,20 @@
       <span>Reload</span>
     </button>
   </div>
+
+  <section class="concordance-panel" id="concordancePanel" aria-live="polite">
+    <div class="concordance-head">
+      <span class="concordance-title" id="concordanceTitle">Concordance</span>
+      <div class="concordance-controls">
+        <label class="conc-toggle">
+          <input type="checkbox" id="filterParashaByConc" checked>
+          <span>Filter Parasha</span>
+        </label>
+        <button type="button" class="conc-mini-btn" id="clearConcordanceBtn">Clear</button>
+      </div>
+    </div>
+    <div class="concordance-body" id="concordanceBody"></div>
+  </section>
 
   <ul class="reading-list" id="readingList">
     <li class="empty-state">Loading readings...</li>
@@ -1025,6 +1230,72 @@ const READINGS_CACHE_KEY = "parasha_readings_cache_v1";
 const VERSIONS_CACHE_KEY = "parasha_versions_cache_v1";
 const DATA_CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 7;
 
+const BIBLE_BOOKS = [
+  { name: "Genesis", aliases: ["gen", "ge", "gn"], chapters: 50 },
+  { name: "Exodus", aliases: ["ex", "exo", "exod"], chapters: 40 },
+  { name: "Leviticus", aliases: ["lev", "le", "lv"], chapters: 27 },
+  { name: "Numbers", aliases: ["num", "nu", "nm"], chapters: 36 },
+  { name: "Deuteronomy", aliases: ["deut", "dt", "de"], chapters: 34 },
+  { name: "Joshua", aliases: ["josh", "jos"], chapters: 24 },
+  { name: "Judges", aliases: ["judg", "jdg"], chapters: 21 },
+  { name: "Ruth", aliases: ["ru", "rth"], chapters: 4 },
+  { name: "1 Samuel", aliases: ["1 sam", "1sa", "1sm"], chapters: 31 },
+  { name: "2 Samuel", aliases: ["2 sam", "2sa", "2sm"], chapters: 24 },
+  { name: "1 Kings", aliases: ["1 ki", "1kgs", "1ki"], chapters: 22 },
+  { name: "2 Kings", aliases: ["2 ki", "2kgs", "2ki"], chapters: 25 },
+  { name: "1 Chronicles", aliases: ["1 chr", "1ch"], chapters: 29 },
+  { name: "2 Chronicles", aliases: ["2 chr", "2ch"], chapters: 36 },
+  { name: "Ezra", aliases: ["ezr"], chapters: 10 },
+  { name: "Nehemiah", aliases: ["neh"], chapters: 13 },
+  { name: "Esther", aliases: ["est", "esth"], chapters: 10 },
+  { name: "Psalms", aliases: ["ps", "psa", "psalm"], chapters: 150 },
+  { name: "Proverbs", aliases: ["prov", "pr", "pro"], chapters: 31 },
+  { name: "Ecclesiastes", aliases: ["eccl", "ecc"], chapters: 12 },
+  { name: "Isaiah", aliases: ["isa", "is"], chapters: 66 },
+  { name: "Jeremiah", aliases: ["jer", "je"], chapters: 52 },
+  { name: "Lamentations", aliases: ["lam"], chapters: 5 },
+  { name: "Ezekiel", aliases: ["ezek", "eze"], chapters: 48 },
+  { name: "Daniel", aliases: ["dan", "da"], chapters: 12 },
+  { name: "Hosea", aliases: ["hos"], chapters: 14 },
+  { name: "Joel", aliases: ["joe"], chapters: 3 },
+  { name: "Amos", aliases: ["am"], chapters: 9 },
+  { name: "Obadiah", aliases: ["obad", "ob"], chapters: 1 },
+  { name: "Jonah", aliases: ["jon"], chapters: 4 },
+  { name: "Micah", aliases: ["mic"], chapters: 7 },
+  { name: "Nahum", aliases: ["nah"], chapters: 3 },
+  { name: "Habakkuk", aliases: ["hab"], chapters: 3 },
+  { name: "Zephaniah", aliases: ["zeph"], chapters: 3 },
+  { name: "Haggai", aliases: ["hag"], chapters: 2 },
+  { name: "Zechariah", aliases: ["zech", "zec"], chapters: 14 },
+  { name: "Malachi", aliases: ["mal"], chapters: 4 },
+  { name: "Matthew", aliases: ["matt", "mt"], chapters: 28 },
+  { name: "Mark", aliases: ["mk", "mrk"], chapters: 16 },
+  { name: "Luke", aliases: ["lk", "luk"], chapters: 24 },
+  { name: "John", aliases: ["joh", "jhn", "jn"], chapters: 21 },
+  { name: "Acts", aliases: ["ac", "act"], chapters: 28 },
+  { name: "Romans", aliases: ["rom", "ro"], chapters: 16 },
+  { name: "1 Corinthians", aliases: ["1 cor", "1co"], chapters: 16 },
+  { name: "2 Corinthians", aliases: ["2 cor", "2co"], chapters: 13 },
+  { name: "Galatians", aliases: ["gal"], chapters: 6 },
+  { name: "Ephesians", aliases: ["eph"], chapters: 6 },
+  { name: "Philippians", aliases: ["phil", "php"], chapters: 4 },
+  { name: "Colossians", aliases: ["col"], chapters: 4 },
+  { name: "1 Thessalonians", aliases: ["1 thess", "1th"], chapters: 5 },
+  { name: "2 Thessalonians", aliases: ["2 thess", "2th"], chapters: 3 },
+  { name: "1 Timothy", aliases: ["1 tim", "1ti"], chapters: 6 },
+  { name: "2 Timothy", aliases: ["2 tim", "2ti"], chapters: 4 },
+  { name: "Titus", aliases: ["tit"], chapters: 3 },
+  { name: "Philemon", aliases: ["philem", "phm"], chapters: 1 },
+  { name: "Hebrews", aliases: ["heb"], chapters: 13 },
+  { name: "James", aliases: ["jas", "jms"], chapters: 5 },
+  { name: "1 Peter", aliases: ["1 pet", "1pe"], chapters: 5 },
+  { name: "2 Peter", aliases: ["2 pet", "2pe"], chapters: 3 },
+  { name: "1 John", aliases: ["1 jn", "1jo"], chapters: 5 },
+  { name: "2 John", aliases: ["2 jn", "2jo"], chapters: 1 },
+  { name: "3 John", aliases: ["3 jn", "3jo"], chapters: 1 },
+  { name: "Revelation", aliases: ["rev"], chapters: 22 }
+];
+
 let readings = [];
 let versions = [];
 let selectedVersion = localStorage.getItem(VERSION_KEY) || "KJV";
@@ -1032,6 +1303,17 @@ let activeReading = null;
 let editingBookmarkIndex = -1;
 let activeTagFilter = "";
 let toastTimer = null;
+let concordanceCache = null;
+let concordanceState = {
+  term: "",
+  hits: [],
+  hitBookChapters: new Set(),
+  statusMsg: ""
+};
+let autocompleteState = {
+  actions: [],
+  activeIndex: -1
+};
 
 function expandBookName(ref) {
   const clean = String(ref || "").replace(/\(E\)/gi, "").trim();
@@ -1328,22 +1610,303 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove("show"), 1800);
 }
 
+/* --- Autocomplete & Reference Parser --- */
+function parseBibleRefInput(raw) {
+  const q = String(raw || "").trim().toLowerCase().replace(/\s+/g, " ");
+  if (!q) return null;
+  const m = q.match(/^([1-3]?\s*[a-z]+)(?:\s+(\d+)(?::(\d+))?)?$/);
+  if (!m) return null;
+
+  const [, bookPart, chStr, vStr] = m;
+  const matches = BIBLE_BOOKS.filter(b =>
+    b.name.toLowerCase().startsWith(bookPart) ||
+    b.aliases.some(a => a.startsWith(bookPart))
+  );
+  if (!matches.length) return null;
+
+  const exactBook = matches.find(b =>
+    b.name.toLowerCase() === bookPart || b.aliases.includes(bookPart)
+  ) || null;
+
+  return {
+    matches,
+    exactBook,
+    chapter: chStr ? Number(chStr) : null,
+    verse: vStr ? Number(vStr) : null
+  };
+}
+
+function openReadingQuery(query) {
+  try {
+    localStorage.setItem(VERSION_KEY, selectedVersion);
+  } catch {}
+  window.location.href = `reading.html?q=${encodeURIComponent(query.trim())}`;
+}
+
+function hideAutocomplete() {
+  const menu = document.getElementById("autocompleteMenu");
+  menu.classList.remove("open");
+  menu.innerHTML = "";
+  autocompleteState = { actions: [], activeIndex: -1 };
+}
+
+function renderAutocomplete(raw) {
+  const menu = document.getElementById("autocompleteMenu");
+  const parsed = parseBibleRefInput(raw);
+  if (!parsed) {
+    hideAutocomplete();
+    return;
+  }
+
+  const actions = [];
+  let html = "";
+
+  if (parsed.exactBook && parsed.chapter) {
+    const book = parsed.exactBook;
+    const ch = Math.min(Math.max(1, parsed.chapter), book.chapters);
+    const refLabel = `${book.name} ${ch}${parsed.verse ? ":" + parsed.verse : ""}`;
+    actions.push(() => openReadingQuery(refLabel));
+    html += `
+      <button type="button" class="autocomplete-item active" data-idx="0">
+        <span class="autocomplete-main">Open ${escHtml(refLabel)}</span>
+        <span class="autocomplete-sub">${escHtml(selectedVersion)}</span>
+      </button>
+    `;
+
+    const chips = [ch, Math.min(ch + 1, book.chapters), Math.min(ch + 2, book.chapters)]
+      .filter((v, i, arr) => arr.indexOf(v) === i);
+    html += `<div class="autocomplete-chips">`;
+    chips.forEach(c => {
+      const idx = actions.length;
+      actions.push(() => openReadingQuery(`${book.name} ${c}`));
+      html += `<button type="button" class="chapter-chip" data-idx="${idx}">${escHtml(book.name)} ${c}</button>`;
+    });
+    html += `</div>`;
+  } else {
+    const topBooks = parsed.matches.slice(0, 6);
+    topBooks.forEach((book, i) => {
+      const idx = actions.length;
+      actions.push(() => {
+        const inp = document.getElementById("searchInput");
+        inp.value = `${book.name} `;
+        inp.dispatchEvent(new Event("input"));
+        inp.focus();
+      });
+      html += `
+        <button type="button" class="autocomplete-item ${i === 0 ? "active" : ""}" data-idx="${idx}">
+          <span class="autocomplete-main">${escHtml(book.name)}</span>
+          <span class="autocomplete-sub">1–${book.chapters} ch</span>
+        </button>
+      `;
+    });
+
+    const anchorBook = parsed.exactBook || topBooks[0];
+    if (anchorBook) {
+      const quickCh = [1, 3, 10, 23].filter(c => c <= anchorBook.chapters).slice(0, 4);
+      html += `<div class="autocomplete-chips">`;
+      quickCh.forEach(c => {
+        const idx = actions.length;
+        actions.push(() => openReadingQuery(`${anchorBook.name} ${c}`));
+        html += `<button type="button" class="chapter-chip" data-idx="${idx}">${escHtml(anchorBook.name)} ${c}</button>`;
+      });
+      html += `</div>`;
+    }
+  }
+
+  autocompleteState = { actions, activeIndex: 0 };
+  menu.innerHTML = html;
+  menu.classList.add("open");
+
+  menu.querySelectorAll("[data-idx]").forEach(el => {
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const fn = autocompleteState.actions[Number(el.dataset.idx)];
+      hideAutocomplete();
+      if (fn) fn();
+    });
+  });
+}
+
+/* --- Concordance + Parasha Filtering --- */
+function isKeywordConcordanceQuery(raw) {
+  const q = String(raw || "").trim();
+  if (q.length < 3) return false;
+  if (/^\d+$/.test(q)) return false;
+  if (parseBibleRefInput(q)) return false;
+  const matchesParashaTitle = readings.some(r =>
+    `${r.parasha_number} ${r.title}`.toLowerCase().includes(q.toLowerCase())
+  );
+  return !matchesParashaTitle;
+}
+
+async function loadConcordanceIndex() {
+  if (concordanceCache) return concordanceCache;
+  try {
+    const res = await fetch("data/concordance.json", { cache: "default" });
+    if (!res.ok) return null;
+    const json = await res.json();
+    concordanceCache = json;
+    return json;
+  } catch {
+    return null;
+  }
+}
+
+function normalizeToken(term) {
+  return String(term || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "");
+}
+
+function extractBookChaptersFromRef(refStr) {
+  const expanded = expandBookName(refStr);
+  const pairs = new Set();
+  expanded.split(";").forEach(part => {
+    const clean = part.trim();
+    const book = BIBLE_BOOKS.find(b => clean.toLowerCase().startsWith(b.name.toLowerCase()));
+    if (!book) return;
+    const after = clean.slice(book.name.length).trim();
+    const rangeMatch = after.match(/^(\d+)(?:\s*[-–]\s*(\d+))?/);
+    if (!rangeMatch) {
+      for (let c = 1; c <= book.chapters; c++) pairs.add(`${book.name}:${c}`);
+      return;
+    }
+    const startCh = Number(rangeMatch[1]);
+    const endCh = rangeMatch[2] ? Number(rangeMatch[2]) : startCh;
+    for (let c = startCh; c <= Math.min(endCh, book.chapters); c++) {
+      pairs.add(`${book.name}:${c}`);
+    }
+  });
+  return pairs;
+}
+
+function countParashaConcordanceHits(reading, hitBookChapters) {
+  if (!hitBookChapters || !hitBookChapters.size) return 0;
+  const refs = [reading.torah, reading.haftarah, reading.apostolic];
+  let count = 0;
+  refs.forEach(ref => {
+    const pairs = extractBookChaptersFromRef(ref);
+    pairs.forEach(p => {
+      if (hitBookChapters.has(p)) count++;
+    });
+  });
+  return count;
+}
+
+async function runConcordanceLookup(term) {
+  const norm = normalizeToken(term);
+  const panel = document.getElementById("concordancePanel");
+  const titleEl = document.getElementById("concordanceTitle");
+  const bodyEl = document.getElementById("concordanceBody");
+
+  concordanceState = {
+    term,
+    hits: [],
+    hitBookChapters: new Set(),
+    statusMsg: ""
+  };
+
+  if (!norm) {
+    panel.classList.remove("open");
+    return;
+  }
+
+  panel.classList.add("open");
+  titleEl.textContent = `Concordance: "${term}"`;
+  bodyEl.innerHTML = `<div class="conc-note">Searching concordance…</div>`;
+
+  let hits = [];
+  const index = await loadConcordanceIndex();
+
+  if (index && typeof index === "object") {
+    const entries = Array.isArray(index) ? index : Object.values(index);
+    const stem = norm.slice(0, Math.min(norm.length, 5));
+    hits = entries.filter(item => {
+      const k = normalizeToken(item.word || item.term || item.key || "");
+      const txt = String(item.text || item.preview || "").toLowerCase();
+      return (k && (k.startsWith(norm) || k.startsWith(stem))) || txt.includes(term.toLowerCase());
+    }).slice(0, 40).map(item => ({
+      ref: item.ref || `${item.book || ""} ${item.chapter || ""}${item.verse ? ":" + item.verse : ""}`.trim(),
+      book: item.book || "",
+      chapter: Number(item.chapter || 0),
+      text: item.text || item.preview || ""
+    }));
+  } else {
+    // Optional per-shard fallback: data/concordance/<prefix>.json
+    try {
+      const shardRes = await fetch(`data/concordance/${encodeURIComponent(norm.slice(0, 4))}.json`);
+      if (shardRes.ok) {
+        const shard = await shardRes.json();
+        const list = Array.isArray(shard) ? shard : (shard.hits || []);
+        hits = list.slice(0, 40);
+      }
+    } catch {}
+  }
+
+  const hitBookChapters = new Set();
+  hits.forEach(h => {
+    if (h.book && h.chapter) {
+      hitBookChapters.add(`${h.book}:${h.chapter}`);
+    } else if (h.ref) {
+      extractBookChaptersFromRef(h.ref).forEach(p => hitBookChapters.add(p));
+    }
+  });
+
+  concordanceState.hits = hits;
+  concordanceState.hitBookChapters = hitBookChapters;
+
+  if (!hits.length) {
+    concordanceState.statusMsg = index
+      ? `No concordance entries found for "${term}".`
+      : `Add data/concordance.json to enable offline keyword verse hits for "${term}".`;
+    titleEl.textContent = `Concordance: "${term}" (0 hits)`;
+    bodyEl.innerHTML = `<div class="conc-note">${escHtml(concordanceState.statusMsg)}</div>`;
+    return;
+  }
+
+  titleEl.textContent = `Concordance: "${term}" (${hits.length} hits)`;
+  bodyEl.innerHTML = hits.map(h => `
+    <a class="conc-hit" href="reading.html?q=${encodeURIComponent(h.ref || term)}">
+      <div class="conc-hit-ref">${escHtml(h.ref || term)}</div>
+      ${h.text ? `<div class="conc-hit-text">${escHtml(h.text)}</div>` : ""}
+    </a>
+  `).join("");
+}
+
 function getFilteredReadings() {
   const query = document.getElementById("searchInput").value.trim().toLowerCase();
   const filter = document.getElementById("bookFilter").value;
+  const filterByConc = document.getElementById("filterParashaByConc").checked;
+  const hasConcHits = concordanceState.hitBookChapters && concordanceState.hitBookChapters.size > 0;
 
-  return readings.filter(r => {
-    if (filter === "bookmarked" && !isBookmarked(r.parasha_number)) return false;
-    if (filter !== "all" && filter !== "bookmarked" && !r.torah.toLowerCase().startsWith(filter.toLowerCase())) {
-      return false;
-    }
-    if (!query) return true;
-    const torahFull = expandBookName(r.torah);
-    const haftarahFull = expandBookName(r.haftarah);
-    const apostolicFull = expandBookName(r.apostolic);
-    const haystack = `${r.parasha_number} ${r.title} ${r.torah} ${torahFull} ${r.haftarah} ${haftarahFull} ${r.apostolic} ${apostolicFull}`.toLowerCase();
-    return haystack.includes(query);
-  });
+  return readings
+    .map(r => ({
+      reading: r,
+      concHits: hasConcHits ? countParashaConcordanceHits(r, concordanceState.hitBookChapters) : 0
+    }))
+    .filter(({ reading: r, concHits }) => {
+      if (filter === "bookmarked" && !isBookmarked(r.parasha_number)) return false;
+      if (filter !== "all" && filter !== "bookmarked" && !r.torah.toLowerCase().startsWith(filter.toLowerCase())) {
+        return false;
+      }
+
+      if (hasConcHits && filterByConc) {
+        return concHits > 0;
+      }
+
+      if (!query) return true;
+      const torahFull = expandBookName(r.torah);
+      const haftarahFull = expandBookName(r.haftarah);
+      const apostolicFull = expandBookName(r.apostolic);
+      const haystack = `${r.parasha_number} ${r.title} ${r.torah} ${torahFull} ${r.haftarah} ${haftarahFull} ${r.apostolic} ${apostolicFull}`.toLowerCase();
+      return haystack.includes(query);
+    })
+    .sort((a, b) => {
+      if (hasConcHits && filterByConc && b.concHits !== a.concHits) {
+        return b.concHits - a.concHits;
+      }
+      return a.reading.parasha_number - b.reading.parasha_number;
+    });
 }
 
 function getTagCounts(bookmarks) {
@@ -1483,7 +2046,7 @@ function renderReadings() {
     return;
   }
 
-  filtered.forEach(r => {
+  filtered.forEach(({ reading: r, concHits }) => {
     const bookmarked = isBookmarked(r.parasha_number);
     const li = document.createElement("li");
     li.className = "reading-item" + (bookmarked ? " is-bookmarked" : "");
@@ -1500,6 +2063,12 @@ function renderReadings() {
       star.className = "bookmark-indicator";
       star.textContent = "★";
       title.appendChild(star);
+    }
+    if (concHits > 0) {
+      const badge = document.createElement("span");
+      badge.className = "parasha-hit-badge";
+      badge.textContent = `${concHits} match${concHits === 1 ? "" : "es"}`;
+      title.appendChild(badge);
     }
 
     const torahRow = buildRefRow("torah", "Torah", r.torah, r.parasha_number);
@@ -1697,29 +2266,87 @@ document.getElementById("bmDeleteFromModalBtn").addEventListener("click", () => 
 
 const searchInput = document.getElementById("searchInput");
 const clearSearchBtn = document.getElementById("clearSearchBtn");
+let concDebounceTimer = null;
 
 searchInput.addEventListener("input", () => {
+  const val = searchInput.value.trim();
   clearSearchBtn.classList.toggle("visible", searchInput.value.length > 0);
+  renderAutocomplete(val);
   renderReadings();
+
+  clearTimeout(concDebounceTimer);
+  if (!val) {
+    concordanceState = { term: "", hits: [], hitBookChapters: new Set(), statusMsg: "" };
+    document.getElementById("concordancePanel").classList.remove("open");
+    return;
+  }
+
+  if (isKeywordConcordanceQuery(val)) {
+    concDebounceTimer = setTimeout(async () => {
+      await runConcordanceLookup(val);
+      renderReadings();
+    }, 260);
+  }
+});
+
+searchInput.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    hideAutocomplete();
+    return;
+  }
+  if (e.key === "Enter") {
+    hideAutocomplete();
+    document.getElementById("searchBtn").click();
+  }
+});
+
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".search-box")) {
+    hideAutocomplete();
+  }
 });
 
 clearSearchBtn.addEventListener("click", () => {
   searchInput.value = "";
   clearSearchBtn.classList.remove("visible");
+  hideAutocomplete();
+  concordanceState = { term: "", hits: [], hitBookChapters: new Set(), statusMsg: "" };
+  document.getElementById("concordancePanel").classList.remove("open");
   renderReadings();
   searchInput.focus();
 });
 
-document.getElementById("searchBtn").addEventListener("click", () => {
+document.getElementById("searchBtn").addEventListener("click", async () => {
   const q = searchInput.value.trim();
-  if (q) {
-    try {
-      localStorage.setItem(VERSION_KEY, selectedVersion);
-    } catch (e) {}
-    window.location.href = `reading.html?q=${encodeURIComponent(q)}`;
-  } else {
+  hideAutocomplete();
+  if (!q) {
     renderReadings();
+    return;
   }
+
+  const parsed = parseBibleRefInput(q);
+  if (parsed && parsed.exactBook && parsed.chapter) {
+    openReadingQuery(`${parsed.exactBook.name} ${parsed.chapter}${parsed.verse ? ":" + parsed.verse : ""}`);
+    return;
+  }
+
+  if (isKeywordConcordanceQuery(q)) {
+    await runConcordanceLookup(q);
+    renderReadings();
+    return;
+  }
+
+  openReadingQuery(q);
+});
+
+document.getElementById("filterParashaByConc").addEventListener("change", () => {
+  renderReadings();
+});
+
+document.getElementById("clearConcordanceBtn").addEventListener("click", () => {
+  concordanceState = { term: "", hits: [], hitBookChapters: new Set(), statusMsg: "" };
+  document.getElementById("concordancePanel").classList.remove("open");
+  renderReadings();
 });
 
 document.getElementById("bookFilter").addEventListener("change", () => {
