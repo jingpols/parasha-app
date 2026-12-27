@@ -675,6 +675,11 @@
     line-height: 1.35;
   }
 
+  .conc-hit-text.fallback {
+    color: #94a3b8;
+    font-style: italic;
+  }
+
   .conc-hit-text mark {
     background: #fef08a;
     color: #111827;
@@ -1394,6 +1399,15 @@ function stripTags(html) {
   return String(html || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 
+function truncateWordBoundary(text, maxLen = 120) {
+  const clean = String(text || "").trim();
+  if (clean.length <= maxLen) return clean;
+  const slice = clean.slice(0, maxLen);
+  const lastSpace = slice.lastIndexOf(" ");
+  const cut = lastSpace > 40 ? slice.slice(0, lastSpace) : slice.trimEnd();
+  return `${cut}…`;
+}
+
 function normalizeTag(tag) {
   return String(tag || "").trim().replace(/^#+/, "").toLowerCase();
 }
@@ -1812,7 +1826,7 @@ function highlightHint(text, term) {
   return safe.replace(new RegExp(`(${clean}[a-z]*)`, "gi"), "<mark>$1</mark>");
 }
 
-async function fetchVerseHint(refStr, versionCode) {
+async function fetchVerseHintOnce(refStr, versionCode) {
   const parsed = parseVerseRef(refStr);
   if (!parsed) return "";
   const ver = versionCode || "KJV";
@@ -1820,17 +1834,31 @@ async function fetchVerseHint(refStr, versionCode) {
   if (verseHintCache.has(key)) return verseHintCache.get(key);
 
   const url = `https://bolls.life/get-verse/${encodeURIComponent(ver)}/${parsed.bookId}/${parsed.chapter}/${parsed.verse}/`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
   try {
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: controller.signal });
     if (!res.ok) return "";
     const data = await res.json();
     const text = stripTags(data?.text || "");
-    const hint = text.length > 120 ? text.slice(0, 117).trimEnd() + "…" : text;
+    if (!text) return "";
+    const hint = truncateWordBoundary(text, 120);
     verseHintCache.set(key, hint);
     return hint;
   } catch {
     return "";
+  } finally {
+    clearTimeout(timer);
   }
+}
+
+async function fetchVerseHint(refStr, versionCode) {
+  let hint = await fetchVerseHintOnce(refStr, versionCode);
+  if (!hint) {
+    await new Promise(r => setTimeout(r, 250));
+    hint = await fetchVerseHintOnce(refStr, versionCode);
+  }
+  return hint;
 }
 
 function normalizeConcordanceHit(rawHit, fallbackTerm) {
@@ -1857,7 +1885,8 @@ function normalizeConcordanceHit(rawHit, fallbackTerm) {
     obj.r ||
     (book && chapter ? `${book} ${chapter}${verse ? ":" + verse : ""}` : "") ||
     fallbackTerm;
-  const text = stripTags(obj.text || obj.preview || obj.snippet || obj.verseText || obj.t || "");
+  const rawText = stripTags(obj.text || obj.preview || obj.snippet || obj.verseText || obj.t || "");
+  const text = rawText ? truncateWordBoundary(rawText, 120) : "";
   return { ref, book, chapter, verse, text };
 }
 
@@ -1911,12 +1940,13 @@ async function fetchLiveConcordance(term, versionCode) {
       const chapter = Number(row.chapter || 0);
       const verse = Number(row.verse || 0);
       const ref = book && chapter ? `${book} ${chapter}${verse ? ":" + verse : ""}` : String(row.ref || term);
+      const cleanText = stripTags(row.text || "");
       return {
         ref,
         book,
         chapter,
         verse,
-        text: stripTags(row.text || "")
+        text: cleanText ? truncateWordBoundary(cleanText, 120) : ""
       };
     });
   } catch {
@@ -2088,7 +2118,7 @@ function renderConcordancePanelUI(term, state) {
       ? `<div class="conc-hit-text">${highlightHint(h.text, term)}</div>`
       : canHydrate
         ? `<div class="conc-hit-text" data-hint-idx="${i}">Loading ${escHtml(selectedVersion)} hint…</div>`
-        : "";
+        : `<div class="conc-hit-text fallback">Tap to open verse</div>`;
     return `
       <a class="conc-hit" href="reading.html?q=${encodeURIComponent(h.ref || term)}">
         <div class="conc-hit-ref">${escHtml(h.ref || term)}</div>
@@ -2100,10 +2130,16 @@ function renderConcordancePanelUI(term, state) {
   state.hits.slice(0, 12).forEach(async (h, i) => {
     if (h.text || !parseVerseRef(h.ref)) return;
     const hint = await fetchVerseHint(h.ref, selectedVersion);
-    if (!hint || concordanceState.term !== term) return;
-    h.text = hint;
+    if (concordanceState.term !== term) return;
     const el = bodyEl.querySelector(`[data-hint-idx="${i}"]`);
-    if (el) el.innerHTML = highlightHint(hint, term);
+    if (!el) return;
+    if (hint) {
+      h.text = hint;
+      el.innerHTML = highlightHint(hint, term);
+    } else {
+      el.classList.add("fallback");
+      el.textContent = "Tap to open verse";
+    }
   });
 }
 
