@@ -2727,24 +2727,42 @@ function getMergedChains() {
   return merged;
 }
 
+function queryVariants(raw) {
+  const q = String(raw || "").trim().toLowerCase();
+  if (!q) return [];
+  const set = new Set([q]);
+  if (q.length > 4) {
+    set.add(q.replace(/(ing|ed|es|s)$/, ""));
+    if (q.endsWith("e")) set.add(q.slice(0, -1));
+  }
+  return Array.from(set).filter(Boolean);
+}
+
+function chainMatchesQuery(key, chain, rawQuery) {
+  const variants = queryVariants(rawQuery);
+  if (!variants.length) return true;
+  const k = String(key || "").toLowerCase();
+  const title = String(chain?.title || "").toLowerCase();
+  const keywords = Array.isArray(chain?.keywords)
+    ? chain.keywords.map(kw => String(kw || "").toLowerCase())
+    : [];
+  const verses = Array.isArray(chain?.verses)
+    ? chain.verses.map(v => String(v || "").toLowerCase())
+    : [];
+
+  return variants.some(v =>
+    k.includes(v) ||
+    title.includes(v) ||
+    keywords.some(kw => kw.includes(v) || v.includes(kw)) ||
+    verses.some(ref => ref.includes(v))
+  );
+}
+
 function findMatchingChainKey(keyword) {
   const q = String(keyword || "").trim().toLowerCase();
   if (!q) return "";
   const chains = getMergedChains();
-  return (
-    Object.keys(chains).find(k => {
-      const c = chains[k] || {};
-      const title = String(c.title || "").toLowerCase();
-      const keywords = Array.isArray(c.keywords)
-        ? c.keywords.map(kw => String(kw || "").toLowerCase())
-        : [];
-      return (
-        k.toLowerCase().includes(q) ||
-        title.includes(q) ||
-        keywords.some(kw => kw.includes(q) || q.includes(kw))
-      );
-    }) || ""
-  );
+  return Object.keys(chains).find(k => chainMatchesQuery(k, chains[k], q)) || "";
 }
 
 async function updateChainButtonState(keyword) {
@@ -2780,19 +2798,21 @@ async function renderChainViewer() {
   const nextBtn = document.getElementById("chainNextBtn");
 
   const filterQ = (document.getElementById("chainFilterInput")?.value || "").trim().toLowerCase();
-  const keys = Object.keys(chains).filter(k => {
-    if (!filterQ) return true;
-    const c = chains[k];
-    return (
-      k.toLowerCase().includes(filterQ) ||
-      c.title.toLowerCase().includes(filterQ) ||
-      (c.keywords || []).some(kw => kw.includes(filterQ))
-    );
-  });
+  const keys = Object.keys(chains).filter(k => chainMatchesQuery(k, chains[k], filterQ));
 
   if (!keys.length) {
     bar.innerHTML = "";
-    body.innerHTML = `<p class="fallback-note" style="margin:0;">${filterQ ? `No chains match "${escapeHtml(filterQ)}".` : `No chains found yet. Run the builder to generate <code>data/chains.json</code> or tag bookmarks to build personal chains.`}</p>`;
+    const concWord = filterQ.match(/[a-z]{3,}/)?.[0] || "";
+    body.innerHTML = `
+      <div class="fallback-note" style="margin:0;">
+        ${filterQ ? `No chains match "<strong>${escapeHtml(filterQ)}</strong>".` : `No chains found yet. Run the builder to generate <code>data/chains.json</code> or tag bookmarks to build personal chains.`}
+        ${concWord ? `<div style="margin-top:10px;"><button type="button" class="bm-btn primary" id="chainEmptyConcordanceBtn">Search "${escapeHtml(concWord)}" in Concordance</button></div>` : ""}
+      </div>
+    `;
+    document.getElementById("chainEmptyConcordanceBtn")?.addEventListener("click", () => {
+      closeChainsModal();
+      openConcordanceWithKeyword(concWord);
+    });
     stepLabel.textContent = "0 chains";
     prevBtn.disabled = true;
     nextBtn.disabled = true;
