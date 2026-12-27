@@ -639,6 +639,9 @@
     font-size: 11.5px;
     font-weight: 700;
     cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
   }
 
   .concordance-body {
@@ -1105,7 +1108,7 @@
         id="searchInput"
         class="search-input"
         type="text"
-        placeholder="Book/chapter (Joh 10) or keyword (Baptism)..."
+        placeholder="Book/chapter (Joh 10) or keyword (Love, Baptism)..."
         autocomplete="off"
       >
       <button id="clearSearchBtn" class="clear-btn" type="button" aria-label="Clear search">&times;</button>
@@ -1132,6 +1135,7 @@
           <input type="checkbox" id="filterParashaByConc" checked>
           <span>Filter Parasha</span>
         </label>
+        <a class="conc-mini-btn" id="openReadingConcLink" href="reading.html">Open Reader</a>
         <button type="button" class="conc-mini-btn" id="clearConcordanceBtn">Clear</button>
       </div>
     </div>
@@ -1730,13 +1734,10 @@ function renderAutocomplete(raw) {
 /* --- Concordance + Parasha Filtering --- */
 function isKeywordConcordanceQuery(raw) {
   const q = String(raw || "").trim();
-  if (q.length < 3) return false;
+  if (q.length < 2) return false;
   if (/^\d+$/.test(q)) return false;
   if (parseBibleRefInput(q)) return false;
-  const matchesParashaTitle = readings.some(r =>
-    `${r.parasha_number} ${r.title}`.toLowerCase().includes(q.toLowerCase())
-  );
-  return !matchesParashaTitle;
+  return true;
 }
 
 async function loadConcordanceIndex() {
@@ -1798,6 +1799,7 @@ async function runConcordanceLookup(term) {
   const panel = document.getElementById("concordancePanel");
   const titleEl = document.getElementById("concordanceTitle");
   const bodyEl = document.getElementById("concordanceBody");
+  const openReaderLink = document.getElementById("openReadingConcLink");
 
   concordanceState = {
     term,
@@ -1811,6 +1813,7 @@ async function runConcordanceLookup(term) {
     return;
   }
 
+  openReaderLink.href = `reading.html?q=${encodeURIComponent(term)}`;
   panel.classList.add("open");
   titleEl.textContent = `Concordance: "${term}"`;
   bodyEl.innerHTML = `<div class="conc-note">Searching concordance…</div>`;
@@ -1832,7 +1835,6 @@ async function runConcordanceLookup(term) {
       text: item.text || item.preview || ""
     }));
   } else {
-    // Optional per-shard fallback: data/concordance/<prefix>.json
     try {
       const shardRes = await fetch(`data/concordance/${encodeURIComponent(norm.slice(0, 4))}.json`);
       if (shardRes.ok) {
@@ -2151,6 +2153,14 @@ async function fetchAndCacheData(forceReload = false) {
   return { readings: sortedReadings, versions: parsedVersions };
 }
 
+async function syncActiveQueryAfterRender() {
+  const q = document.getElementById("searchInput").value.trim();
+  if (q && isKeywordConcordanceQuery(q)) {
+    await runConcordanceLookup(q);
+    renderReadings();
+  }
+}
+
 async function loadReadings({ forceReload = false } = {}) {
   const reloadBtn = document.getElementById("reloadReadingsBtn");
   const statusEl = document.getElementById("cacheStatus");
@@ -2165,6 +2175,7 @@ async function loadReadings({ forceReload = false } = {}) {
     renderBookmarksPanel();
     renderReadings();
     statusEl.textContent = formatCacheStatus(cachedReadings.savedAt, "Saved locally");
+    await syncActiveQueryAfterRender();
 
     if ((Date.now() - cachedReadings.savedAt) <= DATA_CACHE_TTL_MS) {
       return;
@@ -2187,6 +2198,7 @@ async function loadReadings({ forceReload = false } = {}) {
     renderBookmarksPanel();
     renderReadings();
     statusEl.textContent = formatCacheStatus(Date.now(), forceReload ? "Reloaded & saved" : "Updated & saved");
+    await syncActiveQueryAfterRender();
     if (forceReload) showToast("Readings reloaded");
   } catch (err) {
     if (cachedReadings) {
@@ -2197,6 +2209,7 @@ async function loadReadings({ forceReload = false } = {}) {
       renderBookmarksPanel();
       renderReadings();
       statusEl.textContent = formatCacheStatus(cachedReadings.savedAt, "Offline — local copy");
+      await syncActiveQueryAfterRender();
       if (forceReload) showToast("Offline — showing saved copy");
     } else {
       statusEl.textContent = "Load failed";
@@ -2285,7 +2298,7 @@ searchInput.addEventListener("input", () => {
     concDebounceTimer = setTimeout(async () => {
       await runConcordanceLookup(val);
       renderReadings();
-    }, 260);
+    }, 220);
   }
 });
 
@@ -2331,6 +2344,7 @@ document.getElementById("searchBtn").addEventListener("click", async () => {
   }
 
   if (isKeywordConcordanceQuery(q)) {
+    document.getElementById("filterParashaByConc").checked = true;
     await runConcordanceLookup(q);
     renderReadings();
     return;
