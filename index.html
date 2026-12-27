@@ -55,7 +55,6 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 
-  /* Top Header */
   .topbar {
     position: sticky;
     top: 0;
@@ -145,7 +144,6 @@
     stroke-width: 1.8;
   }
 
-  /* Bookmarks / Filter Bar */
   .bookmarks-bar {
     display: flex;
     align-items: center;
@@ -215,7 +213,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Expandable Bookmarks Drawer */
   .bookmarks-panel {
     display: none;
     background: #fff9ef;
@@ -376,7 +373,6 @@
     background: var(--danger-bg);
   }
 
-  /* Search Row */
   .search-row {
     display: flex;
     align-items: center;
@@ -432,7 +428,6 @@
     display: inline-flex;
   }
 
-  /* Autocomplete Dropdown */
   .autocomplete-menu {
     position: absolute;
     top: calc(100% + 4px);
@@ -538,7 +533,6 @@
     stroke-width: 2.2;
   }
 
-  /* Cache status bar */
   .cache-bar {
     display: flex;
     align-items: center;
@@ -582,7 +576,6 @@
     to { transform: rotate(360deg); }
   }
 
-  /* Concordance Panel */
   .concordance-panel {
     display: none;
     margin: 0 12px 10px;
@@ -702,7 +695,6 @@
     vertical-align: middle;
   }
 
-  /* Readings List */
   .reading-list {
     list-style: none;
     margin: 0;
@@ -853,7 +845,6 @@
     font-size: 15px;
   }
 
-  /* Modal */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -1044,7 +1035,6 @@
     color: #ffffff;
   }
 
-  /* Toast */
   .toast {
     position: fixed;
     left: 50%;
@@ -1154,7 +1144,6 @@
   </ul>
 </div>
 
-<!-- Reading Detail / Bookmark Modal -->
 <div class="modal-backdrop" id="detailModal">
   <div class="modal">
     <h2 id="modalTitle"></h2>
@@ -1172,7 +1161,6 @@
   </div>
 </div>
 
-<!-- Edit Bookmark / Notes Modal -->
 <div class="modal-backdrop" id="editBookmarkModal">
   <div class="modal">
     <h2>Edit Bookmark</h2>
@@ -1206,7 +1194,6 @@
   </div>
 </div>
 
-<!-- Bible Version Picker Modal -->
 <div class="modal-backdrop" id="versionModal">
   <div class="modal">
     <h2>Select Bible Version</h2>
@@ -1217,7 +1204,6 @@
   </div>
 </div>
 
-<!-- Info Modal -->
 <div class="modal-backdrop" id="infoModal">
   <div class="modal">
     <h2>Parasha App</h2>
@@ -1646,7 +1632,6 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove("show"), 1800);
 }
 
-/* --- Autocomplete & Reference Parser --- */
 function parseBibleRefInput(raw) {
   const q = String(raw || "").trim().toLowerCase().replace(/\s+/g, " ");
   if (!q) return null;
@@ -1763,7 +1748,6 @@ function renderAutocomplete(raw) {
   });
 }
 
-/* --- Hybrid Concordance (Shards -> JSON -> Live Version Fallback) --- */
 function isKeywordConcordanceQuery(raw) {
   const q = String(raw || "").trim();
   if (q.length < 2) return false;
@@ -1782,6 +1766,50 @@ function getStemVariants(norm) {
   if (norm.endsWith("tion")) variants.add(norm.slice(0, -4) + "v");
   if (norm.endsWith("ism")) variants.add(norm.slice(0, -3) + "iz");
   return Array.from(variants);
+}
+
+function parseRefBookChapter(refStr) {
+  const expanded = expandBookName(String(refStr || "").trim());
+  const book = BIBLE_BOOKS.find(b =>
+    expanded.toLowerCase().startsWith(b.name.toLowerCase() + " ")
+  );
+  if (!book) return null;
+  const after = expanded.slice(book.name.length).trim();
+  const m = after.match(/^(\d+)(?::(\d+))?/);
+  if (!m) return null;
+  return {
+    book: book.name,
+    chapter: Number(m[1]),
+    verse: m[2] ? Number(m[2]) : 0
+  };
+}
+
+function normalizeConcordanceHit(rawHit, fallbackTerm) {
+  if (typeof rawHit === "string") {
+    const ref = rawHit.trim() || fallbackTerm;
+    const parsed = parseRefBookChapter(ref);
+    return {
+      ref,
+      book: parsed ? parsed.book : "",
+      chapter: parsed ? parsed.chapter : 0,
+      verse: parsed ? parsed.verse : 0,
+      text: ""
+    };
+  }
+  const obj = rawHit && typeof rawHit === "object" ? rawHit : {};
+  const parsedFromRef = obj.ref ? parseRefBookChapter(obj.ref) : null;
+  const book = obj.book || obj.b || (parsedFromRef ? parsedFromRef.book : "");
+  const chapter = Number(obj.chapter || obj.ch || obj.c || (parsedFromRef ? parsedFromRef.chapter : 0));
+  const verse = Number(obj.verse || obj.v || (parsedFromRef ? parsedFromRef.verse : 0));
+  const ref =
+    obj.ref ||
+    obj.reference ||
+    obj.citation ||
+    obj.r ||
+    (book && chapter ? `${book} ${chapter}${verse ? ":" + verse : ""}` : "") ||
+    fallbackTerm;
+  const text = stripTags(obj.text || obj.preview || obj.snippet || obj.verseText || obj.t || "");
+  return { ref, book, chapter, verse, text };
 }
 
 async function loadLetterShard(letter) {
@@ -1920,7 +1948,6 @@ async function runConcordanceLookup(term) {
   let hits = [];
   let sourceLabel = "";
 
-  // 1. Offline per-letter shard
   const shard = await loadLetterShard(norm[0]);
   if (shard && typeof shard === "object") {
     const stems = getStemVariants(norm);
@@ -1932,12 +1959,11 @@ async function runConcordanceLookup(term) {
       }
     }
     if (collected.length) {
-      hits = collected.slice(0, 60);
+      hits = collected;
       sourceLabel = "Offline shard";
     }
   }
 
-  // 2. Single-file concordance.json fallback
   if (!hits.length) {
     const fullIdx = await loadFullConcordanceFallback();
     if (fullIdx && typeof fullIdx === "object") {
@@ -1947,16 +1973,22 @@ async function runConcordanceLookup(term) {
         const k = normalizeToken(item.word || item.term || item.key || "");
         const txt = String(item.text || item.preview || "").toLowerCase();
         return stems.some(s => (k && k.startsWith(s)) || txt.includes(s));
-      }).slice(0, 60);
+      });
       if (hits.length) sourceLabel = "Local JSON";
     }
   }
 
-  // 3. Live translation-aware search fallback
   if (!hits.length) {
     hits = await fetchLiveConcordance(term, selectedVersion);
     if (hits.length) sourceLabel = `${selectedVersion} live`;
   }
+
+  hits = hits
+    .map(h => normalizeConcordanceHit(h, term))
+    .filter((h, idx, arr) =>
+      idx === arr.findIndex(x => x.ref === h.ref && x.text === h.text)
+    )
+    .slice(0, 60);
 
   const hitBookChapters = new Set();
   hits.forEach(h => {
@@ -2014,34 +2046,47 @@ function getFilteredReadings() {
   const filterByConc = document.getElementById("filterParashaByConc").checked;
   const hasConcHits = concordanceState.hitBookChapters && concordanceState.hitBookChapters.size > 0;
 
-  return readings
+  let rows = readings
     .map(r => ({
       reading: r,
       concHits: hasConcHits ? countParashaConcordanceHits(r, concordanceState.hitBookChapters) : 0
     }))
-    .filter(({ reading: r, concHits }) => {
+    .filter(({ reading: r }) => {
       if (filter === "bookmarked" && !isBookmarked(r.parasha_number)) return false;
       if (filter !== "all" && filter !== "bookmarked" && !r.torah.toLowerCase().startsWith(filter.toLowerCase())) {
         return false;
       }
+      return true;
+    });
 
-      if (hasConcHits && filterByConc) {
-        return concHits > 0;
-      }
-
-      if (!query) return true;
+  if (hasConcHits && filterByConc) {
+    const overlapRows = rows.filter(({ concHits }) => concHits > 0);
+    if (overlapRows.length > 0) {
+      rows = overlapRows;
+    } else if (query) {
+      const torahFullMatch = r => {
+        const hay = `${r.parasha_number} ${r.title} ${r.torah} ${expandBookName(r.torah)} ${r.haftarah} ${expandBookName(r.haftarah)} ${r.apostolic} ${expandBookName(r.apostolic)}`.toLowerCase();
+        return hay.includes(query);
+      };
+      const textMatched = rows.filter(({ reading: r }) => torahFullMatch(r));
+      if (textMatched.length > 0) rows = textMatched;
+    }
+  } else if (query) {
+    rows = rows.filter(({ reading: r }) => {
       const torahFull = expandBookName(r.torah);
       const haftarahFull = expandBookName(r.haftarah);
       const apostolicFull = expandBookName(r.apostolic);
       const haystack = `${r.parasha_number} ${r.title} ${r.torah} ${torahFull} ${r.haftarah} ${haftarahFull} ${r.apostolic} ${apostolicFull}`.toLowerCase();
       return haystack.includes(query);
-    })
-    .sort((a, b) => {
-      if (hasConcHits && filterByConc && b.concHits !== a.concHits) {
-        return b.concHits - a.concHits;
-      }
-      return a.reading.parasha_number - b.reading.parasha_number;
     });
+  }
+
+  return rows.sort((a, b) => {
+    if (hasConcHits && filterByConc && b.concHits !== a.concHits) {
+      return b.concHits - a.concHits;
+    }
+    return a.reading.parasha_number - b.reading.parasha_number;
+  });
 }
 
 function getTagCounts(bookmarks) {
