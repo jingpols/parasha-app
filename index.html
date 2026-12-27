@@ -645,7 +645,7 @@
   }
 
   .concordance-body {
-    max-height: 240px;
+    max-height: 260px;
     overflow-y: auto;
     padding: 8px 12px;
   }
@@ -673,6 +673,13 @@
     color: #475569;
     margin-top: 2px;
     line-height: 1.35;
+  }
+
+  .conc-hit-text mark {
+    background: #fef08a;
+    color: #111827;
+    padding: 0 2px;
+    border-radius: 2px;
   }
 
   .conc-note {
@@ -1309,6 +1316,10 @@ const BOOK_ID_MAP = {
   61: "2 John", 62: "3 John", 63: "Revelation"
 };
 
+const BOOK_NAME_TO_ID = Object.fromEntries(
+  Object.entries(BOOK_ID_MAP).map(([id, name]) => [name.toLowerCase(), Number(id)])
+);
+
 let readings = [];
 let versions = [];
 let selectedVersion = localStorage.getItem(VERSION_KEY) || "KJV";
@@ -1319,6 +1330,7 @@ let toastTimer = null;
 
 const shardCache = new Map();
 const queryMemoryCache = new Map();
+const verseHintCache = new Map();
 let fullConcordanceCache = null;
 
 let concordanceState = {
@@ -1784,6 +1796,43 @@ function parseRefBookChapter(refStr) {
   };
 }
 
+function parseVerseRef(refStr) {
+  const m = String(refStr || "").trim().match(/^(.+?)\s+(\d+):(\d+)$/);
+  if (!m) return null;
+  const bookName = expandBookName(m[1]).toLowerCase();
+  const bookId = BOOK_NAME_TO_ID[bookName];
+  if (!bookId) return null;
+  return { bookId, chapter: Number(m[2]), verse: Number(m[3]) };
+}
+
+function highlightHint(text, term) {
+  const safe = escHtml(text);
+  const clean = String(term || "").trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  if (!clean || clean.length < 2) return safe;
+  return safe.replace(new RegExp(`(${clean}[a-z]*)`, "gi"), "<mark>$1</mark>");
+}
+
+async function fetchVerseHint(refStr, versionCode) {
+  const parsed = parseVerseRef(refStr);
+  if (!parsed) return "";
+  const ver = versionCode || "KJV";
+  const key = `${ver}:${parsed.bookId}:${parsed.chapter}:${parsed.verse}`;
+  if (verseHintCache.has(key)) return verseHintCache.get(key);
+
+  const url = `https://bolls.life/get-verse/${encodeURIComponent(ver)}/${parsed.bookId}/${parsed.chapter}/${parsed.verse}/`;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return "";
+    const data = await res.json();
+    const text = stripTags(data?.text || "");
+    const hint = text.length > 120 ? text.slice(0, 117).trimEnd() + "…" : text;
+    verseHintCache.set(key, hint);
+    return hint;
+  } catch {
+    return "";
+  }
+}
+
 function normalizeConcordanceHit(rawHit, fallbackTerm) {
   if (typeof rawHit === "string") {
     const ref = rawHit.trim() || fallbackTerm;
@@ -1933,7 +1982,7 @@ async function runConcordanceLookup(term) {
     const cached = queryMemoryCache.get(cacheKey);
     concordanceState = {
       term,
-      hits: cached.hits,
+      hits: cached.hits.map(h => ({ ...h })),
       hitBookChapters: new Set(cached.hitBookChapters),
       sourceLabel: cached.sourceLabel,
       statusMsg: cached.statusMsg
@@ -2013,6 +2062,7 @@ async function runConcordanceLookup(term) {
 
   queryMemoryCache.set(cacheKey, {
     ...statePayload,
+    hits: hits.map(h => ({ ...h })),
     hitBookChapters: Array.from(hitBookChapters)
   });
 
@@ -2032,12 +2082,29 @@ function renderConcordancePanelUI(term, state) {
     return;
   }
 
-  bodyEl.innerHTML = state.hits.map(h => `
-    <a class="conc-hit" href="reading.html?q=${encodeURIComponent(h.ref || term)}">
-      <div class="conc-hit-ref">${escHtml(h.ref || term)}</div>
-      ${h.text ? `<div class="conc-hit-text">${escHtml(h.text)}</div>` : ""}
-    </a>
-  `).join("");
+  bodyEl.innerHTML = state.hits.map((h, i) => {
+    const canHydrate = !h.text && i < 12 && parseVerseRef(h.ref);
+    const hintHtml = h.text
+      ? `<div class="conc-hit-text">${highlightHint(h.text, term)}</div>`
+      : canHydrate
+        ? `<div class="conc-hit-text" data-hint-idx="${i}">Loading ${escHtml(selectedVersion)} hint…</div>`
+        : "";
+    return `
+      <a class="conc-hit" href="reading.html?q=${encodeURIComponent(h.ref || term)}">
+        <div class="conc-hit-ref">${escHtml(h.ref || term)}</div>
+        ${hintHtml}
+      </a>
+    `;
+  }).join("");
+
+  state.hits.slice(0, 12).forEach(async (h, i) => {
+    if (h.text || !parseVerseRef(h.ref)) return;
+    const hint = await fetchVerseHint(h.ref, selectedVersion);
+    if (!hint || concordanceState.term !== term) return;
+    h.text = hint;
+    const el = bodyEl.querySelector(`[data-hint-idx="${i}"]`);
+    if (el) el.innerHTML = highlightHint(hint, term);
+  });
 }
 
 function getFilteredReadings() {
