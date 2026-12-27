@@ -644,9 +644,38 @@
     align-items: center;
   }
 
+  .conc-mini-btn.ai-btn {
+    border-color: #c4b5fd;
+    background: #f5f3ff;
+    color: #6d28d9;
+  }
+
   .conc-mini-btn:disabled {
-    opacity: 0.6;
+    opacity: 0.45;
     cursor: default;
+  }
+
+  .concordance-pager {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 12px;
+    background: #f1f5f9;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 12px;
+    color: #334155;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .concordance-pager.open {
+    display: flex;
+  }
+
+  .pager-btns {
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
 
   .concordance-body {
@@ -1149,9 +1178,17 @@
           <input type="checkbox" id="filterParashaByConc" checked>
           <span>Filter Parasha</span>
         </label>
+        <button type="button" class="conc-mini-btn ai-btn" id="askAiBtn" title="Ask AI to find matching verses">✨ Ask AI</button>
         <button type="button" class="conc-mini-btn" id="retryHintsBtn" title="Retry loading verse hints">Retry hints</button>
         <a class="conc-mini-btn" id="openReadingConcLink" href="reading.html">Open Reader</a>
         <button type="button" class="conc-mini-btn" id="clearConcordanceBtn">Clear</button>
+      </div>
+    </div>
+    <div class="concordance-pager" id="concordancePager">
+      <span id="concordanceRange">0–0 of 0</span>
+      <div class="pager-btns">
+        <button type="button" class="conc-mini-btn" id="prevConcPageBtn">Prev 60</button>
+        <button type="button" class="conc-mini-btn" id="nextConcPageBtn">Next 60</button>
       </div>
     </div>
     <div class="concordance-body" id="concordanceBody"></div>
@@ -1212,6 +1249,22 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="aiKeyModal">
+  <div class="modal">
+    <h2>AI Assist (Optional)</h2>
+    <p style="font-size:13.5px;">Enter your Gemini API key to find verses for phrases or concepts. It is saved only on this device in <code>localStorage</code>.</p>
+    <div class="form-group">
+      <label for="aiKeyInput">Gemini API Key</label>
+      <input id="aiKeyInput" class="form-control" type="password" placeholder="AIza...">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-danger" id="aiKeyClearBtn" type="button" style="margin-right:auto;">Clear Key</button>
+      <button class="btn btn-secondary" id="aiKeyCancelBtn" type="button">Cancel</button>
+      <button class="btn btn-primary" id="aiKeySaveBtn" type="button">Save &amp; Ask</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="versionModal">
   <div class="modal">
     <h2>Select Bible Version</h2>
@@ -1243,7 +1296,9 @@ const BOOKMARKS_KEY = "parasha_bookmarks_v1";
 const VERSION_KEY = "parasha_bible_version_v1";
 const READINGS_CACHE_KEY = "parasha_readings_cache_v1";
 const VERSIONS_CACHE_KEY = "parasha_versions_cache_v1";
+const AI_KEY_STORAGE = "parasha_gemini_api_key_v1";
 const DATA_CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 7;
+const CONCORDANCE_PAGE_SIZE = 60;
 
 const BIBLE_BOOKS = [
   { name: "Genesis", aliases: ["gen", "ge", "gn"], chapters: 50 },
@@ -1352,12 +1407,17 @@ let concordanceState = {
   hits: [],
   hitBookChapters: new Set(),
   sourceLabel: "",
-  statusMsg: ""
+  statusMsg: "",
+  pageOffset: 0
 };
 let autocompleteState = {
   actions: [],
   activeIndex: -1
 };
+
+function getAiApiKey() {
+  return (localStorage.getItem(AI_KEY_STORAGE) || "").trim();
+}
 
 function expandBookName(ref) {
   const clean = String(ref || "").replace(/\(E\)/gi, "").trim();
@@ -1971,7 +2031,7 @@ async function loadFullConcordanceFallback() {
 
 async function fetchLiveConcordance(term, versionCode) {
   const apiVer = encodeURIComponent(versionCode || "KJV");
-  const url = `https://bolls.life/v2/find/${apiVer}?search=${encodeURIComponent(term)}&match_case=false&limit=60`;
+  const url = `https://bolls.life/v2/find/${apiVer}?search=${encodeURIComponent(term)}&match_case=false&limit=180`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 5500);
   try {
@@ -1979,7 +2039,7 @@ async function fetchLiveConcordance(term, versionCode) {
     if (!res.ok) return [];
     const data = await res.json();
     const rows = Array.isArray(data?.results) ? data.results : (Array.isArray(data) ? data : []);
-    return rows.slice(0, 60).map(row => {
+    return rows.map(row => {
       const book = BOOK_ID_MAP[Number(row.book)] || String(row.book || "");
       const chapter = Number(row.chapter || 0);
       const verse = Number(row.verse || 0);
@@ -1997,6 +2057,82 @@ async function fetchLiveConcordance(term, versionCode) {
     return [];
   } finally {
     clearTimeout(timer);
+  }
+}
+
+async function runAiConcordanceAssist(term) {
+  const apiKey = getAiApiKey();
+  if (!apiKey) {
+    document.getElementById("aiKeyInput").value = "";
+    document.getElementById("aiKeyModal").classList.add("open");
+    return;
+  }
+
+  const seq = ++concLookupSeq;
+  const panel = document.getElementById("concordancePanel");
+  const titleEl = document.getElementById("concordanceTitle");
+  const bodyEl = document.getElementById("concordanceBody");
+  const pagerEl = document.getElementById("concordancePager");
+
+  panel.classList.add("open");
+  pagerEl.classList.remove("open");
+  titleEl.innerHTML = `AI Assist: "${escHtml(term)}" <span class="concordance-source">thinking…</span>`;
+  bodyEl.innerHTML = `<div class="conc-note">Asking AI for Scripture references matching "${escHtml(term)}"…</div>`;
+
+  const prompt = `Return up to 15 exact Bible verse references (using standard full English book names like "2 Chronicles 7:14", "John 14:15") that directly match the phrase, wording, or concept: "${term}".
+Return ONLY a valid JSON array of objects with keys "ref" and "reason" (very short, max 8 words). No markdown fences, no extra text.`;
+
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  try {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.2 }
+      })
+    });
+
+    if (seq !== concLookupSeq) return;
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const data = await res.json();
+    const rawText = (data?.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
+    const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+    const items = JSON.parse(cleaned);
+    if (!Array.isArray(items) || !items.length) throw new Error("Empty AI response");
+
+    const hits = items
+      .map(item => normalizeConcordanceHit({ ref: item.ref || "", text: "" }, term))
+      .filter(h => h.ref);
+
+    const hitBookChapters = new Set();
+    hits.forEach(h => {
+      if (h.book && h.chapter) {
+        hitBookChapters.add(`${h.book}:${h.chapter}`);
+      } else if (h.ref) {
+        extractBookChaptersFromRef(h.ref).forEach(p => hitBookChapters.add(p));
+      }
+    });
+
+    concordanceState = {
+      seq,
+      term,
+      hits,
+      hitBookChapters,
+      sourceLabel: `AI Assist (${selectedVersion} hints)`,
+      statusMsg: "",
+      pageOffset: 0
+    };
+
+    renderConcordancePanelUI(term, concordanceState);
+    renderReadings();
+  } catch (err) {
+    if (seq !== concLookupSeq) return;
+    console.error("AI Assist error:", err);
+    titleEl.innerHTML = `AI Assist: "${escHtml(term)}"`;
+    bodyEl.innerHTML = `<div class="conc-note">Could not reach AI Assist (${escHtml(err.message)}). Check your API key or connection.</div>`;
   }
 }
 
@@ -2044,7 +2180,7 @@ async function runConcordanceLookup(term) {
   const openReaderLink = document.getElementById("openReadingConcLink");
 
   if (!norm) {
-    concordanceState = { seq, term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "" };
+    concordanceState = { seq, term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "", pageOffset: 0 };
     panel.classList.remove("open");
     return;
   }
@@ -2062,47 +2198,52 @@ async function runConcordanceLookup(term) {
       hits: cached.hits.map(h => ({ ...h })),
       hitBookChapters: new Set(cached.hitBookChapters),
       sourceLabel: cached.sourceLabel,
-      statusMsg: cached.statusMsg
+      statusMsg: cached.statusMsg,
+      pageOffset: 0
     };
     renderConcordancePanelUI(term, concordanceState);
     return;
   }
 
   titleEl.innerHTML = `Concordance: "${escHtml(term)}" <span class="concordance-source">searching…</span>`;
+  document.getElementById("concordancePager").classList.remove("open");
   bodyEl.innerHTML = `<div class="conc-note">Checking offline shards &amp; ${escHtml(selectedVersion)} concordance…</div>`;
 
   let hits = [];
   let sourceLabel = "";
+  const isPhrase = /\s/.test(term.trim());
 
-  const shard = await loadLetterShard(norm[0]);
-  if (seq !== concLookupSeq) return;
-  if (shard && typeof shard === "object") {
-    const stems = getStemVariants(norm);
-    const collected = [];
-    for (const [wordKey, entries] of Object.entries(shard)) {
-      const k = normalizeToken(wordKey);
-      if (stems.some(s => k.startsWith(s) || s.startsWith(k))) {
-        if (Array.isArray(entries)) collected.push(...entries);
+  if (!isPhrase) {
+    const shard = await loadLetterShard(norm[0]);
+    if (seq !== concLookupSeq) return;
+    if (shard && typeof shard === "object") {
+      const stems = getStemVariants(norm);
+      const collected = [];
+      for (const [wordKey, entries] of Object.entries(shard)) {
+        const k = normalizeToken(wordKey);
+        if (stems.some(s => k.startsWith(s) || s.startsWith(k))) {
+          if (Array.isArray(entries)) collected.push(...entries);
+        }
+      }
+      if (collected.length) {
+        hits = collected;
+        sourceLabel = "Offline shard";
       }
     }
-    if (collected.length) {
-      hits = collected;
-      sourceLabel = "Offline shard";
-    }
-  }
 
-  if (!hits.length) {
-    const fullIdx = await loadFullConcordanceFallback();
-    if (seq !== concLookupSeq) return;
-    if (fullIdx && typeof fullIdx === "object") {
-      const entries = Array.isArray(fullIdx) ? fullIdx : Object.values(fullIdx);
-      const stems = getStemVariants(norm);
-      hits = entries.filter(item => {
-        const k = normalizeToken(item.word || item.term || item.key || "");
-        const txt = String(item.text || item.preview || "").toLowerCase();
-        return stems.some(s => (k && k.startsWith(s)) || txt.includes(s));
-      });
-      if (hits.length) sourceLabel = "Local JSON";
+    if (!hits.length) {
+      const fullIdx = await loadFullConcordanceFallback();
+      if (seq !== concLookupSeq) return;
+      if (fullIdx && typeof fullIdx === "object") {
+        const entries = Array.isArray(fullIdx) ? fullIdx : Object.values(fullIdx);
+        const stems = getStemVariants(norm);
+        hits = entries.filter(item => {
+          const k = normalizeToken(item.word || item.term || item.key || "");
+          const txt = String(item.text || item.preview || "").toLowerCase();
+          return stems.some(s => (k && k.startsWith(s)) || txt.includes(s));
+        });
+        if (hits.length) sourceLabel = "Local JSON";
+      }
     }
   }
 
@@ -2116,8 +2257,7 @@ async function runConcordanceLookup(term) {
     .map(h => normalizeConcordanceHit(h, term))
     .filter((h, idx, arr) =>
       idx === arr.findIndex(x => x.ref === h.ref && x.text === h.text)
-    )
-    .slice(0, 60);
+    );
 
   const hitBookChapters = new Set();
   hits.forEach(h => {
@@ -2130,7 +2270,7 @@ async function runConcordanceLookup(term) {
 
   const statusMsg = hits.length
     ? ""
-    : `No verse hits found for "${term}" offline or via ${selectedVersion}. Parasha title/ref filter is still active below.`;
+    : `No verse hits found for "${term}" offline or via ${selectedVersion}. Tap ✨ Ask AI above for conceptual matches.`;
 
   const statePayload = {
     seq,
@@ -2138,7 +2278,8 @@ async function runConcordanceLookup(term) {
     hits,
     hitBookChapters,
     sourceLabel,
-    statusMsg
+    statusMsg,
+    pageOffset: 0
   };
 
   queryMemoryCache.set(cacheKey, {
@@ -2152,13 +2293,13 @@ async function runConcordanceLookup(term) {
   renderConcordancePanelUI(term, concordanceState);
 }
 
-function hydrateConcordanceHints(term, state, { forceRetry = false } = {}) {
+function hydrateConcordancePageHints(term, state, pageHits, pageIndices, { forceRetry = false } = {}) {
   const bodyEl = document.getElementById("concordanceBody");
   const retryBtn = document.getElementById("retryHintsBtn");
   const seq = state.seq;
 
-  const queue = state.hits
-    .map((h, i) => ({ h, i, parsed: parseVerseRef(h.ref) }))
+  const queue = pageHits
+    .map((h, localIdx) => ({ h, globalIdx: pageIndices[localIdx], parsed: parseVerseRef(h.ref) }))
     .filter(({ h, parsed }) => parsed && (forceRetry || !h.text));
 
   if (!queue.length) return;
@@ -2183,7 +2324,7 @@ function hydrateConcordanceHints(term, state, { forceRetry = false } = {}) {
         }
         const hint = await fetchVerseHint(item.h.ref, versionAtStart);
         if (seq !== concLookupSeq || concordanceState.term !== term) return;
-        const el = bodyEl.querySelector(`[data-hint-idx="${item.i}"]`);
+        const el = bodyEl.querySelector(`[data-hint-idx="${item.globalIdx}"]`);
         if (!el) continue;
         if (hint) {
           item.h.text = hint;
@@ -2211,16 +2352,40 @@ function hydrateConcordanceHints(term, state, { forceRetry = false } = {}) {
 function renderConcordancePanelUI(term, state) {
   const titleEl = document.getElementById("concordanceTitle");
   const bodyEl = document.getElementById("concordanceBody");
+  const pagerEl = document.getElementById("concordancePager");
+  const rangeEl = document.getElementById("concordanceRange");
+  const prevBtn = document.getElementById("prevConcPageBtn");
+  const nextBtn = document.getElementById("nextConcPageBtn");
   const badgeText = state.sourceLabel ? ` · ${state.sourceLabel}` : "";
 
   titleEl.innerHTML = `Concordance: "${escHtml(term)}" (${state.hits.length} hits)<span class="concordance-source">${escHtml(badgeText)}</span>`;
 
   if (!state.hits.length) {
+    pagerEl.classList.remove("open");
     bodyEl.innerHTML = `<div class="conc-note">${escHtml(state.statusMsg)}</div>`;
     return;
   }
 
-  bodyEl.innerHTML = state.hits.map((h, i) => {
+  const total = state.hits.length;
+  const maxOffset = Math.max(0, Math.floor((total - 1) / CONCORDANCE_PAGE_SIZE) * CONCORDANCE_PAGE_SIZE);
+  const offset = Math.min(Math.max(0, state.pageOffset || 0), maxOffset);
+  state.pageOffset = offset;
+
+  const end = Math.min(total, offset + CONCORDANCE_PAGE_SIZE);
+  const pageHits = state.hits.slice(offset, end);
+  const pageIndices = pageHits.map((_, idx) => offset + idx);
+
+  if (total > CONCORDANCE_PAGE_SIZE) {
+    pagerEl.classList.add("open");
+    rangeEl.textContent = `${offset + 1}–${end} of ${total}`;
+    prevBtn.disabled = offset <= 0;
+    nextBtn.disabled = end >= total;
+  } else {
+    pagerEl.classList.remove("open");
+  }
+
+  bodyEl.innerHTML = pageHits.map((h, localIdx) => {
+    const globalIdx = offset + localIdx;
     const parsed = parseVerseRef(h.ref);
     const cachedHint = (!h.text && parsed)
       ? verseHintCache.get(`${selectedVersion}:${parsed.bookId}:${parsed.chapter}:${parsed.verse}`)
@@ -2229,9 +2394,9 @@ function renderConcordancePanelUI(term, state) {
     if (finalText) h.text = finalText;
 
     const hintHtml = finalText
-      ? `<div class="conc-hit-text" data-hint-idx="${i}">${highlightHint(finalText, term)}</div>`
+      ? `<div class="conc-hit-text" data-hint-idx="${globalIdx}">${highlightHint(finalText, term)}</div>`
       : parsed
-        ? `<div class="conc-hit-text" data-hint-idx="${i}">Loading ${escHtml(selectedVersion)} hint…</div>`
+        ? `<div class="conc-hit-text" data-hint-idx="${globalIdx}">Loading ${escHtml(selectedVersion)} hint…</div>`
         : `<div class="conc-hit-text fallback">Tap to open verse</div>`;
     return `
       <a class="conc-hit" href="reading.html?q=${encodeURIComponent(h.ref || term)}">
@@ -2241,7 +2406,7 @@ function renderConcordancePanelUI(term, state) {
     `;
   }).join("");
 
-  hydrateConcordanceHints(term, state, { forceRetry: false });
+  hydrateConcordancePageHints(term, state, pageHits, pageIndices, { forceRetry: false });
 }
 
 function getFilteredReadings() {
@@ -2673,7 +2838,7 @@ searchInput.addEventListener("input", () => {
   clearTimeout(concDebounceTimer);
   if (!val) {
     concLookupSeq++;
-    concordanceState = { seq: concLookupSeq, term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "" };
+    concordanceState = { seq: concLookupSeq, term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "", pageOffset: 0 };
     document.getElementById("concordancePanel").classList.remove("open");
     return;
   }
@@ -2709,7 +2874,7 @@ clearSearchBtn.addEventListener("click", () => {
   searchInput.value = "";
   clearSearchBtn.classList.remove("visible");
   hideAutocomplete();
-  concordanceState = { seq: concLookupSeq, term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "" };
+  concordanceState = { seq: concLookupSeq, term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "", pageOffset: 0 };
   document.getElementById("concordancePanel").classList.remove("open");
   renderReadings();
   searchInput.focus();
@@ -2744,16 +2909,68 @@ document.getElementById("filterParashaByConc").addEventListener("change", () => 
   renderReadings();
 });
 
+document.getElementById("askAiBtn").addEventListener("click", () => {
+  const q = document.getElementById("searchInput").value.trim() || concordanceState.term;
+  if (!q) {
+    showToast("Enter a word or phrase first");
+    return;
+  }
+  runAiConcordanceAssist(q);
+});
+
+document.getElementById("aiKeySaveBtn").addEventListener("click", () => {
+  const key = document.getElementById("aiKeyInput").value.trim();
+  if (!key) {
+    showToast("Paste an API key first");
+    return;
+  }
+  localStorage.setItem(AI_KEY_STORAGE, key);
+  document.getElementById("aiKeyModal").classList.remove("open");
+  const q = document.getElementById("searchInput").value.trim() || concordanceState.term;
+  if (q) runAiConcordanceAssist(q);
+});
+
+document.getElementById("aiKeyCancelBtn").addEventListener("click", () => {
+  document.getElementById("aiKeyModal").classList.remove("open");
+});
+
+document.getElementById("aiKeyClearBtn").addEventListener("click", () => {
+  localStorage.removeItem(AI_KEY_STORAGE);
+  document.getElementById("aiKeyInput").value = "";
+  document.getElementById("aiKeyModal").classList.remove("open");
+  showToast("AI key cleared");
+});
+
+document.getElementById("prevConcPageBtn").addEventListener("click", () => {
+  if (!concordanceState.hits.length) return;
+  concordanceState.pageOffset = Math.max(0, (concordanceState.pageOffset || 0) - CONCORDANCE_PAGE_SIZE);
+  renderConcordancePanelUI(concordanceState.term, concordanceState);
+  document.getElementById("concordanceBody").scrollTop = 0;
+});
+
+document.getElementById("nextConcPageBtn").addEventListener("click", () => {
+  if (!concordanceState.hits.length) return;
+  const nextOffset = (concordanceState.pageOffset || 0) + CONCORDANCE_PAGE_SIZE;
+  if (nextOffset >= concordanceState.hits.length) return;
+  concordanceState.pageOffset = nextOffset;
+  renderConcordancePanelUI(concordanceState.term, concordanceState);
+  document.getElementById("concordanceBody").scrollTop = 0;
+});
+
 document.getElementById("retryHintsBtn").addEventListener("click", () => {
   if (!concordanceState.term || !concordanceState.hits.length) return;
-  showToast("Retrying verse hints…");
-  hydrateConcordanceHints(concordanceState.term, concordanceState, { forceRetry: true });
+  const offset = concordanceState.pageOffset || 0;
+  const end = Math.min(concordanceState.hits.length, offset + CONCORDANCE_PAGE_SIZE);
+  const pageHits = concordanceState.hits.slice(offset, end);
+  const pageIndices = pageHits.map((_, idx) => offset + idx);
+  showToast("Retrying page hints…");
+  hydrateConcordancePageHints(concordanceState.term, concordanceState, pageHits, pageIndices, { forceRetry: true });
 });
 
 document.getElementById("clearConcordanceBtn").addEventListener("click", () => {
   clearTimeout(concDebounceTimer);
   concLookupSeq++;
-  concordanceState = { seq: concLookupSeq, term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "" };
+  concordanceState = { seq: concLookupSeq, term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "", pageOffset: 0 };
   document.getElementById("concordancePanel").classList.remove("open");
   renderReadings();
 });
@@ -2798,7 +3015,7 @@ document.getElementById("infoCloseBtn").addEventListener("click", () => {
   document.getElementById("infoModal").classList.remove("open");
 });
 
-["detailModal", "editBookmarkModal", "versionModal", "infoModal"].forEach(id => {
+["detailModal", "editBookmarkModal", "aiKeyModal", "versionModal", "infoModal"].forEach(id => {
   document.getElementById(id).addEventListener("click", e => {
     if (e.target.id === id) e.currentTarget.classList.remove("open");
   });
