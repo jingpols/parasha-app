@@ -1453,6 +1453,32 @@ function expandBookName(ref) {
     .join("; ");
 }
 
+function getCanonicalBookId(bookName) {
+  const expanded = expandBookName(bookName).toLowerCase().trim();
+  if (BOOK_NAME_TO_ID[expanded]) return BOOK_NAME_TO_ID[expanded];
+  const parsed = parseRefBookChapter(bookName);
+  if (parsed && BOOK_NAME_TO_ID[parsed.book.toLowerCase()]) {
+    return BOOK_NAME_TO_ID[parsed.book.toLowerCase()];
+  }
+  return 999;
+}
+
+function compareConcordanceHitsCanonical(a, b) {
+  const bookA = getCanonicalBookId(a.book || a.ref || "");
+  const bookB = getCanonicalBookId(b.book || b.ref || "");
+  if (bookA !== bookB) return bookA - bookB;
+
+  const chA = Number(a.chapter) || 0;
+  const chB = Number(b.chapter) || 0;
+  if (chA !== chB) return chA - chB;
+
+  const vA = Number(a.verse) || 0;
+  const vB = Number(b.verse) || 0;
+  if (vA !== vB) return vA - vB;
+
+  return String(a.ref || "").localeCompare(String(b.ref || ""));
+}
+
 function escHtml(str) {
   return String(str || "")
     .replace(/&/g, "&amp;")
@@ -2145,20 +2171,28 @@ async function runAiConcordanceAssist(term) {
   const prompt = `Return up to 15 exact Bible verse references (using standard full English book names like "2 Chronicles 7:14", "John 14:15") that directly match the phrase, wording, or concept: "${term}".
 Return ONLY a valid JSON array of objects with keys "ref" and "reason" (very short, max 8 words). No markdown fences, no extra text.`;
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const models = ["gemini-3.5-flash-lite", "gemini-3.6-flash"];
 
   try {
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.2 }
-      })
-    });
+    let res = null;
+    let lastStatus = 0;
+
+    for (const model of models) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.2 }
+        })
+      });
+      lastStatus = res.status;
+      if (res.status !== 404) break;
+    }
 
     if (seq !== concLookupSeq) return;
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res || !res.ok) throw new Error(`HTTP ${lastStatus || 500}`);
 
     const data = await res.json();
     const rawText = (data?.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
@@ -2168,7 +2202,8 @@ Return ONLY a valid JSON array of objects with keys "ref" and "reason" (very sho
 
     const hits = items
       .map(item => normalizeConcordanceHit({ ref: item.ref || "", text: "" }, term))
-      .filter(h => h.ref);
+      .filter(h => h.ref)
+      .sort(compareConcordanceHitsCanonical);
 
     const hitBookChapters = new Set();
     hits.forEach(h => {
@@ -2255,10 +2290,11 @@ async function runConcordanceLookup(term) {
   if (queryMemoryCache.has(cacheKey)) {
     const cached = queryMemoryCache.get(cacheKey);
     if (seq !== concLookupSeq) return;
+    const sortedCachedHits = cached.hits.map(h => ({ ...h })).sort(compareConcordanceHitsCanonical);
     concordanceState = {
       seq,
       term,
-      hits: cached.hits.map(h => ({ ...h })),
+      hits: sortedCachedHits,
       hitBookChapters: new Set(cached.hitBookChapters),
       sourceLabel: cached.sourceLabel,
       statusMsg: cached.statusMsg,
@@ -2320,7 +2356,8 @@ async function runConcordanceLookup(term) {
     .map(h => normalizeConcordanceHit(h, term))
     .filter((h, idx, arr) =>
       idx === arr.findIndex(x => x.ref === h.ref && x.text === h.text)
-    );
+    )
+    .sort(compareConcordanceHitsCanonical);
 
   const hitBookChapters = new Set();
   hits.forEach(h => {
@@ -2726,6 +2763,7 @@ function renderVersions() {
     btn.onclick = async () => {
       selectedVersion = v.code;
       localStorage.setItem(VERSION_KEY, selectedVersion);
+      queryMemoryCache.clear();
       document.getElementById("bvLabel").textContent = selectedVersion === "APSD-CEB" ? "CEB" : selectedVersion;
       renderVersions();
       document.getElementById("versionModal").classList.remove("open");
@@ -2857,6 +2895,7 @@ window.addEventListener("storage", (e) => {
   }
   if (e.key === VERSION_KEY && e.newValue) {
     selectedVersion = e.newValue;
+    queryMemoryCache.clear();
     document.getElementById("bvLabel").textContent = selectedVersion === "APSD-CEB" ? "CEB" : selectedVersion;
     renderVersions();
   }
