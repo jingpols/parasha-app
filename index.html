@@ -1332,6 +1332,7 @@ let activeReading = null;
 let editingBookmarkIndex = -1;
 let activeTagFilter = "";
 let toastTimer = null;
+let concLookupSeq = 0;
 
 const shardCache = new Map();
 const queryMemoryCache = new Map();
@@ -1339,6 +1340,7 @@ const verseHintCache = new Map();
 let fullConcordanceCache = null;
 
 let concordanceState = {
+  seq: 0,
   term: "",
   hits: [],
   hitBookChapters: new Set(),
@@ -1992,6 +1994,7 @@ function countParashaConcordanceHits(reading, hitBookChapters) {
 }
 
 async function runConcordanceLookup(term) {
+  const seq = ++concLookupSeq;
   const norm = normalizeToken(term);
   const panel = document.getElementById("concordancePanel");
   const titleEl = document.getElementById("concordanceTitle");
@@ -1999,7 +2002,7 @@ async function runConcordanceLookup(term) {
   const openReaderLink = document.getElementById("openReadingConcLink");
 
   if (!norm) {
-    concordanceState = { term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "" };
+    concordanceState = { seq, term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "" };
     panel.classList.remove("open");
     return;
   }
@@ -2010,7 +2013,9 @@ async function runConcordanceLookup(term) {
 
   if (queryMemoryCache.has(cacheKey)) {
     const cached = queryMemoryCache.get(cacheKey);
+    if (seq !== concLookupSeq) return;
     concordanceState = {
+      seq,
       term,
       hits: cached.hits.map(h => ({ ...h })),
       hitBookChapters: new Set(cached.hitBookChapters),
@@ -2028,6 +2033,7 @@ async function runConcordanceLookup(term) {
   let sourceLabel = "";
 
   const shard = await loadLetterShard(norm[0]);
+  if (seq !== concLookupSeq) return;
   if (shard && typeof shard === "object") {
     const stems = getStemVariants(norm);
     const collected = [];
@@ -2045,6 +2051,7 @@ async function runConcordanceLookup(term) {
 
   if (!hits.length) {
     const fullIdx = await loadFullConcordanceFallback();
+    if (seq !== concLookupSeq) return;
     if (fullIdx && typeof fullIdx === "object") {
       const entries = Array.isArray(fullIdx) ? fullIdx : Object.values(fullIdx);
       const stems = getStemVariants(norm);
@@ -2059,6 +2066,7 @@ async function runConcordanceLookup(term) {
 
   if (!hits.length) {
     hits = await fetchLiveConcordance(term, selectedVersion);
+    if (seq !== concLookupSeq) return;
     if (hits.length) sourceLabel = `${selectedVersion} live`;
   }
 
@@ -2083,6 +2091,7 @@ async function runConcordanceLookup(term) {
     : `No verse hits found for "${term}" offline or via ${selectedVersion}. Parasha title/ref filter is still active below.`;
 
   const statePayload = {
+    seq,
     term,
     hits,
     hitBookChapters,
@@ -2096,6 +2105,7 @@ async function runConcordanceLookup(term) {
     hitBookChapters: Array.from(hitBookChapters)
   });
 
+  if (seq !== concLookupSeq) return;
   concordanceState = statePayload;
   renderConcordancePanelUI(term, concordanceState);
 }
@@ -2104,6 +2114,7 @@ function renderConcordancePanelUI(term, state) {
   const titleEl = document.getElementById("concordanceTitle");
   const bodyEl = document.getElementById("concordanceBody");
   const badgeText = state.sourceLabel ? ` · ${state.sourceLabel}` : "";
+  const seq = state.seq;
 
   titleEl.innerHTML = `Concordance: "${escHtml(term)}" (${state.hits.length} hits)<span class="concordance-source">${escHtml(badgeText)}</span>`;
 
@@ -2127,20 +2138,38 @@ function renderConcordancePanelUI(term, state) {
     `;
   }).join("");
 
-  state.hits.slice(0, 12).forEach(async (h, i) => {
-    if (h.text || !parseVerseRef(h.ref)) return;
-    const hint = await fetchVerseHint(h.ref, selectedVersion);
-    if (concordanceState.term !== term) return;
-    const el = bodyEl.querySelector(`[data-hint-idx="${i}"]`);
-    if (!el) return;
-    if (hint) {
-      h.text = hint;
-      el.innerHTML = highlightHint(hint, term);
-    } else {
-      el.classList.add("fallback");
-      el.textContent = "Tap to open verse";
+  const queue = state.hits
+    .slice(0, 12)
+    .map((h, i) => ({ h, i }))
+    .filter(({ h }) => !h.text && parseVerseRef(h.ref));
+
+  if (!queue.length) return;
+
+  let cursor = 0;
+  const workerCount = Math.min(3, queue.length);
+  const versionAtStart = selectedVersion;
+
+  async function runWorker() {
+    while (cursor < queue.length) {
+      if (seq !== concLookupSeq || concordanceState.term !== term) return;
+      const item = queue[cursor++];
+      const hint = await fetchVerseHint(item.h.ref, versionAtStart);
+      if (seq !== concLookupSeq || concordanceState.term !== term) return;
+      const el = bodyEl.querySelector(`[data-hint-idx="${item.i}"]`);
+      if (!el) continue;
+      if (hint) {
+        item.h.text = hint;
+        el.innerHTML = highlightHint(hint, term);
+      } else {
+        el.classList.add("fallback");
+        el.textContent = "Tap to open verse";
+      }
     }
-  });
+  }
+
+  for (let w = 0; w < workerCount; w++) {
+    runWorker();
+  }
 }
 
 function getFilteredReadings() {
@@ -2571,7 +2600,8 @@ searchInput.addEventListener("input", () => {
 
   clearTimeout(concDebounceTimer);
   if (!val) {
-    concordanceState = { term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "" };
+    concLookupSeq++;
+    concordanceState = { seq: concLookupSeq, term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "" };
     document.getElementById("concordancePanel").classList.remove("open");
     return;
   }
@@ -2602,10 +2632,12 @@ document.addEventListener("click", (e) => {
 });
 
 clearSearchBtn.addEventListener("click", () => {
+  clearTimeout(concDebounceTimer);
+  concLookupSeq++;
   searchInput.value = "";
   clearSearchBtn.classList.remove("visible");
   hideAutocomplete();
-  concordanceState = { term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "" };
+  concordanceState = { seq: concLookupSeq, term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "" };
   document.getElementById("concordancePanel").classList.remove("open");
   renderReadings();
   searchInput.focus();
@@ -2626,6 +2658,7 @@ document.getElementById("searchBtn").addEventListener("click", async () => {
   }
 
   if (isKeywordConcordanceQuery(q)) {
+    clearTimeout(concDebounceTimer);
     document.getElementById("filterParashaByConc").checked = true;
     await runConcordanceLookup(q);
     renderReadings();
@@ -2640,7 +2673,9 @@ document.getElementById("filterParashaByConc").addEventListener("change", () => 
 });
 
 document.getElementById("clearConcordanceBtn").addEventListener("click", () => {
-  concordanceState = { term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "" };
+  clearTimeout(concDebounceTimer);
+  concLookupSeq++;
+  concordanceState = { seq: concLookupSeq, term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "" };
   document.getElementById("concordancePanel").classList.remove("open");
   renderReadings();
 });
