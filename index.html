@@ -613,6 +613,13 @@
     color: var(--navy);
   }
 
+  .concordance-source {
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+    margin-left: 6px;
+  }
+
   .concordance-controls {
     display: flex;
     align-items: center;
@@ -645,7 +652,7 @@
   }
 
   .concordance-body {
-    max-height: 220px;
+    max-height: 240px;
     overflow-y: auto;
     padding: 8px 12px;
   }
@@ -1108,7 +1115,7 @@
         id="searchInput"
         class="search-input"
         type="text"
-        placeholder="Book/chapter (Joh 10) or keyword (Love, Baptism)..."
+        placeholder="Book/chapter (Joh 10) or keyword (Love, Spirit)..."
         autocomplete="off"
       >
       <button id="clearSearchBtn" class="clear-btn" type="button" aria-label="Clear search">&times;</button>
@@ -1300,6 +1307,22 @@ const BIBLE_BOOKS = [
   { name: "Revelation", aliases: ["rev"], chapters: 22 }
 ];
 
+const BOOK_ID_MAP = {
+  1: "Genesis", 2: "Exodus", 3: "Leviticus", 4: "Numbers", 5: "Deuteronomy",
+  6: "Joshua", 7: "Judges", 8: "Ruth", 9: "1 Samuel", 10: "2 Samuel",
+  11: "1 Kings", 12: "2 Kings", 13: "1 Chronicles", 14: "2 Chronicles", 15: "Ezra",
+  16: "Nehemiah", 17: "Esther", 18: "Psalms", 19: "Proverbs", 20: "Ecclesiastes",
+  21: "Isaiah", 22: "Jeremiah", 23: "Lamentations", 24: "Ezekiel", 25: "Daniel",
+  26: "Hosea", 27: "Joel", 28: "Amos", 29: "Obadiah", 30: "Jonah",
+  31: "Micah", 32: "Nahum", 33: "Habakkuk", 34: "Zephaniah", 35: "Haggai",
+  36: "Zechariah", 37: "Malachi", 38: "Matthew", 39: "Mark", 40: "Luke",
+  41: "John", 42: "Acts", 43: "Romans", 44: "1 Corinthians", 45: "2 Corinthians",
+  46: "Galatians", 47: "Ephesians", 48: "Philippians", 49: "Colossians", 50: "1 Thessalonians",
+  51: "2 Thessalonians", 52: "1 Timothy", 53: "2 Timothy", 54: "Titus", 55: "Philemon",
+  56: "Hebrews", 57: "James", 58: "1 Peter", 59: "2 Peter", 60: "1 John",
+  61: "2 John", 62: "3 John", 63: "Revelation"
+};
+
 let readings = [];
 let versions = [];
 let selectedVersion = localStorage.getItem(VERSION_KEY) || "KJV";
@@ -1307,11 +1330,16 @@ let activeReading = null;
 let editingBookmarkIndex = -1;
 let activeTagFilter = "";
 let toastTimer = null;
-let concordanceCache = null;
+
+const shardCache = new Map();
+const queryMemoryCache = new Map();
+let fullConcordanceCache = null;
+
 let concordanceState = {
   term: "",
   hits: [],
   hitBookChapters: new Set(),
+  sourceLabel: "",
   statusMsg: ""
 };
 let autocompleteState = {
@@ -1362,6 +1390,10 @@ function escHtml(str) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function stripTags(html) {
+  return String(html || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 
 function normalizeTag(tag) {
@@ -1731,7 +1763,7 @@ function renderAutocomplete(raw) {
   });
 }
 
-/* --- Concordance + Parasha Filtering --- */
+/* --- Hybrid Concordance (Shards -> JSON -> Live Version Fallback) --- */
 function isKeywordConcordanceQuery(raw) {
   const q = String(raw || "").trim();
   if (q.length < 2) return false;
@@ -1740,23 +1772,81 @@ function isKeywordConcordanceQuery(raw) {
   return true;
 }
 
-async function loadConcordanceIndex() {
-  if (concordanceCache) return concordanceCache;
+function normalizeToken(term) {
+  return String(term || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+function getStemVariants(norm) {
+  const variants = new Set([norm]);
+  if (norm.length >= 5) variants.add(norm.slice(0, 5));
+  if (norm.endsWith("tion")) variants.add(norm.slice(0, -4) + "v");
+  if (norm.endsWith("ism")) variants.add(norm.slice(0, -3) + "iz");
+  return Array.from(variants);
+}
+
+async function loadLetterShard(letter) {
+  const key = String(letter || "").toLowerCase();
+  if (!/^[a-z]$/.test(key)) return null;
+  if (shardCache.has(key)) return shardCache.get(key);
   try {
-    const res = await fetch("data/concordance.json", { cache: "default" });
-    if (!res.ok) return null;
+    const res = await fetch(`data/concordance/${key}.json`, { cache: "default" });
+    if (!res.ok) {
+      shardCache.set(key, null);
+      return null;
+    }
     const json = await res.json();
-    concordanceCache = json;
+    shardCache.set(key, json);
     return json;
   } catch {
+    shardCache.set(key, null);
     return null;
   }
 }
 
-function normalizeToken(term) {
-  return String(term || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "");
+async function loadFullConcordanceFallback() {
+  if (fullConcordanceCache !== null) return fullConcordanceCache;
+  try {
+    const res = await fetch("data/concordance.json", { cache: "default" });
+    if (!res.ok) {
+      fullConcordanceCache = false;
+      return false;
+    }
+    fullConcordanceCache = await res.json();
+    return fullConcordanceCache;
+  } catch {
+    fullConcordanceCache = false;
+    return false;
+  }
+}
+
+async function fetchLiveConcordance(term, versionCode) {
+  const apiVer = encodeURIComponent(versionCode || "KJV");
+  const url = `https://bolls.life/v2/find/${apiVer}?search=${encodeURIComponent(term)}&match_case=false&limit=60`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5500);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) return [];
+    const data = await res.json();
+    const rows = Array.isArray(data?.results) ? data.results : (Array.isArray(data) ? data : []);
+    return rows.slice(0, 60).map(row => {
+      const book = BOOK_ID_MAP[Number(row.book)] || String(row.book || "");
+      const chapter = Number(row.chapter || 0);
+      const verse = Number(row.verse || 0);
+      const ref = book && chapter ? `${book} ${chapter}${verse ? ":" + verse : ""}` : String(row.ref || term);
+      return {
+        ref,
+        book,
+        chapter,
+        verse,
+        text: stripTags(row.text || "")
+      };
+    });
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function extractBookChaptersFromRef(refStr) {
@@ -1801,48 +1891,71 @@ async function runConcordanceLookup(term) {
   const bodyEl = document.getElementById("concordanceBody");
   const openReaderLink = document.getElementById("openReadingConcLink");
 
-  concordanceState = {
-    term,
-    hits: [],
-    hitBookChapters: new Set(),
-    statusMsg: ""
-  };
-
   if (!norm) {
+    concordanceState = { term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "" };
     panel.classList.remove("open");
     return;
   }
 
+  const cacheKey = `${selectedVersion}:${norm}`;
   openReaderLink.href = `reading.html?q=${encodeURIComponent(term)}`;
   panel.classList.add("open");
-  titleEl.textContent = `Concordance: "${term}"`;
-  bodyEl.innerHTML = `<div class="conc-note">Searching concordance…</div>`;
+
+  if (queryMemoryCache.has(cacheKey)) {
+    const cached = queryMemoryCache.get(cacheKey);
+    concordanceState = {
+      term,
+      hits: cached.hits,
+      hitBookChapters: new Set(cached.hitBookChapters),
+      sourceLabel: cached.sourceLabel,
+      statusMsg: cached.statusMsg
+    };
+    renderConcordancePanelUI(term, concordanceState);
+    return;
+  }
+
+  titleEl.innerHTML = `Concordance: "${escHtml(term)}" <span class="concordance-source">searching…</span>`;
+  bodyEl.innerHTML = `<div class="conc-note">Checking offline shards &amp; ${escHtml(selectedVersion)} concordance…</div>`;
 
   let hits = [];
-  const index = await loadConcordanceIndex();
+  let sourceLabel = "";
 
-  if (index && typeof index === "object") {
-    const entries = Array.isArray(index) ? index : Object.values(index);
-    const stem = norm.slice(0, Math.min(norm.length, 5));
-    hits = entries.filter(item => {
-      const k = normalizeToken(item.word || item.term || item.key || "");
-      const txt = String(item.text || item.preview || "").toLowerCase();
-      return (k && (k.startsWith(norm) || k.startsWith(stem))) || txt.includes(term.toLowerCase());
-    }).slice(0, 40).map(item => ({
-      ref: item.ref || `${item.book || ""} ${item.chapter || ""}${item.verse ? ":" + item.verse : ""}`.trim(),
-      book: item.book || "",
-      chapter: Number(item.chapter || 0),
-      text: item.text || item.preview || ""
-    }));
-  } else {
-    try {
-      const shardRes = await fetch(`data/concordance/${encodeURIComponent(norm.slice(0, 4))}.json`);
-      if (shardRes.ok) {
-        const shard = await shardRes.json();
-        const list = Array.isArray(shard) ? shard : (shard.hits || []);
-        hits = list.slice(0, 40);
+  // 1. Offline per-letter shard
+  const shard = await loadLetterShard(norm[0]);
+  if (shard && typeof shard === "object") {
+    const stems = getStemVariants(norm);
+    const collected = [];
+    for (const [wordKey, entries] of Object.entries(shard)) {
+      const k = normalizeToken(wordKey);
+      if (stems.some(s => k.startsWith(s) || s.startsWith(k))) {
+        if (Array.isArray(entries)) collected.push(...entries);
       }
-    } catch {}
+    }
+    if (collected.length) {
+      hits = collected.slice(0, 60);
+      sourceLabel = "Offline shard";
+    }
+  }
+
+  // 2. Single-file concordance.json fallback
+  if (!hits.length) {
+    const fullIdx = await loadFullConcordanceFallback();
+    if (fullIdx && typeof fullIdx === "object") {
+      const entries = Array.isArray(fullIdx) ? fullIdx : Object.values(fullIdx);
+      const stems = getStemVariants(norm);
+      hits = entries.filter(item => {
+        const k = normalizeToken(item.word || item.term || item.key || "");
+        const txt = String(item.text || item.preview || "").toLowerCase();
+        return stems.some(s => (k && k.startsWith(s)) || txt.includes(s));
+      }).slice(0, 60);
+      if (hits.length) sourceLabel = "Local JSON";
+    }
+  }
+
+  // 3. Live translation-aware search fallback
+  if (!hits.length) {
+    hits = await fetchLiveConcordance(term, selectedVersion);
+    if (hits.length) sourceLabel = `${selectedVersion} live`;
   }
 
   const hitBookChapters = new Set();
@@ -1854,20 +1967,40 @@ async function runConcordanceLookup(term) {
     }
   });
 
-  concordanceState.hits = hits;
-  concordanceState.hitBookChapters = hitBookChapters;
+  const statusMsg = hits.length
+    ? ""
+    : `No verse hits found for "${term}" offline or via ${selectedVersion}. Parasha title/ref filter is still active below.`;
 
-  if (!hits.length) {
-    concordanceState.statusMsg = index
-      ? `No concordance entries found for "${term}".`
-      : `Add data/concordance.json to enable offline keyword verse hits for "${term}".`;
-    titleEl.textContent = `Concordance: "${term}" (0 hits)`;
-    bodyEl.innerHTML = `<div class="conc-note">${escHtml(concordanceState.statusMsg)}</div>`;
+  const statePayload = {
+    term,
+    hits,
+    hitBookChapters,
+    sourceLabel,
+    statusMsg
+  };
+
+  queryMemoryCache.set(cacheKey, {
+    ...statePayload,
+    hitBookChapters: Array.from(hitBookChapters)
+  });
+
+  concordanceState = statePayload;
+  renderConcordancePanelUI(term, concordanceState);
+}
+
+function renderConcordancePanelUI(term, state) {
+  const titleEl = document.getElementById("concordanceTitle");
+  const bodyEl = document.getElementById("concordanceBody");
+  const badgeText = state.sourceLabel ? ` · ${state.sourceLabel}` : "";
+
+  titleEl.innerHTML = `Concordance: "${escHtml(term)}" (${state.hits.length} hits)<span class="concordance-source">${escHtml(badgeText)}</span>`;
+
+  if (!state.hits.length) {
+    bodyEl.innerHTML = `<div class="conc-note">${escHtml(state.statusMsg)}</div>`;
     return;
   }
 
-  titleEl.textContent = `Concordance: "${term}" (${hits.length} hits)`;
-  bodyEl.innerHTML = hits.map(h => `
+  bodyEl.innerHTML = state.hits.map(h => `
     <a class="conc-hit" href="reading.html?q=${encodeURIComponent(h.ref || term)}">
       <div class="conc-hit-ref">${escHtml(h.ref || term)}</div>
       ${h.text ? `<div class="conc-hit-text">${escHtml(h.text)}</div>` : ""}
@@ -2113,13 +2246,14 @@ function renderVersions() {
     btn.type = "button";
     btn.className = "version-option" + (v.code === selectedVersion ? " selected" : "");
     btn.innerHTML = `<span class="version-code">${v.code}</span><span>${v.name.trim()}</span>`;
-    btn.onclick = () => {
+    btn.onclick = async () => {
       selectedVersion = v.code;
       localStorage.setItem(VERSION_KEY, selectedVersion);
       document.getElementById("bvLabel").textContent = selectedVersion === "APSD-CEB" ? "CEB" : selectedVersion;
       renderVersions();
       document.getElementById("versionModal").classList.remove("open");
       showToast(`Version set to ${selectedVersion}`);
+      await syncActiveQueryAfterRender();
     };
     list.appendChild(btn);
   });
@@ -2289,7 +2423,7 @@ searchInput.addEventListener("input", () => {
 
   clearTimeout(concDebounceTimer);
   if (!val) {
-    concordanceState = { term: "", hits: [], hitBookChapters: new Set(), statusMsg: "" };
+    concordanceState = { term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "" };
     document.getElementById("concordancePanel").classList.remove("open");
     return;
   }
@@ -2298,7 +2432,7 @@ searchInput.addEventListener("input", () => {
     concDebounceTimer = setTimeout(async () => {
       await runConcordanceLookup(val);
       renderReadings();
-    }, 220);
+    }, 280);
   }
 });
 
@@ -2323,7 +2457,7 @@ clearSearchBtn.addEventListener("click", () => {
   searchInput.value = "";
   clearSearchBtn.classList.remove("visible");
   hideAutocomplete();
-  concordanceState = { term: "", hits: [], hitBookChapters: new Set(), statusMsg: "" };
+  concordanceState = { term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "" };
   document.getElementById("concordancePanel").classList.remove("open");
   renderReadings();
   searchInput.focus();
@@ -2358,7 +2492,7 @@ document.getElementById("filterParashaByConc").addEventListener("change", () => 
 });
 
 document.getElementById("clearConcordanceBtn").addEventListener("click", () => {
-  concordanceState = { term: "", hits: [], hitBookChapters: new Set(), statusMsg: "" };
+  concordanceState = { term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "" };
   document.getElementById("concordancePanel").classList.remove("open");
   renderReadings();
 });
