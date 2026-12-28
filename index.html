@@ -2249,33 +2249,48 @@ async function runAiConcordanceAssist(term) {
 Return ONLY a JSON array of objects with keys "ref" and "reason" (max 5 words). No markdown fences.`;
 
   const models = ["gemini-3.5-flash-lite", "gemini-3.6-flash"];
+  const retryableStatuses = new Set([429, 500, 502, 503, 504]);
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
   try {
     let res = null;
     let lastStatus = 0;
+    let lastErrBody = "";
 
     for (const model of models) {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.2,
-            maxOutputTokens: 1024,
-            responseMimeType: "application/json"
-          }
-        })
-      });
-      lastStatus = res.status;
-      if (res.status !== 404) break;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        if (seq !== concLookupSeq) return;
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        titleEl.innerHTML = `AI Assist: "${escHtml(term)}" <span class="concordance-source">${attempt ? `retrying ${model}…` : "thinking…"}</span>`;
+
+        res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.2,
+              maxOutputTokens: 1024,
+              responseMimeType: "application/json"
+            }
+          })
+        });
+
+        lastStatus = res.status;
+        if (res.ok) break;
+
+        lastErrBody = await res.text().catch(() => "");
+        if (!retryableStatuses.has(res.status)) break;
+        if (attempt < 2) {
+          await sleep(400 * (attempt + 1) + Math.floor(Math.random() * 200));
+        }
+      }
+      if (res && res.ok) break;
     }
 
     if (seq !== concLookupSeq) return;
     if (!res || !res.ok) {
-      const errBody = await res?.text().catch(() => "");
-      throw new Error(`HTTP ${lastStatus || 500}${errBody ? `: ${errBody.slice(0, 120)}` : ""}`);
+      throw new Error(`HTTP ${lastStatus || 500}${lastErrBody ? `: ${lastErrBody.slice(0, 120)}` : ""}`);
     }
 
     const data = await res.json();
