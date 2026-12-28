@@ -2099,7 +2099,13 @@ async function fetchLiveConcordance(term, versionCode) {
     if (!res.ok) return [];
     const data = await res.json();
     const rows = Array.isArray(data?.results) ? data.results : (Array.isArray(data) ? data : []);
-    return rows
+
+    const termLower = String(term || "").trim().toLowerCase();
+    const wordRegex = termLower
+      ? new RegExp(`\\b${termLower.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i")
+      : null;
+
+    const strictRows = rows
       .map(row => {
         const bookId = Number(row.book);
         const book = bookMap[bookId] || DEFAULT_BOLLS_BOOK_MAP[bookId] || "";
@@ -2113,10 +2119,15 @@ async function fetchLiveConcordance(term, versionCode) {
           book,
           chapter,
           verse,
-          text: cleanText ? truncateWordBoundary(cleanText, 120) : ""
+          text: cleanText ? truncateWordBoundary(cleanText, 120) : "",
+          _matchesExact: wordRegex ? wordRegex.test(cleanText) : true
         };
       })
       .filter(Boolean);
+
+    const exactMatches = strictRows.filter(r => r._matchesExact);
+    const finalRows = exactMatches.length ? exactMatches : strictRows;
+    return finalRows.map(({ _matchesExact, ...item }) => item);
   } catch {
     return [];
   } finally {
