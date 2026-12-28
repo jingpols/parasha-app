@@ -2149,6 +2149,83 @@ async function fetchLiveConcordance(term, versionCode) {
   }
 }
 
+function sanitizeJsonStringControls(raw) {
+  let out = "";
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (escaped) {
+      out += ch;
+      escaped = false;
+      continue;
+    }
+    if (ch === "\\") {
+      out += ch;
+      escaped = true;
+      continue;
+    }
+    if (ch === '"') {
+      inString = !inString;
+      out += ch;
+      continue;
+    }
+    if (inString && (ch === "\n" || ch === "\r" || ch === "\t")) {
+      out += ch === "\n" ? "\\n" : ch === "\r" ? "\\r" : "\\t";
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+function parseAiVerseArray(rawText) {
+  const cleaned = sanitizeJsonStringControls(
+    String(rawText || "")
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/```$/i, "")
+      .trim()
+  );
+
+  const start = cleaned.indexOf("[");
+  const candidate = start >= 0 ? cleaned.slice(start) : cleaned;
+
+  try {
+    const parsed = JSON.parse(candidate);
+    if (Array.isArray(parsed)) {
+      return { items: parsed, partial: false };
+    }
+    if (parsed && Array.isArray(parsed.references)) {
+      return { items: parsed.references, partial: false };
+    }
+  } catch {
+    // Fall through to partial object recovery
+  }
+
+  const recovered = [];
+  const objRegex = /\{[\s\S]*?"ref"\s*:\s*"((?:\\.|[^"\\])*)"[\s\S]*?\}/g;
+  let match;
+  while ((match = objRegex.exec(candidate)) !== null) {
+    try {
+      const ref = JSON.parse(`"${match[1]}"`);
+      if (ref && typeof ref === "string") {
+        recovered.push({ ref: ref.trim() });
+      }
+    } catch {
+      const unescaped = match[1].replace(/\\"/g, '"').trim();
+      if (unescaped) recovered.push({ ref: unescaped });
+    }
+  }
+
+  if (recovered.length) {
+    return { items: recovered, partial: true };
+  }
+
+  const refMatches = candidate.match(/\b(?:[1-3]\s*)?[A-Z][a-z]+(?:\s+(?:of\s+)?[A-Z][a-z]+)*\s+\d+:\d+(?:-\d+)?\b/g) || [];
+  const dedupedRefs = Array.from(new Set(refMatches)).map(ref => ({ ref }));
+  return { items: dedupedRefs, partial: dedupedRefs.length > 0 };
+}
+
 async function runAiConcordanceAssist(term) {
   const apiKey = getAiApiKey();
   if (!apiKey) {
@@ -2169,7 +2246,7 @@ async function runAiConcordanceAssist(term) {
   bodyEl.innerHTML = `<div class="conc-note">Asking AI for Scripture references matching "${escHtml(term)}"…</div>`;
 
   const prompt = `Return up to 15 exact Bible verse references (using standard full English book names like "2 Chronicles 7:14", "John 14:15") that directly match the phrase, wording, or concept: "${term}".
-Return ONLY a valid JSON array of objects with keys "ref" and "reason" (very short, max 8 words). No markdown fences, no extra text.`;
+Return ONLY a JSON array of objects with keys "ref" and "reason" (max 5 words). No markdown fences.`;
 
   const models = ["gemini-3.5-flash-lite", "gemini-3.6-flash"];
 
@@ -2184,7 +2261,11 @@ Return ONLY a valid JSON array of objects with keys "ref" and "reason" (very sho
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.2 }
+          generationConfig: {
+            temperature: 0.2,
+            maxOutputTokens: 1024,
+            responseMimeType: "application/json"
+          }
         })
       });
       lastStatus = res.status;
@@ -2192,16 +2273,20 @@ Return ONLY a valid JSON array of objects with keys "ref" and "reason" (very sho
     }
 
     if (seq !== concLookupSeq) return;
-    if (!res || !res.ok) throw new Error(`HTTP ${lastStatus || 500}`);
+    if (!res || !res.ok) {
+      const errBody = await res?.text().catch(() => "");
+      throw new Error(`HTTP ${lastStatus || 500}${errBody ? `: ${errBody.slice(0, 120)}` : ""}`);
+    }
 
     const data = await res.json();
     const rawText = (data?.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
-    const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
-    const items = JSON.parse(cleaned);
-    if (!Array.isArray(items) || !items.length) throw new Error("Empty AI response");
+    const { items, partial } = parseAiVerseArray(rawText);
+    if (!items.length) {
+      throw new Error("AI returned no parseable Scripture references");
+    }
 
     const hits = items
-      .map(item => normalizeConcordanceHit({ ref: item.ref || "", text: "" }, term))
+      .map(item => normalizeConcordanceHit({ ref: item?.ref || "", text: "" }, term))
       .filter(h => h.ref)
       .sort(compareConcordanceHitsCanonical);
 
@@ -2219,7 +2304,7 @@ Return ONLY a valid JSON array of objects with keys "ref" and "reason" (very sho
       term,
       hits,
       hitBookChapters,
-      sourceLabel: `AI Assist (${selectedVersion} hints)`,
+      sourceLabel: partial ? `AI Assist (partial, ${selectedVersion} hints)` : `AI Assist (${selectedVersion} hints)`,
       statusMsg: "",
       pageOffset: 0
     };
@@ -2230,7 +2315,7 @@ Return ONLY a valid JSON array of objects with keys "ref" and "reason" (very sho
     if (seq !== concLookupSeq) return;
     console.error("AI Assist error:", err);
     titleEl.innerHTML = `AI Assist: "${escHtml(term)}"`;
-    bodyEl.innerHTML = `<div class="conc-note">Could not reach AI Assist (${escHtml(err.message)}). Check your API key or connection.</div>`;
+    bodyEl.innerHTML = `<div class="conc-note">AI Assist error (${escHtml(err.message)}). Tap ✨ Ask AI to retry or verify your API key.</div>`;
   }
 }
 
