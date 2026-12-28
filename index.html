@@ -2169,6 +2169,35 @@ async function resolveGeminiModels(apiKey) {
   }
 }
 
+function parseAiRefArray(rawText) {
+  const cleaned = String(rawText || "")
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/```\s*$/i, "")
+    .trim();
+
+  try {
+    const parsed = JSON.parse(cleaned);
+    if (Array.isArray(parsed)) return parsed;
+  } catch {}
+
+  const start = cleaned.indexOf("[");
+  const end = cleaned.lastIndexOf("]");
+  if (start !== -1 && end > start) {
+    try {
+      const sliced = JSON.parse(cleaned.slice(start, end + 1));
+      if (Array.isArray(sliced)) return sliced;
+    } catch {}
+  }
+
+  const recovered = [];
+  const objRegex = /\{[^{}]*"ref"\s*:\s*"([^"]+)"[^{}]*\}/g;
+  let m;
+  while ((m = objRegex.exec(cleaned)) !== null) {
+    recovered.push({ ref: m[1] });
+  }
+  return recovered;
+}
+
 async function runAiConcordanceAssist(term) {
   const apiKey = getAiApiKey();
   if (!apiKey) {
@@ -2207,7 +2236,11 @@ Return ONLY a valid JSON array of objects with keys "ref" and "reason" (very sho
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.2 }
+          generationConfig: {
+            temperature: 0.2,
+            maxOutputTokens: 1024,
+            responseMimeType: "application/json"
+          }
         })
       });
 
@@ -2227,9 +2260,8 @@ Return ONLY a valid JSON array of objects with keys "ref" and "reason" (very sho
     }
 
     const rawText = (data?.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
-    const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
-    const items = JSON.parse(cleaned);
-    if (!Array.isArray(items) || !items.length) throw new Error("Empty AI response");
+    const items = parseAiRefArray(rawText);
+    if (!items.length) throw new Error("Empty or truncated AI response");
 
     const hits = items
       .map(item => normalizeConcordanceHit({ ref: item.ref || "", text: "" }, term))
