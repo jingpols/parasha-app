@@ -1402,6 +1402,7 @@ let concordanceState = {
   term: "",
   hits: [],
   hitBookChapters: new Set(),
+  filterParashaEligible: true,
   sourceLabel: "",
   statusMsg: "",
   pageOffset: 0
@@ -1451,32 +1452,6 @@ function expandBookName(ref) {
       return out;
     })
     .join("; ");
-}
-
-function getCanonicalBookId(bookName) {
-  const expanded = expandBookName(bookName).toLowerCase().trim();
-  if (BOOK_NAME_TO_ID[expanded]) return BOOK_NAME_TO_ID[expanded];
-  const parsed = parseRefBookChapter(bookName);
-  if (parsed && BOOK_NAME_TO_ID[parsed.book.toLowerCase()]) {
-    return BOOK_NAME_TO_ID[parsed.book.toLowerCase()];
-  }
-  return 999;
-}
-
-function compareConcordanceHitsCanonical(a, b) {
-  const bookA = getCanonicalBookId(a.book || a.ref || "");
-  const bookB = getCanonicalBookId(b.book || b.ref || "");
-  if (bookA !== bookB) return bookA - bookB;
-
-  const chA = Number(a.chapter) || 0;
-  const chB = Number(b.chapter) || 0;
-  if (chA !== chB) return chA - chB;
-
-  const vA = Number(a.verse) || 0;
-  const vB = Number(b.verse) || 0;
-  if (vA !== vB) return vA - vB;
-
-  return String(a.ref || "").localeCompare(String(b.ref || ""));
 }
 
 function escHtml(str) {
@@ -1941,7 +1916,7 @@ function normalizeToken(term) {
 
 function getStemVariants(norm) {
   const variants = new Set([norm]);
-  if (norm.length >= 5) variants.add(norm.slice(0, 5));
+  if (norm.length >= 7) variants.add(norm.slice(0, 5));
   if (norm.endsWith("tion")) variants.add(norm.slice(0, -4) + "v");
   if (norm.endsWith("ism")) variants.add(norm.slice(0, -3) + "iz");
   return Array.from(variants);
@@ -2171,28 +2146,20 @@ async function runAiConcordanceAssist(term) {
   const prompt = `Return up to 15 exact Bible verse references (using standard full English book names like "2 Chronicles 7:14", "John 14:15") that directly match the phrase, wording, or concept: "${term}".
 Return ONLY a valid JSON array of objects with keys "ref" and "reason" (very short, max 8 words). No markdown fences, no extra text.`;
 
-  const models = ["gemini-3.5-flash-lite", "gemini-3.6-flash"];
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   try {
-    let res = null;
-    let lastStatus = 0;
-
-    for (const model of models) {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.2 }
-        })
-      });
-      lastStatus = res.status;
-      if (res.status !== 404) break;
-    }
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.2 }
+      })
+    });
 
     if (seq !== concLookupSeq) return;
-    if (!res || !res.ok) throw new Error(`HTTP ${lastStatus || 500}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
     const data = await res.json();
     const rawText = (data?.candidates?.[0]?.content?.parts?.[0]?.text || "").trim();
@@ -2202,8 +2169,7 @@ Return ONLY a valid JSON array of objects with keys "ref" and "reason" (very sho
 
     const hits = items
       .map(item => normalizeConcordanceHit({ ref: item.ref || "", text: "" }, term))
-      .filter(h => h.ref)
-      .sort(compareConcordanceHitsCanonical);
+      .filter(h => h.ref);
 
     const hitBookChapters = new Set();
     hits.forEach(h => {
@@ -2219,6 +2185,7 @@ Return ONLY a valid JSON array of objects with keys "ref" and "reason" (very sho
       term,
       hits,
       hitBookChapters,
+      filterParashaEligible: hits.length > 0,
       sourceLabel: `AI Assist (${selectedVersion} hints)`,
       statusMsg: "",
       pageOffset: 0
@@ -2278,7 +2245,7 @@ async function runConcordanceLookup(term) {
   const openReaderLink = document.getElementById("openReadingConcLink");
 
   if (!norm) {
-    concordanceState = { seq, term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "", pageOffset: 0 };
+    concordanceState = { seq, term: "", hits: [], hitBookChapters: new Set(), filterParashaEligible: true, sourceLabel: "", statusMsg: "", pageOffset: 0 };
     panel.classList.remove("open");
     return;
   }
@@ -2290,12 +2257,12 @@ async function runConcordanceLookup(term) {
   if (queryMemoryCache.has(cacheKey)) {
     const cached = queryMemoryCache.get(cacheKey);
     if (seq !== concLookupSeq) return;
-    const sortedCachedHits = cached.hits.map(h => ({ ...h })).sort(compareConcordanceHitsCanonical);
     concordanceState = {
       seq,
       term,
-      hits: sortedCachedHits,
+      hits: cached.hits.map(h => ({ ...h })),
       hitBookChapters: new Set(cached.hitBookChapters),
+      filterParashaEligible: cached.filterParashaEligible !== false,
       sourceLabel: cached.sourceLabel,
       statusMsg: cached.statusMsg,
       pageOffset: 0
@@ -2310,23 +2277,48 @@ async function runConcordanceLookup(term) {
 
   let hits = [];
   let sourceLabel = "";
+  let filterParashaEligible = true;
   const isPhrase = /\s/.test(term.trim());
 
   if (!isPhrase) {
     const shard = await loadLetterShard(norm[0]);
     if (seq !== concLookupSeq) return;
     if (shard && typeof shard === "object") {
+      const exactEntries = [];
+      const fallbackEntries = [];
       const stems = getStemVariants(norm);
-      const collected = [];
+
       for (const [wordKey, entries] of Object.entries(shard)) {
+        if (!Array.isArray(entries)) continue;
         const k = normalizeToken(wordKey);
-        if (stems.some(s => k.startsWith(s) || s.startsWith(k))) {
-          if (Array.isArray(entries)) collected.push(...entries);
+        if (!k) continue;
+
+        if (k === norm) {
+          exactEntries.push(...entries);
+        } else if (norm.length >= 5 && k.startsWith(norm)) {
+          fallbackEntries.push(...entries);
+        } else if (
+          k.length >= 5 &&
+          stems.some(s => s.length >= 5 && (k.startsWith(s) || s.startsWith(k)))
+        ) {
+          fallbackEntries.push(...entries);
         }
       }
-      if (collected.length) {
-        hits = collected;
+
+      if (exactEntries.length) {
+        hits = exactEntries;
         sourceLabel = "Offline shard";
+      } else if (fallbackEntries.length) {
+        const liveHits = await fetchLiveConcordance(term, selectedVersion);
+        if (seq !== concLookupSeq) return;
+        if (liveHits.length) {
+          hits = liveHits;
+          sourceLabel = `${selectedVersion} live`;
+        } else {
+          hits = fallbackEntries;
+          sourceLabel = "Offline shard (stem)";
+          filterParashaEligible = false;
+        }
       }
     }
 
@@ -2335,13 +2327,28 @@ async function runConcordanceLookup(term) {
       if (seq !== concLookupSeq) return;
       if (fullIdx && typeof fullIdx === "object") {
         const entries = Array.isArray(fullIdx) ? fullIdx : Object.values(fullIdx);
+        const exactMatches = [];
+        const stemMatches = [];
         const stems = getStemVariants(norm);
-        hits = entries.filter(item => {
+        entries.forEach(item => {
           const k = normalizeToken(item.word || item.term || item.key || "");
           const txt = String(item.text || item.preview || "").toLowerCase();
-          return stems.some(s => (k && k.startsWith(s)) || txt.includes(s));
+          if (k && k === norm) {
+            exactMatches.push(item);
+          } else if (norm.length >= 5 && k.startsWith(norm)) {
+            stemMatches.push(item);
+          } else if (stems.some(s => s.length >= 5 && (k.startsWith(s) || txt.includes(` ${s}`)))) {
+            stemMatches.push(item);
+          }
         });
-        if (hits.length) sourceLabel = "Local JSON";
+        if (exactMatches.length) {
+          hits = exactMatches;
+          sourceLabel = "Local JSON";
+        } else if (stemMatches.length) {
+          hits = stemMatches;
+          sourceLabel = "Local JSON (stem)";
+          filterParashaEligible = false;
+        }
       }
     }
   }
@@ -2356,8 +2363,7 @@ async function runConcordanceLookup(term) {
     .map(h => normalizeConcordanceHit(h, term))
     .filter((h, idx, arr) =>
       idx === arr.findIndex(x => x.ref === h.ref && x.text === h.text)
-    )
-    .sort(compareConcordanceHitsCanonical);
+    );
 
   const hitBookChapters = new Set();
   hits.forEach(h => {
@@ -2377,6 +2383,7 @@ async function runConcordanceLookup(term) {
     term,
     hits,
     hitBookChapters,
+    filterParashaEligible,
     sourceLabel,
     statusMsg,
     pageOffset: 0
@@ -2513,7 +2520,10 @@ function getFilteredReadings() {
   const query = document.getElementById("searchInput").value.trim().toLowerCase();
   const filter = document.getElementById("bookFilter").value;
   const filterByConc = document.getElementById("filterParashaByConc").checked;
-  const hasConcHits = concordanceState.hitBookChapters && concordanceState.hitBookChapters.size > 0;
+  const hasConcHits =
+    concordanceState.filterParashaEligible !== false &&
+    concordanceState.hitBookChapters &&
+    concordanceState.hitBookChapters.size > 0;
 
   let rows = readings
     .map(r => ({
@@ -2763,7 +2773,6 @@ function renderVersions() {
     btn.onclick = async () => {
       selectedVersion = v.code;
       localStorage.setItem(VERSION_KEY, selectedVersion);
-      queryMemoryCache.clear();
       document.getElementById("bvLabel").textContent = selectedVersion === "APSD-CEB" ? "CEB" : selectedVersion;
       renderVersions();
       document.getElementById("versionModal").classList.remove("open");
@@ -2895,7 +2904,6 @@ window.addEventListener("storage", (e) => {
   }
   if (e.key === VERSION_KEY && e.newValue) {
     selectedVersion = e.newValue;
-    queryMemoryCache.clear();
     document.getElementById("bvLabel").textContent = selectedVersion === "APSD-CEB" ? "CEB" : selectedVersion;
     renderVersions();
   }
@@ -2940,7 +2948,7 @@ searchInput.addEventListener("input", () => {
   clearTimeout(concDebounceTimer);
   if (!val) {
     concLookupSeq++;
-    concordanceState = { seq: concLookupSeq, term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "", pageOffset: 0 };
+    concordanceState = { seq: concLookupSeq, term: "", hits: [], hitBookChapters: new Set(), filterParashaEligible: true, sourceLabel: "", statusMsg: "", pageOffset: 0 };
     document.getElementById("concordancePanel").classList.remove("open");
     return;
   }
@@ -2976,7 +2984,7 @@ clearSearchBtn.addEventListener("click", () => {
   searchInput.value = "";
   clearSearchBtn.classList.remove("visible");
   hideAutocomplete();
-  concordanceState = { seq: concLookupSeq, term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "", pageOffset: 0 };
+  concordanceState = { seq: concLookupSeq, term: "", hits: [], hitBookChapters: new Set(), filterParashaEligible: true, sourceLabel: "", statusMsg: "", pageOffset: 0 };
   document.getElementById("concordancePanel").classList.remove("open");
   renderReadings();
   searchInput.focus();
@@ -3072,7 +3080,7 @@ document.getElementById("retryHintsBtn").addEventListener("click", () => {
 document.getElementById("clearConcordanceBtn").addEventListener("click", () => {
   clearTimeout(concDebounceTimer);
   concLookupSeq++;
-  concordanceState = { seq: concLookupSeq, term: "", hits: [], hitBookChapters: new Set(), sourceLabel: "", statusMsg: "", pageOffset: 0 };
+  concordanceState = { seq: concLookupSeq, term: "", hits: [], hitBookChapters: new Set(), filterParashaEligible: true, sourceLabel: "", statusMsg: "", pageOffset: 0 };
   document.getElementById("concordancePanel").classList.remove("open");
   renderReadings();
 });
