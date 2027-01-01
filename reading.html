@@ -1736,6 +1736,27 @@ function getLocalParashaFolder() {
   });
   return localParashaFolderPromise;
 }
+async function readReaderConfigJson(name) {
+  if (!isLaptopMode() || !window.indexedDB) return null;
+  try {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open(PARASHA_FOLDER_DB, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("settings");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const folder = await new Promise(resolve => {
+      const tx = db.transaction("settings", "readonly");
+      const request = tx.objectStore("settings").get("configFolder");
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => resolve(null);
+      tx.oncomplete = () => db.close();
+    });
+    if (!folder || await folder.queryPermission({mode:"read"}) !== "granted") return null;
+    const file = await folder.getFileHandle(name);
+    return JSON.parse(await (await file.getFile()).text());
+  } catch { return null; }
+}
 async function readLaptopPassage(sectionKey) {
   const folder = await getLocalParashaFolder();
   if (!folder) return null;
@@ -3866,7 +3887,7 @@ function setSourceBadge(container, status, label) {
 
 function renderFallbackCard(container, ref, reason = "", psalmsFallback = "") {
   const bgUrl = bibleGatewayUrl(ref);
-  setSourceBadge(container, "fallback", reason ? "Invalid ref" : "Unavailable");
+  setSourceBadge(container, "fallback", reason ? "⚠ Invalid ref" : "⚠ All sources unavailable");
   const detail = reason
     ? `${escapeHtml(reason)} `
     : `Could not fetch <strong>${escapeHtml(selectedVersion)}</strong> right now.`;
@@ -3893,13 +3914,13 @@ async function fetchPassageText(sectionKey, ref, container) {
   }
 
   const bgUrl = bibleGatewayUrl(ref);
-  setSourceBadge(container, "", "Loading…");
+  setSourceBadge(container, "", "Checking sources…");
   container.innerHTML = `<p style="color:#6b7280;font-family:-apple-system,sans-serif;font-size:14px;">Loading ${escapeHtml(expandBookName(ref))} (${escapeHtml(selectedVersion)})...</p>`;
 
   if (sectionKey !== "search") {
     const localData = await readLaptopPassage(sectionKey);
     if (localData && renderPassageFromHtml(localData.html_content, sectionKey, container, localData, ref)) {
-      setSourceBadge(container, "cached", "Laptop cache");
+      setSourceBadge(container, "cached", "📁 Local laptop");
       return;
     }
     const paddedId = String(parashaId).padStart(3, "0");
@@ -3909,7 +3930,7 @@ async function fetchPassageText(sectionKey, ref, container) {
       if (res.ok) {
         const data = await res.json();
         if (data && data.html_content && renderPassageFromHtml(data.html_content, sectionKey, container, data, ref)) {
-          setSourceBadge(container, "cached", "Cached");
+          setSourceBadge(container, "online", "🌐 GitHub");
           return;
         }
       }
@@ -3920,7 +3941,7 @@ async function fetchPassageText(sectionKey, ref, container) {
 
   const html = await fetchProxyHtml(bgUrl, 7000);
   if (html && renderPassageFromHtml(html, sectionKey, container, null, ref)) {
-    setSourceBadge(container, "online", "Online");
+    setSourceBadge(container, "online", "🌐 Online fallback");
     return;
   }
 
@@ -3959,7 +3980,7 @@ async function fetchPassageText(sectionKey, ref, container) {
           if (sectionKey === "search" && highlightVerseNum > 0) {
             highlightAndScrollToVerse(container, highlightVerseNum);
           }
-          setSourceBadge(container, "online", "Online (KJV API)");
+          setSourceBadge(container, "online", "🌐 KJV API fallback");
           return;
         }
       }
