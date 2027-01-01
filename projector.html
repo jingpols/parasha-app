@@ -5,16 +5,34 @@ body{margin:0;background:#fff}.app-shell{max-width:none!important;width:100%;box
 .chapter-heading{font-size:clamp(25px,3vw,42px)!important}.passage-subheading{font-size:1.2em!important}
 #version{position:sticky;top:0;z-index:5;padding:7px 3vw;background:#e8f5e9;color:#285d25;font:700 16px Arial,sans-serif;text-align:right}
 #placeholder{padding:3rem;text-align:center;font:20px Arial,sans-serif;color:#285d25}
+
+.projector-pointed{background:#fff3a0!important;outline:2px solid #e5a500;outline-offset:2px;border-radius:4px}
+.projector-pointed::before{content:"➤ ";color:#d62828;font:900 1em Arial,sans-serif}
 </style></head><body><div id="version">Parasha Projector</div><div id="root"><div id="placeholder">Waiting for the Parasha reading...</div></div><script>
 const channel=new BroadcastChannel('parasha-projector-live-v2');
+let pointerState={section:'',index:-1};
+function showPointer(){
+ document.querySelectorAll('.projector-pointed').forEach(el=>el.classList.remove('projector-pointed'));
+ if(!pointerState.section||pointerState.index<0)return;
+ const card=pointerState.section==='search'
+   ?document.querySelector('#root .section-card')
+   :document.querySelector('#root .section-card[data-section="'+pointerState.section+'"]');
+ const verses=card?.querySelectorAll('.verse-inline');
+ if(verses&&verses[pointerState.index])verses[pointerState.index].classList.add('projector-pointed');
+}
+
 channel.onmessage=e=>{
  const d=e.data||{};
  if(d.type==='content'){
   document.getElementById('appStyle').textContent=d.css||'';
   document.getElementById('root').innerHTML=d.markup||'';
+  showPointer();
   document.getElementById('version').textContent='Bible version: '+(d.version||'');
   document.documentElement.style.setProperty('--reader-size',d.font||'17px');
   document.title='Parasha Projector | '+(d.title||'');
+ }else if(d.type==='pointer'){
+  pointerState={section:d.section||'',index:Number.isInteger(d.index)?d.index:-1};
+  showPointer();
  }else if(d.type==='scroll'){
   const max=Math.max(0,document.documentElement.scrollHeight-innerHeight);
   window.scrollTo(0,(d.ratio||0)*max);
