@@ -1,30 +1,37 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Parasha Projector</title><style id="appStyle"></style><style>
-body{margin:0;background:#fff}.app-shell{max-width:none!important;width:100%;box-shadow:none!important;padding-bottom:0!important}
+html{scroll-behavior:auto!important}body{margin:0;background:#fff}.app-shell{max-width:none!important;width:100%;box-shadow:none!important;padding-bottom:0!important}
 .top-chrome,.header-actions,.ch-pills,.copy-bar,.nav-drawer,.projector-actions{display:none!important}
 .section-card{max-width:none;padding:20px 4vw}.verses-wrap{max-width:92ch;font-size:clamp(25px,2.5vw,40px)!important;line-height:1.6}
 .chapter-heading{font-size:clamp(25px,3vw,42px)!important}.passage-subheading{font-size:1.2em!important}
 #version{position:sticky;top:0;z-index:5;padding:7px 3vw;background:#e8f5e9;color:#285d25;font:700 16px Arial,sans-serif;text-align:right}
 #pointerStatus{position:fixed;bottom:16px;right:20px;z-index:99;background:#b91c1c;color:white;padding:8px 15px;border-radius:10px;font:700 18px Arial,sans-serif;display:none;box-shadow:0 4px 12px #0003}
 #placeholder{padding:3rem;text-align:center;font:20px Arial,sans-serif;color:#285d25}
-
-.projector-pointed{background:transparent!important;outline:none!important;box-shadow:none!important}
-.projector-pointed::before{content:"➤ ";color:#d62828;font:900 1em Arial,sans-serif}
+.projector-pointed{background:transparent!important;outline:none!important;box-shadow:none!important}.projector-pointed::before{content:"➤ ";color:#d62828;font:900 1em Arial,sans-serif}
 </style></head><body><div id="version">Parasha Projector</div><div id="pointerStatus" aria-live="off"></div><div id="root"><div id="placeholder">Waiting for the Parasha reading...</div></div><script>
 const channel=new BroadcastChannel('parasha-projector-live-v2');
 let pointerState={section:'',index:-1};
+let latestScrollRatio=0,scrollPending=false,hasScroll=false;
+function applyScroll(){
+ scrollPending=false;
+ if(!hasScroll)return;
+ const max=Math.max(0,document.documentElement.scrollHeight-innerHeight);
+ window.scrollTo({top:Math.max(0,Math.min(1,latestScrollRatio))*max,behavior:'instant'});
+}
+function scheduleScroll(ratio){
+ latestScrollRatio=Number.isFinite(Number(ratio))?Number(ratio):0;
+ hasScroll=true;
+ if(!scrollPending){scrollPending=true;requestAnimationFrame(applyScroll);}
+}
 function showPointer(){
  document.querySelectorAll('.projector-pointed').forEach(el=>el.classList.remove('projector-pointed'));
  const status=document.getElementById('pointerStatus');
  if(!pointerState.section||pointerState.index<0){status.style.display='none';return;}
  status.textContent='➤ Pointing to '+pointerState.section+' reading item '+(pointerState.index+1);
  status.style.display='none';
- const card=pointerState.section==='search'
-   ?document.querySelector('#root .section-card')
-   :document.querySelector('#root .section-card[data-section="'+pointerState.section+'"]');
+ const card=pointerState.section==='search'?document.querySelector('#root .section-card'):document.querySelector('#root .section-card[data-section="'+pointerState.section+'"]');
  const verses=card?.querySelectorAll('.verse-inline');
  if(verses&&verses[pointerState.index])verses[pointerState.index].classList.add('projector-pointed');
 }
-
 channel.onmessage=e=>{
  const d=e.data||{};
  if(d.type==='content'){
@@ -34,13 +41,11 @@ channel.onmessage=e=>{
   document.getElementById('version').textContent='Bible version: '+(d.version||'');
   document.documentElement.style.setProperty('--reader-size',d.font||'17px');
   document.title='Parasha Projector | '+(d.title||'');
+  scheduleScroll(latestScrollRatio);
  }else if(d.type==='pointer'){
   pointerState={section:d.section||'',index:Number.isInteger(d.index)?d.index:-1};
   showPointer();
- }else if(d.type==='scroll'){
-  const max=Math.max(0,document.documentElement.scrollHeight-innerHeight);
-  window.scrollTo(0,(d.ratio||0)*max);
- }
+ }else if(d.type==='scroll')scheduleScroll(d.ratio);
 };
 channel.postMessage({type:'ready'});
 window.addEventListener('pageshow',()=>channel.postMessage({type:'ready'}));
