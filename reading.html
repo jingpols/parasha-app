@@ -1713,6 +1713,46 @@ const HIGHLIGHTS_KEY = "parasha_highlights_v1";
 const FONT_SIZE_KEY = "parasha_font_size_v1";
 const BOOKMARKS_KEY = "parasha_bookmarks_v1";
 const PARASHA_CACHE_BASE = "https://jingpols.github.io/parasha-data/parasha_cache";
+// Shared with the Info-button folder setting in index.html.
+const PARASHA_FOLDER_DB = "parasha_local_folder_v1";
+const isLaptopMode = () => window.matchMedia("(min-width: 800px) and (pointer: fine)").matches;
+let localParashaFolderPromise = null;
+function getLocalParashaFolder() {
+  if (!isLaptopMode() || !window.indexedDB) return Promise.resolve(null);
+  if (!localParashaFolderPromise) localParashaFolderPromise = new Promise(resolve => {
+    try {
+      const request = indexedDB.open(PARASHA_FOLDER_DB, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("settings");
+      request.onerror = () => resolve(null);
+      request.onsuccess = () => {
+        const db = request.result;
+        const tx = db.transaction("settings", "readonly");
+        const get = tx.objectStore("settings").get("folder");
+        get.onsuccess = () => resolve(get.result || null);
+        get.onerror = () => resolve(null);
+        tx.oncomplete = () => db.close();
+      };
+    } catch { resolve(null); }
+  });
+  return localParashaFolderPromise;
+}
+async function readLaptopPassage(sectionKey) {
+  const folder = await getLocalParashaFolder();
+  if (!folder) return null;
+  try {
+    if (await folder.queryPermission({ mode: "read" }) !== "granted") return null;
+    const versionDir = await folder.getDirectoryHandle(selectedVersion);
+    const parashaDir = await versionDir.getDirectoryHandle(String(parashaId).padStart(3, "0"));
+    const file = await parashaDir.getFileHandle(`${sectionKey}.json`);
+    const data = JSON.parse(await (await file.getFile()).text());
+    if (Number(data.parasha_number) !== parashaId || data.section !== sectionKey || data.version !== selectedVersion || typeof data.html_content !== "string" || !data.html_content.trim()) return null;
+    return data;
+  } catch (err) {
+    console.info("Local passage unavailable, trying GitHub", err);
+    return null;
+  }
+}
+
 const STATIC_XREFS_URL = "./data/xrefs.json";
 const CONCORDANCE_BASE = "./data/concordance";
 const CHAINS_URL = "./data/chains.json";
@@ -3857,6 +3897,11 @@ async function fetchPassageText(sectionKey, ref, container) {
   container.innerHTML = `<p style="color:#6b7280;font-family:-apple-system,sans-serif;font-size:14px;">Loading ${escapeHtml(expandBookName(ref))} (${escapeHtml(selectedVersion)})...</p>`;
 
   if (sectionKey !== "search") {
+    const localData = await readLaptopPassage(sectionKey);
+    if (localData && renderPassageFromHtml(localData.html_content, sectionKey, container, localData, ref)) {
+      setSourceBadge(container, "cached", "Laptop cache");
+      return;
+    }
     const paddedId = String(parashaId).padStart(3, "0");
     const cacheUrl = `${PARASHA_CACHE_BASE}/${encodeURIComponent(selectedVersion)}/${paddedId}/${sectionKey}.json`;
     try {
