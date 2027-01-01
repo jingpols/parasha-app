@@ -7,7 +7,7 @@ body{margin:0;background:#fff}.app-shell{max-width:none!important;width:100%;box
 #pointerStatus{position:fixed;bottom:16px;right:20px;z-index:99;background:#b91c1c;color:white;padding:8px 15px;border-radius:10px;font:700 18px Arial,sans-serif;display:none;box-shadow:0 4px 12px #0003}
 #placeholder{padding:3rem;text-align:center;font:20px Arial,sans-serif;color:#285d25}
 
-.projector-pointed{background:#fff3a0!important;outline:2px solid #e5a500;outline-offset:2px;border-radius:4px}
+.projector-pointed{background:transparent!important;outline:none!important;box-shadow:none!important}
 .projector-pointed::before{content:"➤ ";color:#d62828;font:900 1em Arial,sans-serif}
 </style></head><body><div id="version">Parasha Projector</div><div id="pointerStatus" aria-live="off"></div><div id="root"><div id="placeholder">Waiting for the Parasha reading...</div></div><script>
 const channel=new BroadcastChannel('parasha-projector-live-v2');
@@ -17,7 +17,7 @@ function showPointer(){
  const status=document.getElementById('pointerStatus');
  if(!pointerState.section||pointerState.index<0){status.style.display='none';return;}
  status.textContent='➤ Pointing to '+pointerState.section+' reading item '+(pointerState.index+1);
- status.style.display='block';
+ status.style.display='none';
  const card=pointerState.section==='search'
    ?document.querySelector('#root .section-card')
    :document.querySelector('#root .section-card[data-section="'+pointerState.section+'"]');
