@@ -383,12 +383,14 @@
   .search-box {
     position: relative;
     flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
   }
 
   .search-input {
     width: 100%;
+    min-width: 0;
     height: 46px;
     padding: 0 38px 0 14px;
     font-size: 16px;
@@ -433,12 +435,14 @@
     top: calc(100% + 4px);
     left: 0;
     right: 0;
+    max-width: 100%;
     z-index: 30;
     background: #ffffff;
     border: 1px solid #cbd5e1;
     border-radius: 10px;
     box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
     max-height: 290px;
+    overflow-x: hidden;
     overflow-y: auto;
     display: none;
   }
@@ -447,8 +451,11 @@
     display: block;
   }
 
-  .autocomplete-item {
+  .autocomplete-item,
+  .autocomplete-row {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
     border: none;
     border-bottom: 1px solid #f1f5f9;
     background: transparent;
@@ -462,25 +469,46 @@
     color: var(--text);
   }
 
-  .autocomplete-item:last-child {
+  .autocomplete-item:last-child,
+  .autocomplete-row:last-child {
     border-bottom: none;
   }
 
   .autocomplete-item:hover,
-  .autocomplete-item.active {
+  .autocomplete-item.active,
+  .autocomplete-row:hover {
     background: #eff6ff;
   }
 
-  .autocomplete-main {
+  .autocomplete-main,
+  .autocomplete-book {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 14.5px;
     font-weight: 700;
     color: var(--navy);
   }
 
-  .autocomplete-sub {
+  .autocomplete-sub,
+  .autocomplete-chapters,
+  .autocomplete-reload-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
     font-size: 12px;
     color: #6b7280;
-    flex-shrink: 0;
+  }
+
+  .autocomplete-reload-btn {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-weight: 600;
+    cursor: pointer;
   }
 
   .autocomplete-chips {
@@ -1432,7 +1460,7 @@ const BIBLE_BOOKS = [
   { name: "2 Corinthians", aliases: ["2 cor", "2co"], chapters: 13 },
   { name: "Galatians", aliases: ["gal"], chapters: 6 },
   { name: "Ephesians", aliases: ["eph"], chapters: 6 },
-  { name: "Philippians", aliases: ["phil", "php"], chapters: 4 },
+  { name: "Philippians", aliases: ["phil", "php", "phi"], chapters: 4 },
   { name: "Colossians", aliases: ["col"], chapters: 4 },
   { name: "1 Thessalonians", aliases: ["1 thess", "1th"], chapters: 5 },
   { name: "2 Thessalonians", aliases: ["2 thess", "2th"], chapters: 3 },
@@ -1518,7 +1546,7 @@ function expandBookName(ref) {
     [/^Matt(?:\.|\b)/i, "Matthew"], [/^Mk(?:\.|\b)/i, "Mark"], [/^Lk(?:\.|\b)/i, "Luke"],
     [/^Joh(?:n)?(?:\.|\b)/i, "John"], [/^Ac(?:\.|\b)/i, "Acts"],
     [/^Rom(?:\.|\b)/i, "Romans"], [/^1\s*(?:Cor|Co)(?:\.|\b)/i, "1 Corinthians"], [/^2\s*(?:Cor|Co)(?:\.|\b)/i, "2 Corinthians"],
-    [/^Gal(?:\.|\b)/i, "Galatians"], [/^Eph(?:\.|\b)/i, "Ephesians"], [/^Phil(?:\.|\b)/i, "Philippians"],
+    [/^Gal(?:\.|\b)/i, "Galatians"], [/^Eph(?:\.|\b)/i, "Ephesians"], [/^Phil?(?:\.|\b)/i, "Philippians"],
     [/^Col(?:\.|\b)/i, "Colossians"], [/^1\s*Thess(?:\.|\b)/i, "1 Thessalonians"], [/^2\s*Thess(?:\.|\b)/i, "2 Thessalonians"],
     [/^1\s*Tim(?:\.|\b)/i, "1 Timothy"], [/^2\s*(?:Tim|Ti)(?:\.|\b)/i, "2 Timothy"], [/^Tit(?:\.|\b)/i, "Titus"],
     [/^Philem(?:\.|\b)/i, "Philemon"], [/^Heb(?:\.|\b)/i, "Hebrews"], [/^(?:Jms|Jas)(?:\.|\b)/i, "James"],
