@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Parasha Projector</title><style id="appStyle"></style><style>
+body{margin:0;background:#fff}.app-shell{max-width:none!important;width:100%;box-shadow:none!important;padding-bottom:0!important}
+.top-chrome,.header-actions,.ch-pills,.copy-bar,.nav-drawer,.projector-actions{display:none!important}
+.section-card{max-width:none;padding:20px 4vw}.verses-wrap{max-width:92ch;font-size:clamp(25px,2.5vw,40px)!important;line-height:1.6}
+.chapter-heading{font-size:clamp(25px,3vw,42px)!important}.passage-subheading{font-size:1.2em!important}
+#version{position:sticky;top:0;z-index:5;padding:7px 3vw;background:#e8f5e9;color:#285d25;font:700 16px Arial,sans-serif;text-align:right}
+#placeholder{padding:3rem;text-align:center;font:20px Arial,sans-serif;color:#285d25}
+</style></head><body><div id="version">Parasha Projector</div><div id="root"><div id="placeholder">Waiting for the Parasha reading...</div></div><script>
+const channel=new BroadcastChannel('parasha-projector-live-v2');
+channel.onmessage=e=>{
+ const d=e.data||{};
+ if(d.type==='content'){
+  document.getElementById('appStyle').textContent=d.css||'';
+  document.getElementById('root').innerHTML=d.markup||'';
+  document.getElementById('version').textContent='Bible version: '+(d.version||'');
+  document.documentElement.style.setProperty('--reader-size',d.font||'17px');
+  document.title='Parasha Projector | '+(d.title||'');
+ }else if(d.type==='scroll'){
+  const max=Math.max(0,document.documentElement.scrollHeight-innerHeight);
+  window.scrollTo(0,(d.ratio||0)*max);
+ }
+};
+channel.postMessage({type:'ready'});
+window.addEventListener('pageshow',()=>channel.postMessage({type:'ready'}));
+</script></body></html>
