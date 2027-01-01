@@ -1465,8 +1465,8 @@
 
 /* Projector controls are desktop-only; existing mobile styles remain intact. */
 .projector-actions { display:none; gap:6px; flex-shrink:0; }
-.projector-actions button { background:#e8f5e9; color:#285d25; border:0; border-radius:7px; padding:7px 9px; font-size:12px; font-weight:700; cursor:pointer; }
-@media (min-width: 900px) { .projector-actions { display:flex; } }
+.projector-actions button { white-space:nowrap; background:#e8f5e9; color:#285d25; border:0; border-radius:7px; padding:7px 9px; font-size:12px; font-weight:700; cursor:pointer; }
+@media (min-width: 700px) { .projector-actions { display:flex; } }
 </style>
 </head>
 <body>
@@ -4245,7 +4245,8 @@ window.addEventListener("pageshow", () => {
   window.addEventListener('parasha-content-changed', queueUpdate);
   // Backup sync catches changes outside the observed reader subtree, such as font sizing.
   setInterval(() => { if (projector && !projector.closed) updateProjector(); }, 800);
-  window.addEventListener('pagehide', () => { if (projector && !projector.closed) projector.close(); });
+  // Keep the audience window open when the controller navigates away.
+  // It retains its last displayed passage until manually closed.
 })();
 
 init();
