@@ -628,7 +628,8 @@
     cursor: pointer;
     border-radius: 4px;
     padding: 1px 2px;
-    transition: background 0.14s ease, outline-color 0.14s ease;
+    scroll-margin-top: 138px;
+    transition: background 0.14s ease, outline-color 0.14s ease, box-shadow 0.25s ease;
   }
 
   .verse-inline.bookmarked-verse {
@@ -639,6 +640,14 @@
     background: #dcfce7;
     outline: 1.5px dashed var(--green-dark);
     outline-offset: 1px;
+  }
+
+  .verse-inline.target-verse-highlight {
+    background: #fef08a;
+    color: #111827;
+    box-shadow: 0 0 0 3px #fef08a, inset 0 -2px 0 #d98218;
+    border-radius: 4px;
+    padding: 2px 4px;
   }
 
   .chap-num-big {
@@ -2643,7 +2652,9 @@ async function runConcordanceSearch() {
 
   results.innerHTML = shownRefs.map(ref => {
     const chapTarget = formatChapterFromRef(ref);
-    const openUrl = safeUrl(`reading.html?q=${encodeURIComponent(chapTarget)}`);
+    const vMatch = String(ref).match(/:(\d+)/);
+    const hlSuffix = vMatch ? `&hl=${encodeURIComponent(vMatch[1])}` : "";
+    const openUrl = safeUrl(`reading.html?q=${encodeURIComponent(chapTarget)}${hlSuffix}`);
     const cachedSnip = concordanceSnippetCache.get(`${selectedVersion}:${ref}`) || "";
     return `
       <div class="bm-card" data-conc-ref="${escapeHtml(ref)}">
@@ -2898,7 +2909,9 @@ async function renderChainViewer() {
   stepLabel.textContent = `${activeChainIndex + 1} of ${verses.length}`;
   prevBtn.disabled = activeChainIndex <= 0;
   nextBtn.disabled = activeChainIndex >= verses.length - 1;
-  openLink.href = safeUrl(`reading.html?q=${encodeURIComponent(formatChapterFromRef(currentRef))}`);
+  const vMatch = String(currentRef).match(/:(\d+)/);
+  const hlSuffix = vMatch ? `&hl=${encodeURIComponent(vMatch[1])}` : "";
+  openLink.href = safeUrl(`reading.html?q=${encodeURIComponent(formatChapterFromRef(currentRef))}${hlSuffix}`);
 
   body.innerHTML = `
     <div class="bm-card">
@@ -2996,6 +3009,7 @@ document.getElementById("chainFindConcordanceBtn")?.addEventListener("click", ()
 const params = new URLSearchParams(window.location.search);
 const parashaId = parseInt(params.get("id") || "1", 10);
 const searchQuery = (params.get("q") || "").trim();
+const highlightVerseNum = parseInt(params.get("hl") || "0", 10) || 0;
 
 let currentReading = null;
 let versions = [];
@@ -3013,6 +3027,36 @@ let activeReadingSection = "torah";
 let sectionObserver = null;
 let jumpScrollLockTimer = null;
 let isJumpScrolling = false;
+let targetVerseScrollTimer = null;
+
+function highlightAndScrollToVerse(container, targetVerse) {
+  const hl = parseInt(targetVerse || highlightVerseNum, 10);
+  if (!hl || hl < 1 || !container) return false;
+
+  const targetEl =
+    container.querySelector(`.verse-inline[data-verse-num="${hl}"]`) ||
+    Array.from(container.querySelectorAll(".verse-inline")).find(el => {
+      const numText = el.querySelector(".verse-num")?.textContent?.trim();
+      return numText && parseInt(numText, 10) === hl;
+    });
+
+  if (!targetEl) return false;
+
+  document.querySelectorAll(".verse-inline.target-verse-highlight").forEach(el => {
+    el.classList.remove("target-verse-highlight");
+  });
+  targetEl.classList.add("target-verse-highlight");
+
+  clearTimeout(targetVerseScrollTimer);
+  targetVerseScrollTimer = setTimeout(() => {
+    const chromeHeight = (document.getElementById("topChrome")?.offsetHeight || 124) + 18;
+    const rect = targetEl.getBoundingClientRect();
+    const desiredTop = window.scrollY + rect.top - chromeHeight;
+    window.scrollTo({ top: Math.max(0, desiredTop), behavior: "smooth" });
+  }, 160);
+
+  return true;
+}
 
 function setActiveReadingSection(sectionKey) {
   const valid = ["torah", "haftarah", "apostolic"].includes(sectionKey) ? sectionKey : "torah";
@@ -3573,6 +3617,9 @@ function attachHighlightAndBookmark(el, hlKey, verseBookmarkMeta, selectionMeta)
   if (level) el.classList.add(`hl-${level}`);
   el.setAttribute("data-verse-bookmark-id", verseBookmarkMeta.id);
   el.setAttribute("data-hl-key", hlKey);
+  if (selectionMeta?.verse) {
+    el.setAttribute("data-verse-num", String(selectionMeta.verse));
+  }
   if (findBookmarkById(verseBookmarkMeta.id)) el.classList.add("bookmarked-verse");
 
   let pressTimer = null;
@@ -3616,6 +3663,7 @@ function attachHighlightAndBookmark(el, hlKey, verseBookmarkMeta, selectionMeta)
       toggleSelection();
       return;
     }
+    el.classList.remove("target-verse-highlight");
     const next = ((highlights[hlKey] || 0) + 1) % 6;
     el.classList.remove("hl-1", "hl-2", "hl-3", "hl-4", "hl-5");
     if (next === 0) delete highlights[hlKey];
@@ -3754,6 +3802,9 @@ function renderPassageFromHtml(html, sectionKey, container, extraData = null, fa
   });
 
   flushFlow();
+  if (sectionKey === "search" && highlightVerseNum > 0) {
+    highlightAndScrollToVerse(container, highlightVerseNum);
+  }
   return true;
 }
 
@@ -3851,6 +3902,9 @@ async function fetchPassageText(sectionKey, ref, container) {
             flow.appendChild(span);
           });
           container.appendChild(flow);
+          if (sectionKey === "search" && highlightVerseNum > 0) {
+            highlightAndScrollToVerse(container, highlightVerseNum);
+          }
           setSourceBadge(container, "online", "Online (KJV API)");
           return;
         }
@@ -3887,7 +3941,7 @@ function renderSearchSection(query) {
   card.innerHTML = `
     <div class="chapter-title-row">
       <div class="heading-left">
-        <h2 class="chapter-heading">${escapeHtml(ref)}</h2>
+        <h2 class="chapter-heading">${escapeHtml(ref)}${highlightVerseNum > 0 ? ` · v.${highlightVerseNum}` : ""}</h2>
       </div>
       <div class="header-actions">
         <span class="source-badge">Loading…</span>
@@ -3997,10 +4051,10 @@ async function init() {
 
     if (searchQuery) {
       const displayTitle = normalizeSearchRef(searchQuery);
-      document.title = displayTitle;
+      document.title = highlightVerseNum > 0 ? `${displayTitle}:${highlightVerseNum}` : displayTitle;
       badgeEl.classList.add("hidden");
       const titleEl = document.getElementById("parashaTitle");
-      titleEl.textContent = displayTitle;
+      titleEl.textContent = highlightVerseNum > 0 ? `${displayTitle}:${highlightVerseNum}` : displayTitle;
       updateNavLabel();
 
       const parsed = parseSingleChapter(displayTitle);
