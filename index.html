@@ -1389,6 +1389,15 @@
     <h2>Parasha App</h2>
     <p>Cross-platform web edition for Torah, Haftarah, and Apostolic readings.</p>
     <p>Tap any reading to open its passages in your chosen translation (<strong>BV</strong>) or save a bookmark on this device.</p>
+    <section id="localCacheSettings" style="border-top:1px solid #e5e7eb;margin-top:16px;padding-top:12px">
+      <h3 style="margin:0 0 8px;color:#0a2558">Parasha Cache Settings (Laptop)</h3>
+      <p style="font-size:13px">Choose the main <strong>parasha_cache</strong> folder containing version folders (KJV, NIV, etc.). The reader will look for version/number/section.json and fall back to GitHub.</p>
+      <p id="localCacheFolderStatus" role="status" style="font-size:13px;overflow-wrap:anywhere">Not configured</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+        <button class="btn btn-primary" id="chooseLocalCacheBtn" type="button">Select Cache Folder</button>
+        <button class="btn btn-secondary" id="clearLocalCacheBtn" type="button">Clear Configuration</button>
+      </div>
+    </section>
     <button class="install-btn" id="installAppBtn" type="button">
       Add to Home Screen
     </button>
@@ -1405,6 +1414,65 @@ const BOOKMARKS_KEY = "parasha_bookmarks_v1";
 const VERSION_KEY = "parasha_bible_version_v1";
 const TESTAMENT_KEY = "parasha_conc_testament_v1";
 const READINGS_CACHE_KEY = "parasha_readings_cache_v1";
+// Local directory access is only attempted on laptop-sized desktop browsers.
+const isLaptopMode = () => window.matchMedia("(min-width: 800px) and (pointer: fine)").matches;
+const LOCAL_CACHE_DB = "parasha_local_folder_v1";
+let localFolderHandle = null;
+function openLocalCacheDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(LOCAL_CACHE_DB, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("settings");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function folderSetting(action, value) {
+  const db = await openLocalCacheDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("settings", action === "get" ? "readonly" : "readwrite");
+    const store = tx.objectStore("settings");
+    const req = action === "get" ? store.get("folder") : action === "set" ? store.put(value, "folder") : store.delete("folder");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+    tx.oncomplete = () => db.close();
+  });
+}
+function updateLocalFolderStatus(message) {
+  document.getElementById("localCacheFolderStatus").textContent = message ||
+    (localFolderHandle ? `Configured: ${localFolderHandle.name}` : "Not configured (online fallback)");
+}
+async function restoreLocalFolder() {
+  try { localFolderHandle = await folderSetting("get") || null; }
+  catch (err) { console.warn("Local folder settings unavailable", err); }
+  updateLocalFolderStatus();
+}
+async function readLocalParasha() {
+  if (!isLaptopMode() || !localFolderHandle) return null;
+  try {
+    const permission = await localFolderHandle.queryPermission({ mode: "read" });
+    if (permission !== "granted") {
+      updateLocalFolderStatus(`Configured: ${localFolderHandle.name} (permission needed; reselect folder)`);
+      return null;
+    }
+    const fileHandle = await localFolderHandle.getFileHandle("parasha_readings.json");
+    const data = JSON.parse(await (await fileHandle.getFile()).text());
+    const rows = Object.values(data);
+    if (!rows.length || !rows.every(r => r && Number.isFinite(Number(r.parasha_number)) && typeof r.title === "string" && typeof r.torah === "string" && typeof r.haftarah === "string" && typeof r.apostolic === "string")) throw new Error("Invalid Parasha data");
+    const sorted = rows.sort((a,b) => Number(a.parasha_number) - Number(b.parasha_number));
+    let localVersions = [];
+    try {
+      const vf = await localFolderHandle.getFileHandle("bible_versions.json");
+      const vd = JSON.parse(await (await vf.getFile()).text());
+      if (Array.isArray(vd.versions)) localVersions = vd.versions;
+    } catch {} // Versions are optional; existing saved versions remain available.
+    return { readings: sorted, versions: localVersions, source: `Laptop folder: ${localFolderHandle.name}` };
+  } catch (err) {
+    console.warn("Local Parasha unavailable; trying online source", err);
+    updateLocalFolderStatus(`Configured: ${localFolderHandle.name} (file unavailable; online fallback)`);
+    return null;
+  }
+}
+
 const VERSIONS_CACHE_KEY = "parasha_versions_cache_v1";
 const AI_KEY_STORAGE = "parasha_gemini_api_key_v1";
 const DATA_CACHE_TTL_MS = 1000 * 60 * 60 * 24 * 7;
@@ -3060,7 +3128,7 @@ async function fetchAndCacheData(forceReload = false) {
     writeDataCache(VERSIONS_CACHE_KEY, parsedVersions);
   }
 
-  return { readings: sortedReadings, versions: parsedVersions };
+  return { readings: sortedReadings, versions: parsedVersions, source: "GitHub / online" };
 }
 
 async function syncActiveQueryAfterRender() {
@@ -3107,7 +3175,7 @@ async function loadReadings({ forceReload = false } = {}) {
     renderVersions();
     renderBookmarksPanel();
     renderReadings();
-    statusEl.textContent = formatCacheStatus(Date.now(), forceReload ? "Reloaded & saved" : "Updated & saved");
+    statusEl.textContent = fresh.source.startsWith("Laptop") ? fresh.source : formatCacheStatus(Date.now(), forceReload ? "Reloaded & saved" : "Updated & saved");
     await syncActiveQueryAfterRender();
     if (forceReload) showToast("Readings reloaded");
   } catch (err) {
@@ -3136,6 +3204,7 @@ async function loadReadings({ forceReload = false } = {}) {
 async function init() {
   syncTestamentButtonsUI();
   updateBookmarksToggleCount();
+  await restoreLocalFolder();
   await loadReadings({ forceReload: false });
 }
 
@@ -3389,6 +3458,35 @@ document.getElementById("versionCloseBtn").addEventListener("click", () => {
   document.getElementById("versionModal").classList.remove("open");
 });
 
+document.getElementById("chooseLocalCacheBtn").addEventListener("click", async () => {
+  if (!isLaptopMode()) { showToast("Local folders are available in Laptop Mode"); return; }
+  if (!window.showDirectoryPicker) { showToast("Use a supported desktop browser such as Edge or Chrome over HTTPS"); return; }
+  try {
+    const handle = await window.showDirectoryPicker({ mode: "read", id: "parasha-cache" });
+    // The selected folder contains Bible-version subfolders, not parasha_readings.json.
+    // Validate that at least one known version directory exists.
+    const known = ["KJV", "NIV", "ESV", "NKJV", "APSD-CEB", "CJB", "TLV"];
+    let valid = false;
+    for (const name of known) {
+      try { await handle.getDirectoryHandle(name); valid = true; break; } catch {}
+    }
+    if (!valid) throw new Error("No Bible version folders found");
+    await folderSetting("set", handle);
+    localFolderHandle = handle;
+    updateLocalFolderStatus();
+    document.getElementById("infoModal").classList.remove("open");
+    await loadReadings({ forceReload: true });
+  } catch (err) {
+    if (err.name !== "AbortError") showToast("Folder not saved: select the main parasha_cache folder");
+  }
+});
+document.getElementById("clearLocalCacheBtn").addEventListener("click", async () => {
+  try { await folderSetting("delete"); } catch (err) { console.warn(err); }
+  localFolderHandle = null;
+  updateLocalFolderStatus();
+  showToast("Local folder configuration cleared");
+  await loadReadings({ forceReload: true });
+});
 document.getElementById("infoBtn").addEventListener("click", () => {
   document.getElementById("infoModal").classList.add("open");
 });
