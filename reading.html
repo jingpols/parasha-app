@@ -3599,6 +3599,7 @@ function renderVersionChips() {
       updateNavLabel();
       renderVersionChips();
       renderSections();
+      window.dispatchEvent(new Event("parasha-content-changed"));
       if (document.getElementById("xrefModal").classList.contains("open") && lastOpenedXrefContext) {
         openXrefModal(
           lastOpenedXrefContext.sourceLabel,
@@ -4241,6 +4242,9 @@ window.addEventListener("pageshow", () => {
   new MutationObserver(queueUpdate).observe(document.getElementById('appShell'), {childList:true,subtree:true,characterData:true,attributes:true});
   window.addEventListener('scroll', syncProjectorScroll, {passive:true});
   window.addEventListener('resize', queueUpdate);
+  window.addEventListener('parasha-content-changed', queueUpdate);
+  // Backup sync catches changes outside the observed reader subtree, such as font sizing.
+  setInterval(() => { if (projector && !projector.closed) updateProjector(); }, 800);
   window.addEventListener('pagehide', () => { if (projector && !projector.closed) projector.close(); });
 })();
 
