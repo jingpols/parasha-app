@@ -703,13 +703,13 @@
   }
 
   .concordance-body {
-    max-height: 320px;
+    max-height: 360px;
     overflow-y: auto;
     padding: 8px 12px;
   }
 
   .conc-hit {
-    padding: 7px 0;
+    padding: 8px 0;
     border-bottom: 1px solid #e2e8f0;
     color: var(--text);
   }
@@ -736,6 +736,28 @@
     text-decoration: underline;
   }
 
+  .conc-hit-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .conc-copy-btn {
+    font-size: 11px;
+    font-weight: 700;
+    color: #334155;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    padding: 1px 8px;
+    cursor: pointer;
+  }
+
+  .conc-copy-btn:active {
+    background: #e2e8f0;
+  }
+
   .conc-chapter-link {
     font-size: 11px;
     font-weight: 700;
@@ -755,10 +777,12 @@
   .conc-hit-text {
     display: block;
     text-decoration: none;
-    font-size: 12.5px;
-    color: #475569;
-    margin-top: 2px;
-    line-height: 1.35;
+    font-size: 13px;
+    color: #334155;
+    margin-top: 4px;
+    line-height: 1.45;
+    user-select: text;
+    -webkit-user-select: text;
   }
 
   .conc-hit-text.fallback {
@@ -1596,15 +1620,6 @@ function stripTags(html) {
     .trim();
 }
 
-function truncateWordBoundary(text, maxLen = 120) {
-  const clean = String(text || "").trim();
-  if (clean.length <= maxLen) return clean.replace(/[.…]{2,}$/g, "…");
-  const slice = clean.slice(0, maxLen);
-  const lastSpace = slice.lastIndexOf(" ");
-  const cut = (lastSpace > 40 ? slice.slice(0, lastSpace) : slice.trimEnd()).replace(/[.…]+$/g, "");
-  return `${cut}…`;
-}
-
 function isValidBookChapter(bookName, chapter) {
   const maxCh = BOOK_CHAPTER_COUNTS[String(bookName || "").toLowerCase()];
   if (!maxCh) return true;
@@ -2104,9 +2119,9 @@ async function fetchVerseHintOnce(refStr, versionCode) {
 
   const chapterMap = await loadChapterVerses(parsed.bookId, parsed.chapter, ver);
   if (chapterMap && chapterMap.has(parsed.verse)) {
-    const hint = truncateWordBoundary(chapterMap.get(parsed.verse), 120);
-    verseHintCache.set(key, hint);
-    return hint;
+    const fullText = chapterMap.get(parsed.verse);
+    verseHintCache.set(key, fullText);
+    return fullText;
   }
 
   const url = `https://bolls.life/get-verse/${encodeURIComponent(ver)}/${parsed.bookId}/${parsed.chapter}/${parsed.verse}/`;
@@ -2118,9 +2133,8 @@ async function fetchVerseHintOnce(refStr, versionCode) {
     const data = await res.json();
     const text = stripTags(data?.text || "");
     if (!text) return "";
-    const hint = truncateWordBoundary(text, 120);
-    verseHintCache.set(key, hint);
-    return hint;
+    verseHintCache.set(key, text);
+    return text;
   } catch {
     return "";
   } finally {
@@ -2161,8 +2175,7 @@ function normalizeConcordanceHit(rawHit, fallbackTerm) {
     obj.r ||
     (book && chapter ? `${book} ${chapter}${verse ? ":" + verse : ""}` : "") ||
     fallbackTerm;
-  const rawText = stripTags(obj.text || obj.preview || obj.snippet || obj.verseText || obj.t || "");
-  const text = rawText ? truncateWordBoundary(rawText, 120) : "";
+  const text = stripTags(obj.text || obj.preview || obj.snippet || obj.verseText || obj.t || "");
   return { ref, book, chapter, verse, text };
 }
 
@@ -2226,7 +2239,7 @@ async function fetchLiveConcordance(term, versionCode) {
           book,
           chapter,
           verse,
-          text: cleanText ? truncateWordBoundary(cleanText, 120) : ""
+          text: cleanText
         };
       })
       .filter(Boolean);
@@ -2407,7 +2420,7 @@ Return ONLY a JSON array of objects with keys "ref" and "reason" (max 5 words). 
       term,
       hits,
       hitBookChapters,
-      sourceLabel: partial ? `AI Assist (partial, ${selectedVersion} hints)` : `AI Assist (${selectedVersion} hints)`,
+      sourceLabel: partial ? `AI Assist (partial, ${selectedVersion})` : `AI Assist (${selectedVersion})`,
       statusMsg: "",
       pageOffset: 0
     };
@@ -2690,21 +2703,39 @@ function renderConcordancePanelUI(term, state) {
 
     const verseQuery = h.ref || term;
     const chapterQuery = buildChapterQuery(h, term);
+    const targetVerseNum = Number(h.verse || parsed?.verse || 0);
+    const hlParam = targetVerseNum > 0 ? `&hl=${encodeURIComponent(targetVerseNum)}` : "";
+
     const hintHtml = finalText
-      ? `<a class="conc-hit-text" data-hint-idx="${globalIdx}" href="reading.html?q=${encodeURIComponent(verseQuery)}">${highlightHint(finalText, term)}</a>`
+      ? `<div class="conc-hit-text" data-hint-idx="${globalIdx}">${highlightHint(finalText, term)}</div>`
       : parsed
-        ? `<a class="conc-hit-text" data-hint-idx="${globalIdx}" href="reading.html?q=${encodeURIComponent(verseQuery)}">Loading ${escHtml(selectedVersion)} hint…</a>`
+        ? `<div class="conc-hit-text" data-hint-idx="${globalIdx}">Loading ${escHtml(selectedVersion)} verse…</div>`
         : `<a class="conc-hit-text fallback" href="reading.html?q=${encodeURIComponent(verseQuery)}">Tap to open verse</a>`;
     return `
-      <div class="conc-hit">
+      <div class="conc-hit" data-hit-idx="${globalIdx}">
         <div class="conc-hit-top">
           <a class="conc-hit-ref" href="reading.html?q=${encodeURIComponent(verseQuery)}">${escHtml(h.ref || term)}</a>
-          <a class="conc-chapter-link" href="reading.html?q=${encodeURIComponent(chapterQuery)}" title="Open full chapter">Chapter</a>
+          <div class="conc-hit-actions">
+            <button type="button" class="conc-copy-btn" data-copy-hit="${globalIdx}" title="Copy full verse">Copy</button>
+            <a class="conc-chapter-link" href="reading.html?q=${encodeURIComponent(chapterQuery)}${hlParam}" title="Open full chapter and scroll to verse">Chapter</a>
+          </div>
         </div>
         ${hintHtml}
       </div>
     `;
   }).join("");
+
+  bodyEl.querySelectorAll("[data-copy-hit]").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const idx = Number(btn.dataset.copyHit);
+      const hit = filteredHits[idx];
+      if (!hit) return;
+      const bodyText = hit.text ? `${hit.ref} (${selectedVersion}) — ${hit.text}` : hit.ref;
+      copyText(bodyText);
+    });
+  });
 
   hydrateConcordancePageHints(term, state, pageHits, pageIndices, { forceRetry: false });
 }
