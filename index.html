@@ -1398,6 +1398,15 @@
         <button class="btn btn-secondary" id="clearLocalCacheBtn" type="button">Clear Configuration</button>
       </div>
     </section>
+    <section style="border-top:1px solid #e5e7eb;margin-top:14px;padding-top:12px">
+      <h3 style="margin:0 0 8px;color:#0a2558">Local Config Files (Laptop)</h3>
+      <p style="font-size:13px">Select the <strong>config</strong> folder containing parasha_readings.json and bible_versions.json. The existing online files remain the fallback.</p>
+      <p id="configFolderStatus" role="status" style="font-size:13px;overflow-wrap:anywhere">Not configured</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button type="button" class="btn btn-primary" id="chooseConfigFolderBtn">Select Config Folder</button>
+        <button type="button" class="btn btn-secondary" id="clearConfigFolderBtn">Clear Config Folder</button>
+      </div>
+    </section>
     <button class="install-btn" id="installAppBtn" type="button">
       Add to Home Screen
     </button>
@@ -1446,6 +1455,43 @@ async function restoreLocalFolder() {
   catch (err) { console.warn("Local folder settings unavailable", err); }
   updateLocalFolderStatus();
 }
+
+let localConfigFolder = null;
+async function restoreConfigFolder() {
+  try {
+    const db = await openLocalCacheDB();
+    localConfigFolder = await new Promise(resolve => {
+      const tx = db.transaction("settings", "readonly");
+      const req = tx.objectStore("settings").get("configFolder");
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+      tx.oncomplete = () => db.close();
+    });
+  } catch { localConfigFolder = null; }
+  document.getElementById("configFolderStatus").textContent = localConfigFolder ? `Configured: ${localConfigFolder.name}` : "Not configured (online fallback)";
+}
+async function setConfigFolder(handle) {
+  const db = await openLocalCacheDB();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction("settings", "readwrite");
+    const store = tx.objectStore("settings");
+    if (handle) store.put(handle, "configFolder"); else store.delete("configFolder");
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error);
+  });
+  db.close();
+  localConfigFolder = handle;
+  document.getElementById("configFolderStatus").textContent = handle ? `Configured: ${handle.name}` : "Not configured (online fallback)";
+}
+async function readConfigJson(name) {
+  if (!isLaptopMode() || !localConfigFolder) return null;
+  try {
+    if (await localConfigFolder.queryPermission({ mode: "read" }) !== "granted") return null;
+    const fh = await localConfigFolder.getFileHandle(name);
+    return JSON.parse(await (await fh.getFile()).text());
+  } catch (err) { console.info("Local config unavailable", name, err); return null; }
+}
+
 async function readLocalParasha() {
   if (!isLaptopMode() || !localFolderHandle) return null;
   try {
@@ -3109,18 +3155,19 @@ function openDetailModal(r) {
 
 async function fetchAndCacheData(forceReload = false) {
   const fetchMode = forceReload ? "reload" : "default";
-  const [readingsRes, versionsRes] = await Promise.all([
-    fetch("parasha_readings.json", { cache: fetchMode }),
-    fetch("bible_versions.json", { cache: fetchMode })
+  const [localReadings, localVersions] = await Promise.all([
+    readConfigJson("parasha_readings.json"), readConfigJson("bible_versions.json")
   ]);
-
-  if (!readingsRes.ok) throw new Error(`readings HTTP ${readingsRes.status}`);
-  if (!versionsRes.ok) throw new Error(`versions HTTP ${versionsRes.status}`);
-
-  const readingsData = await readingsRes.json();
+  const [readingsRes, versionsRes] = await Promise.all([
+    localReadings ? Promise.resolve(null) : fetch("parasha_readings.json", { cache: fetchMode }),
+    localVersions ? Promise.resolve(null) : fetch("bible_versions.json", { cache: fetchMode })
+  ]);
+  if (readingsRes && !readingsRes.ok) throw new Error(`readings HTTP ${readingsRes.status}`);
+  if (versionsRes && !versionsRes.ok) throw new Error(`versions HTTP ${versionsRes.status}`);
+  const readingsData = localReadings || await readingsRes.json();
   const sortedReadings = Object.values(readingsData).sort((a, b) => a.parasha_number - b.parasha_number);
 
-  const versionsData = await versionsRes.json();
+  const versionsData = localVersions || await versionsRes.json();
   const parsedVersions = versionsData.versions || [];
 
   writeDataCache(READINGS_CACHE_KEY, sortedReadings);
@@ -3128,7 +3175,7 @@ async function fetchAndCacheData(forceReload = false) {
     writeDataCache(VERSIONS_CACHE_KEY, parsedVersions);
   }
 
-  return { readings: sortedReadings, versions: parsedVersions, source: "GitHub / online" };
+  return { readings: sortedReadings, versions: parsedVersions, source: localReadings ? "Laptop config" : "GitHub / online" };
 }
 
 async function syncActiveQueryAfterRender() {
@@ -3145,7 +3192,7 @@ async function loadReadings({ forceReload = false } = {}) {
   const cachedReadings = readDataCache(READINGS_CACHE_KEY);
   const cachedVersions = readDataCache(VERSIONS_CACHE_KEY);
 
-  if (!forceReload && cachedReadings) {
+  if (!forceReload && cachedReadings && !(isLaptopMode() && localConfigFolder)) {
     readings = cachedReadings.items;
     if (cachedVersions) versions = cachedVersions.items;
     document.getElementById("bvLabel").textContent = selectedVersion === "APSD-CEB" ? "CEB" : selectedVersion;
@@ -3205,6 +3252,7 @@ async function init() {
   syncTestamentButtonsUI();
   updateBookmarksToggleCount();
   await restoreLocalFolder();
+  await restoreConfigFolder();
   await loadReadings({ forceReload: false });
 }
 
@@ -3456,6 +3504,24 @@ document.getElementById("modalCloseBtn").addEventListener("click", () => {
 
 document.getElementById("versionCloseBtn").addEventListener("click", () => {
   document.getElementById("versionModal").classList.remove("open");
+});
+
+document.getElementById("chooseConfigFolderBtn").addEventListener("click", async () => {
+  if (!isLaptopMode() || !window.showDirectoryPicker) { showToast("Use laptop mode in Edge or Chrome over HTTPS"); return; }
+  try {
+    const folder = await window.showDirectoryPicker({ id: "parasha-config", mode: "read" });
+    for (const name of ["parasha_readings.json", "bible_versions.json"]) {
+      const file = await folder.getFileHandle(name);
+      JSON.parse(await (await file.getFile()).text());
+    }
+    await setConfigFolder(folder);
+    document.getElementById("infoModal").classList.remove("open");
+    await loadReadings({ forceReload: true });
+  } catch (err) { if (err.name !== "AbortError") showToast("Select the config folder containing both JSON files"); }
+});
+document.getElementById("clearConfigFolderBtn").addEventListener("click", async () => {
+  await setConfigFolder(null);
+  await loadReadings({ forceReload: true });
 });
 
 document.getElementById("chooseLocalCacheBtn").addEventListener("click", async () => {
