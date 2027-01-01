@@ -4253,9 +4253,21 @@ window.addEventListener("pageshow", () => {
 (function setupProjector() {
   const channel = new BroadcastChannel('parasha-projector-live-v2');
   let projector = null;
+  let projectorConnected = false;
   let lastMarkup = '';
-  let timer = null;
+  let contentTimer = null;
+  let scrollFrame = 0;
+  function sendScroll() {
+    scrollFrame = 0;
+    if (!projectorConnected) return;
+    const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+    channel.postMessage({type:'scroll', ratio:Math.max(0,Math.min(1,scrollY/max))});
+  }
+  function queueScroll() {
+    if (!scrollFrame) scrollFrame = requestAnimationFrame(sendScroll);
+  }
   function sendState(force = false) {
+    if (!projectorConnected) return;
     const shell = document.getElementById('appShell');
     if (!shell) return;
     const clone = shell.cloneNode(true);
@@ -4267,28 +4279,27 @@ window.addEventListener("pageshow", () => {
         title:document.title, version:selectedVersion,
         font:getComputedStyle(document.documentElement).getPropertyValue('--reader-size')});
     }
-    const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    channel.postMessage({type:'scroll', ratio:Math.max(0,Math.min(1,scrollY/max))});
+    queueScroll();
   }
-  channel.onmessage = e => { if (e.data?.type === 'ready') sendState(true); };
+  channel.onmessage = e => {
+    if (e.data?.type === 'ready') { projectorConnected = true; sendState(true); }
+  };
   document.getElementById('projectorSmartBtn').addEventListener('click', () => {
-    projectorConnected = true;
     projector = window.open('projector.html', 'parasha_projector', 'width=1200,height=800');
     if (!projector) alert('Please allow pop-ups for this site.');
-    else { projector.focus(); setTimeout(() => sendState(true), 400); }
+    else { projectorConnected = true; projector.focus(); setTimeout(() => sendState(true), 400); }
   });
   function queueUpdate() {
-    if (timer) return;
-    timer = setTimeout(() => {timer = null; sendState();}, 180);
+    if (contentTimer) return;
+    contentTimer = setTimeout(() => { contentTimer = null; sendState(); }, 120);
   }
-  new MutationObserver(queueUpdate).observe(document.getElementById('appShell'),
+  // Only reading changes trigger full content snapshots, not scroll-related header changes.
+  new MutationObserver(queueUpdate).observe(document.getElementById('sectionsContainer'),
     {childList:true,subtree:true,characterData:true,attributes:true});
-  window.addEventListener('scroll', () => sendState(), {passive:true});
-  window.addEventListener('resize', queueUpdate);
+  window.addEventListener('scroll', queueScroll, {passive:true});
+  window.addEventListener('resize', () => { queueUpdate(); queueScroll(); });
   window.addEventListener('parasha-content-changed', () => sendState(true));
-  setInterval(() => sendState(), 900);
   // Click-to-point is active only after the projector connects.
-  let projectorConnected = false;
   let pointedKey = '';
   channel.addEventListener('message', e => {
     if (e.data?.type === 'ready') projectorConnected = true;
