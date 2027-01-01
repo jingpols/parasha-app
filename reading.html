@@ -4185,68 +4185,42 @@ window.addEventListener("pageshow", () => {
 /* Desktop projector: a separate read-only window follows the laptop view.
    No changes are made to the mobile layout or existing reading functions. */
 (function setupProjector() {
+  const channel = new BroadcastChannel('parasha-projector-live-v2');
   let projector = null;
-  let refreshTimer = null;
   let lastMarkup = '';
-  const smartCSS = `
-    body { background:#fff !important; }
-    .app-shell { max-width:none !important; width:100%; box-shadow:none !important; padding-bottom:0 !important; }
-    .top-chrome, .header-actions, .ch-pills, .copy-bar { display:none !important; }
-    .section-card { max-width:none; padding:20px 4vw; }
-    .verses-wrap { max-width:92ch; font-size:clamp(25px,2.5vw,40px) !important; line-height:1.6; }
-    .chapter-heading { font-size:clamp(25px,3vw,42px) !important; }
-    .passage-subheading { font-size:1.2em !important; }
-  `;
-  function openProjector() {
-    if (!projector || projector.closed) {
-      projector = window.open('', 'parasha_projector', 'width=1200,height=800');
-      if (!projector) { alert('Please allow pop-ups for this site to open the projector window.'); return; }
-      projector.document.open();
-      projector.document.write('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Parasha Projector</title><style id="baseStyles"></style><style id="projectorStyles"></style></head><body><div id="projectorRoot"></div></body></html>');
-      projector.document.close();
-    }
-    try { projector.document.getElementById('baseStyles').textContent = document.querySelector('head style').textContent; }
-    catch { alert('Unable to access projector window.'); return; }
-    projector.document.getElementById('projectorStyles').textContent = smartCSS;
-    lastMarkup = '';
-    updateProjector();
-    projector.focus();
-  }
-  function updateProjector() {
-    if (!projector || projector.closed) return;
+  let timer = null;
+  function sendState(force = false) {
     const shell = document.getElementById('appShell');
-    const root = projector.document.getElementById('projectorRoot');
-    if (!shell || !root) return;
+    if (!shell) return;
     const clone = shell.cloneNode(true);
-    clone.querySelectorAll('.projector-actions').forEach(el => el.remove());
-    // The audience window is read-only. Remove study drawers and controls in Smart mode.
-    clone.querySelectorAll('.nav-drawer').forEach(el => el.remove());
+    clone.querySelectorAll('.projector-actions, .nav-drawer').forEach(el => el.remove());
     const markup = clone.outerHTML;
-    if (markup !== lastMarkup) { root.innerHTML = markup; lastMarkup = markup; }
-    projector.document.title = 'Parasha Projector | ' + document.title;
-    const size = getComputedStyle(document.documentElement).getPropertyValue('--reader-size');
-    projector.document.documentElement.style.setProperty('--reader-size', size);
-    syncProjectorScroll();
+    if (force || markup !== lastMarkup) {
+      lastMarkup = markup;
+      channel.postMessage({type:'content', markup, css:document.querySelector('head style').textContent,
+        title:document.title, version:selectedVersion,
+        font:getComputedStyle(document.documentElement).getPropertyValue('--reader-size')});
+    }
+    const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+    channel.postMessage({type:'scroll', ratio:Math.max(0,Math.min(1,scrollY/max))});
   }
-  function syncProjectorScroll() {
-    if (!projector || projector.closed) return;
-    const parentMax = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-    const childMax = Math.max(0, projector.document.documentElement.scrollHeight - projector.innerHeight);
-    projector.scrollTo(0, (scrollY / parentMax) * childMax);
-  }
+  channel.onmessage = e => { if (e.data?.type === 'ready') sendState(true); };
+  document.getElementById('projectorSmartBtn').addEventListener('click', () => {
+    projector = window.open('projector.html', 'parasha_projector', 'width=1200,height=800');
+    if (!projector) alert('Please allow pop-ups for this site.');
+    else { projector.focus(); setTimeout(() => sendState(true), 400); }
+  });
   function queueUpdate() {
-    if (!projector || projector.closed || refreshTimer) return;
-    refreshTimer = setTimeout(() => { refreshTimer = null; updateProjector(); }, 160);
+    if (timer) return;
+    timer = setTimeout(() => {timer = null; sendState();}, 180);
   }
-  document.getElementById('projectorSmartBtn').addEventListener('click', () => openProjector());
-  new MutationObserver(queueUpdate).observe(document.getElementById('appShell'), {childList:true,subtree:true,characterData:true,attributes:true});
-  window.addEventListener('scroll', syncProjectorScroll, {passive:true});
+  new MutationObserver(queueUpdate).observe(document.getElementById('appShell'),
+    {childList:true,subtree:true,characterData:true,attributes:true});
+  window.addEventListener('scroll', () => sendState(), {passive:true});
   window.addEventListener('resize', queueUpdate);
-  window.addEventListener('parasha-content-changed', queueUpdate);
-  // Backup sync catches changes outside the observed reader subtree, such as font sizing.
-  setInterval(() => { if (projector && !projector.closed) updateProjector(); }, 800);
-  // Keep the audience window open when the controller navigates away.
-  // It retains its last displayed passage until manually closed.
+  window.addEventListener('parasha-content-changed', () => sendState(true));
+  setInterval(() => sendState(), 900);
+  // Deliberately do not close the separate projector page on navigation.
 })();
 
 init();
