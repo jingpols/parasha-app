@@ -1462,6 +1462,11 @@
       font-size: 11px;
     }
   }
+
+/* Projector controls are desktop-only; existing mobile styles remain intact. */
+.projector-actions { display:none; gap:6px; flex-shrink:0; }
+.projector-actions button { background:#e8f5e9; color:#285d25; border:0; border-radius:7px; padding:7px 9px; font-size:12px; font-weight:700; cursor:pointer; }
+@media (min-width: 900px) { .projector-actions { display:flex; } }
 </style>
 </head>
 <body>
@@ -1492,6 +1497,10 @@
           <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
           <span class="nav-label" id="navLabel">Navigation</span>
         </button>
+        <div class="projector-actions" aria-label="Projector modes">
+          <button type="button" id="projectorExactBtn" title="Open full app mirror">📽 Exact</button>
+          <button type="button" id="projectorSmartBtn" title="Open Scripture-only mirror">📖 Smart</button>
+        </div>
         <button class="font-btn" id="fontBtn" type="button" aria-label="Adjust font size">
           <span>T<small>T</small></span>
           <span id="fontSizeVal">17</span>
@@ -4170,6 +4179,77 @@ window.addEventListener("pageshow", () => {
     else if (diff < 0 && isHidden) showChrome();
     lastScrollY = currentScrollY;
   }, { passive: true });
+})();
+
+
+/* Desktop projector: a separate read-only window follows the laptop view.
+   No changes are made to the mobile layout or existing reading functions. */
+(function setupProjector() {
+  let projector = null;
+  let mode = 'smart';
+  let refreshTimer = null;
+  let lastMarkup = '';
+  const smartCSS = `
+    body { background:#fff !important; }
+    .app-shell { max-width:none !important; width:100%; box-shadow:none !important; padding-bottom:0 !important; }
+    .top-chrome, .header-actions, .ch-pills, .copy-bar { display:none !important; }
+    .section-card { max-width:none; padding:20px 4vw; }
+    .verses-wrap { max-width:92ch; font-size:clamp(25px,2.5vw,40px) !important; line-height:1.6; }
+    .chapter-heading { font-size:clamp(25px,3vw,42px) !important; }
+    .passage-subheading { font-size:1.2em !important; }
+  `;
+  const exactCSS = `
+    .app-shell { max-width:none !important; width:100%; box-shadow:none !important; }
+    .projector-actions { display:none !important; }
+  `;
+  function openProjector(nextMode) {
+    mode = nextMode;
+    if (!projector || projector.closed) {
+      projector = window.open('', 'parasha_projector', 'width=1200,height=800');
+      if (!projector) { alert('Please allow pop-ups for this site to open the projector window.'); return; }
+      projector.document.open();
+      projector.document.write('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Parasha Projector</title><style id="baseStyles"></style><style id="projectorStyles"></style></head><body><div id="projectorRoot"></div></body></html>');
+      projector.document.close();
+    }
+    try { projector.document.getElementById('baseStyles').textContent = document.querySelector('head style').textContent; }
+    catch { alert('Unable to access projector window.'); return; }
+    projector.document.getElementById('projectorStyles').textContent = mode === 'smart' ? smartCSS : exactCSS;
+    lastMarkup = '';
+    updateProjector();
+    projector.focus();
+  }
+  function updateProjector() {
+    if (!projector || projector.closed) return;
+    const shell = document.getElementById('appShell');
+    const root = projector.document.getElementById('projectorRoot');
+    if (!shell || !root) return;
+    const clone = shell.cloneNode(true);
+    clone.querySelectorAll('.projector-actions').forEach(el => el.remove());
+    // The audience window is read-only. Remove study drawers and controls in Smart mode.
+    if (mode === 'smart') clone.querySelectorAll('.nav-drawer').forEach(el => el.remove());
+    const markup = clone.outerHTML;
+    if (markup !== lastMarkup) { root.innerHTML = markup; lastMarkup = markup; }
+    projector.document.title = 'Parasha Projector | ' + document.title;
+    const size = getComputedStyle(document.documentElement).getPropertyValue('--reader-size');
+    projector.document.documentElement.style.setProperty('--reader-size', size);
+    syncProjectorScroll();
+  }
+  function syncProjectorScroll() {
+    if (!projector || projector.closed) return;
+    const parentMax = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+    const childMax = Math.max(0, projector.document.documentElement.scrollHeight - projector.innerHeight);
+    projector.scrollTo(0, (scrollY / parentMax) * childMax);
+  }
+  function queueUpdate() {
+    if (!projector || projector.closed || refreshTimer) return;
+    refreshTimer = setTimeout(() => { refreshTimer = null; updateProjector(); }, 160);
+  }
+  document.getElementById('projectorExactBtn').addEventListener('click', () => openProjector('exact'));
+  document.getElementById('projectorSmartBtn').addEventListener('click', () => openProjector('smart'));
+  new MutationObserver(queueUpdate).observe(document.getElementById('appShell'), {childList:true,subtree:true,characterData:true,attributes:true});
+  window.addEventListener('scroll', syncProjectorScroll, {passive:true});
+  window.addEventListener('resize', queueUpdate);
+  window.addEventListener('pagehide', () => { if (projector && !projector.closed) projector.close(); });
 })();
 
 init();
