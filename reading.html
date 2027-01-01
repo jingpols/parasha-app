@@ -1498,7 +1498,6 @@
           <span class="nav-label" id="navLabel">Navigation</span>
         </button>
         <div class="projector-actions" aria-label="Projector modes">
-          <button type="button" id="projectorExactBtn" title="Open full app mirror">📽 Exact</button>
           <button type="button" id="projectorSmartBtn" title="Open Scripture-only mirror">📖 Smart</button>
         </div>
         <button class="font-btn" id="fontBtn" type="button" aria-label="Adjust font size">
@@ -4186,7 +4185,6 @@ window.addEventListener("pageshow", () => {
    No changes are made to the mobile layout or existing reading functions. */
 (function setupProjector() {
   let projector = null;
-  let mode = 'smart';
   let refreshTimer = null;
   let lastMarkup = '';
   const smartCSS = `
@@ -4198,12 +4196,7 @@ window.addEventListener("pageshow", () => {
     .chapter-heading { font-size:clamp(25px,3vw,42px) !important; }
     .passage-subheading { font-size:1.2em !important; }
   `;
-  const exactCSS = `
-    .app-shell { max-width:none !important; width:100%; box-shadow:none !important; }
-    .projector-actions { display:none !important; }
-  `;
-  function openProjector(nextMode) {
-    mode = nextMode;
+  function openProjector() {
     if (!projector || projector.closed) {
       projector = window.open('', 'parasha_projector', 'width=1200,height=800');
       if (!projector) { alert('Please allow pop-ups for this site to open the projector window.'); return; }
@@ -4213,7 +4206,7 @@ window.addEventListener("pageshow", () => {
     }
     try { projector.document.getElementById('baseStyles').textContent = document.querySelector('head style').textContent; }
     catch { alert('Unable to access projector window.'); return; }
-    projector.document.getElementById('projectorStyles').textContent = mode === 'smart' ? smartCSS : exactCSS;
+    projector.document.getElementById('projectorStyles').textContent = smartCSS;
     lastMarkup = '';
     updateProjector();
     projector.focus();
@@ -4226,7 +4219,7 @@ window.addEventListener("pageshow", () => {
     const clone = shell.cloneNode(true);
     clone.querySelectorAll('.projector-actions').forEach(el => el.remove());
     // The audience window is read-only. Remove study drawers and controls in Smart mode.
-    if (mode === 'smart') clone.querySelectorAll('.nav-drawer').forEach(el => el.remove());
+    clone.querySelectorAll('.nav-drawer').forEach(el => el.remove());
     const markup = clone.outerHTML;
     if (markup !== lastMarkup) { root.innerHTML = markup; lastMarkup = markup; }
     projector.document.title = 'Parasha Projector | ' + document.title;
@@ -4244,8 +4237,7 @@ window.addEventListener("pageshow", () => {
     if (!projector || projector.closed || refreshTimer) return;
     refreshTimer = setTimeout(() => { refreshTimer = null; updateProjector(); }, 160);
   }
-  document.getElementById('projectorExactBtn').addEventListener('click', () => openProjector('exact'));
-  document.getElementById('projectorSmartBtn').addEventListener('click', () => openProjector('smart'));
+  document.getElementById('projectorSmartBtn').addEventListener('click', () => openProjector());
   new MutationObserver(queueUpdate).observe(document.getElementById('appShell'), {childList:true,subtree:true,characterData:true,attributes:true});
   window.addEventListener('scroll', syncProjectorScroll, {passive:true});
   window.addEventListener('resize', queueUpdate);
