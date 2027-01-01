@@ -620,6 +620,30 @@
     flex-wrap: wrap;
   }
 
+  .testament-group {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    background: #ffffff;
+    overflow: hidden;
+  }
+
+  .testament-btn {
+    border: none;
+    background: transparent;
+    color: #334155;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 8px;
+    cursor: pointer;
+  }
+
+  .testament-btn.active {
+    background: var(--navy);
+    color: #ffffff;
+  }
+
   .conc-toggle {
     display: inline-flex;
     align-items: center;
@@ -685,10 +709,8 @@
   }
 
   .conc-hit {
-    display: block;
     padding: 7px 0;
     border-bottom: 1px solid #e2e8f0;
-    text-decoration: none;
     color: var(--text);
   }
 
@@ -696,13 +718,43 @@
     border-bottom: none;
   }
 
+  .conc-hit-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
   .conc-hit-ref {
     font-size: 13px;
     font-weight: 700;
     color: var(--blue-dark);
+    text-decoration: none;
+  }
+
+  .conc-hit-ref:hover {
+    text-decoration: underline;
+  }
+
+  .conc-chapter-link {
+    font-size: 11px;
+    font-weight: 700;
+    color: #0f766e;
+    background: #e6f6f3;
+    border: 1px solid #b7e4dc;
+    border-radius: 999px;
+    padding: 1px 8px;
+    text-decoration: none;
+    flex-shrink: 0;
+  }
+
+  .conc-chapter-link:hover {
+    filter: brightness(0.96);
   }
 
   .conc-hit-text {
+    display: block;
+    text-decoration: none;
     font-size: 12.5px;
     color: #475569;
     margin-top: 2px;
@@ -1174,6 +1226,11 @@
     <div class="concordance-head">
       <span class="concordance-title" id="concordanceTitle">Concordance</span>
       <div class="concordance-controls">
+        <div class="testament-group" role="group" aria-label="Filter concordance by testament">
+          <button type="button" class="testament-btn active" data-testament="all">All</button>
+          <button type="button" class="testament-btn" data-testament="ot">OT</button>
+          <button type="button" class="testament-btn" data-testament="nt">NT</button>
+        </div>
         <label class="conc-toggle">
           <input type="checkbox" id="filterParashaByConc" checked>
           <span>Filter Parasha</span>
@@ -1294,6 +1351,7 @@
 <script>
 const BOOKMARKS_KEY = "parasha_bookmarks_v1";
 const VERSION_KEY = "parasha_bible_version_v1";
+const TESTAMENT_KEY = "parasha_conc_testament_v1";
 const READINGS_CACHE_KEY = "parasha_readings_cache_v1";
 const VERSIONS_CACHE_KEY = "parasha_versions_cache_v1";
 const AI_KEY_STORAGE = "parasha_gemini_api_key_v1";
@@ -1385,6 +1443,7 @@ const BOOK_NAME_TO_ID = Object.fromEntries(
 let readings = [];
 let versions = [];
 let selectedVersion = localStorage.getItem(VERSION_KEY) || "KJV";
+let testamentFilter = localStorage.getItem(TESTAMENT_KEY) || "all";
 let activeReading = null;
 let editingBookmarkIndex = -1;
 let activeTagFilter = "";
@@ -1461,6 +1520,35 @@ function getCanonicalBookId(bookName) {
     return BOOK_NAME_TO_ID[parsed.book.toLowerCase()];
   }
   return 999;
+}
+
+function matchesTestament(hitOrBook, filter = testamentFilter) {
+  if (!filter || filter === "all") return true;
+  const bookId = typeof hitOrBook === "number"
+    ? hitOrBook
+    : getCanonicalBookId(hitOrBook?.book || hitOrBook?.ref || hitOrBook || "");
+  if (filter === "ot") return bookId >= 1 && bookId <= 39;
+  if (filter === "nt") return bookId >= 40 && bookId <= 66;
+  return true;
+}
+
+function getFilteredConcordanceHits(hits = concordanceState.hits, filter = testamentFilter) {
+  if (!Array.isArray(hits)) return [];
+  return hits.filter(h => matchesTestament(h, filter));
+}
+
+function syncTestamentButtonsUI() {
+  document.querySelectorAll(".testament-btn[data-testament]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.testament === testamentFilter);
+  });
+}
+
+function buildChapterQuery(hit, fallbackTerm = "") {
+  const parsed = parseRefBookChapter(hit?.ref || "");
+  const book = hit?.book || parsed?.book || "";
+  const chapter = Number(hit?.chapter || parsed?.chapter || 0);
+  if (book && chapter > 0) return `${book} ${chapter}`;
+  return hit?.ref || fallbackTerm;
 }
 
 function compareConcordanceHitsCanonical(a, b) {
@@ -2363,7 +2451,8 @@ function countParashaConcordanceHits(reading, hitBookChapters) {
   refs.forEach(ref => {
     const pairs = extractBookChaptersFromRef(ref);
     pairs.forEach(p => {
-      if (hitBookChapters.has(p)) count++;
+      const bookName = p.split(":")[0];
+      if (hitBookChapters.has(p) && matchesTestament(bookName)) count++;
     });
   });
   return count;
@@ -2550,6 +2639,7 @@ function hydrateConcordancePageHints(term, state, pageHits, pageIndices, { force
 }
 
 function renderConcordancePanelUI(term, state) {
+  syncTestamentButtonsUI();
   const titleEl = document.getElementById("concordanceTitle");
   const bodyEl = document.getElementById("concordanceBody");
   const pagerEl = document.getElementById("concordancePager");
@@ -2557,22 +2647,27 @@ function renderConcordancePanelUI(term, state) {
   const prevBtn = document.getElementById("prevConcPageBtn");
   const nextBtn = document.getElementById("nextConcPageBtn");
   const badgeText = state.sourceLabel ? ` · ${state.sourceLabel}` : "";
+  const filteredHits = getFilteredConcordanceHits(state.hits, testamentFilter);
+  const testamentSuffix = testamentFilter === "all" ? "" : ` · ${testamentFilter.toUpperCase()}`;
 
-  titleEl.innerHTML = `Concordance: "${escHtml(term)}" (${state.hits.length} hits)<span class="concordance-source">${escHtml(badgeText)}</span>`;
+  titleEl.innerHTML = `Concordance: "${escHtml(term)}" (${filteredHits.length}${testamentFilter === "all" ? "" : ` of ${state.hits.length}`} hits)<span class="concordance-source">${escHtml(badgeText + testamentSuffix)}</span>`;
 
-  if (!state.hits.length) {
+  if (!filteredHits.length) {
     pagerEl.classList.remove("open");
-    bodyEl.innerHTML = `<div class="conc-note">${escHtml(state.statusMsg)}</div>`;
+    const msg = state.hits.length
+      ? `No ${testamentFilter.toUpperCase()} hits for "${term}". Switch to All or the other testament.`
+      : state.statusMsg;
+    bodyEl.innerHTML = `<div class="conc-note">${escHtml(msg)}</div>`;
     return;
   }
 
-  const total = state.hits.length;
+  const total = filteredHits.length;
   const maxOffset = Math.max(0, Math.floor((total - 1) / CONCORDANCE_PAGE_SIZE) * CONCORDANCE_PAGE_SIZE);
   const offset = Math.min(Math.max(0, state.pageOffset || 0), maxOffset);
   state.pageOffset = offset;
 
   const end = Math.min(total, offset + CONCORDANCE_PAGE_SIZE);
-  const pageHits = state.hits.slice(offset, end);
+  const pageHits = filteredHits.slice(offset, end);
   const pageIndices = pageHits.map((_, idx) => offset + idx);
 
   if (total > CONCORDANCE_PAGE_SIZE) {
@@ -2593,16 +2688,21 @@ function renderConcordancePanelUI(term, state) {
     const finalText = h.text || cachedHint || "";
     if (finalText) h.text = finalText;
 
+    const verseQuery = h.ref || term;
+    const chapterQuery = buildChapterQuery(h, term);
     const hintHtml = finalText
-      ? `<div class="conc-hit-text" data-hint-idx="${globalIdx}">${highlightHint(finalText, term)}</div>`
+      ? `<a class="conc-hit-text" data-hint-idx="${globalIdx}" href="reading.html?q=${encodeURIComponent(verseQuery)}">${highlightHint(finalText, term)}</a>`
       : parsed
-        ? `<div class="conc-hit-text" data-hint-idx="${globalIdx}">Loading ${escHtml(selectedVersion)} hint…</div>`
-        : `<div class="conc-hit-text fallback">Tap to open verse</div>`;
+        ? `<a class="conc-hit-text" data-hint-idx="${globalIdx}" href="reading.html?q=${encodeURIComponent(verseQuery)}">Loading ${escHtml(selectedVersion)} hint…</a>`
+        : `<a class="conc-hit-text fallback" href="reading.html?q=${encodeURIComponent(verseQuery)}">Tap to open verse</a>`;
     return `
-      <a class="conc-hit" href="reading.html?q=${encodeURIComponent(h.ref || term)}">
-        <div class="conc-hit-ref">${escHtml(h.ref || term)}</div>
+      <div class="conc-hit">
+        <div class="conc-hit-top">
+          <a class="conc-hit-ref" href="reading.html?q=${encodeURIComponent(verseQuery)}">${escHtml(h.ref || term)}</a>
+          <a class="conc-chapter-link" href="reading.html?q=${encodeURIComponent(chapterQuery)}" title="Open full chapter">Chapter</a>
+        </div>
         ${hintHtml}
-      </a>
+      </div>
     `;
   }).join("");
 
@@ -2632,13 +2732,15 @@ function getFilteredReadings() {
     const overlapRows = rows.filter(({ concHits }) => concHits > 0);
     if (overlapRows.length > 0) {
       rows = overlapRows;
-    } else if (query) {
+    } else if (testamentFilter === "all" && query) {
       const torahFullMatch = r => {
         const hay = `${r.parasha_number} ${r.title} ${r.torah} ${expandBookName(r.torah)} ${r.haftarah} ${expandBookName(r.haftarah)} ${r.apostolic} ${expandBookName(r.apostolic)}`.toLowerCase();
         return hay.includes(query);
       };
       const textMatched = rows.filter(({ reading: r }) => torahFullMatch(r));
       if (textMatched.length > 0) rows = textMatched;
+    } else {
+      rows = [];
     }
   } else if (query) {
     rows = rows.filter(({ reading: r }) => {
@@ -2973,6 +3075,7 @@ async function loadReadings({ forceReload = false } = {}) {
 }
 
 async function init() {
+  syncTestamentButtonsUI();
   updateBookmarksToggleCount();
   await loadReadings({ forceReload: false });
 }
@@ -3107,6 +3210,21 @@ document.getElementById("searchBtn").addEventListener("click", async () => {
   openReadingQuery(q);
 });
 
+document.querySelectorAll(".testament-btn[data-testament]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const next = btn.dataset.testament || "all";
+    if (next === testamentFilter) return;
+    testamentFilter = next;
+    try { localStorage.setItem(TESTAMENT_KEY, testamentFilter); } catch {}
+    concordanceState.pageOffset = 0;
+    syncTestamentButtonsUI();
+    if (concordanceState.term) {
+      renderConcordancePanelUI(concordanceState.term, concordanceState);
+    }
+    renderReadings();
+  });
+});
+
 document.getElementById("filterParashaByConc").addEventListener("change", () => {
   renderReadings();
 });
@@ -3144,26 +3262,29 @@ document.getElementById("aiKeyClearBtn").addEventListener("click", () => {
 });
 
 document.getElementById("prevConcPageBtn").addEventListener("click", () => {
-  if (!concordanceState.hits.length) return;
+  const filteredHits = getFilteredConcordanceHits();
+  if (!filteredHits.length) return;
   concordanceState.pageOffset = Math.max(0, (concordanceState.pageOffset || 0) - CONCORDANCE_PAGE_SIZE);
   renderConcordancePanelUI(concordanceState.term, concordanceState);
   document.getElementById("concordanceBody").scrollTop = 0;
 });
 
 document.getElementById("nextConcPageBtn").addEventListener("click", () => {
-  if (!concordanceState.hits.length) return;
+  const filteredHits = getFilteredConcordanceHits();
+  if (!filteredHits.length) return;
   const nextOffset = (concordanceState.pageOffset || 0) + CONCORDANCE_PAGE_SIZE;
-  if (nextOffset >= concordanceState.hits.length) return;
+  if (nextOffset >= filteredHits.length) return;
   concordanceState.pageOffset = nextOffset;
   renderConcordancePanelUI(concordanceState.term, concordanceState);
   document.getElementById("concordanceBody").scrollTop = 0;
 });
 
 document.getElementById("retryHintsBtn").addEventListener("click", () => {
-  if (!concordanceState.term || !concordanceState.hits.length) return;
+  const filteredHits = getFilteredConcordanceHits();
+  if (!concordanceState.term || !filteredHits.length) return;
   const offset = concordanceState.pageOffset || 0;
-  const end = Math.min(concordanceState.hits.length, offset + CONCORDANCE_PAGE_SIZE);
-  const pageHits = concordanceState.hits.slice(offset, end);
+  const end = Math.min(filteredHits.length, offset + CONCORDANCE_PAGE_SIZE);
+  const pageHits = filteredHits.slice(offset, end);
   const pageIndices = pageHits.map((_, idx) => offset + idx);
   showToast("Retrying page hints…");
   hydrateConcordancePageHints(concordanceState.term, concordanceState, pageHits, pageIndices, { forceRetry: true });
