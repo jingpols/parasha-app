@@ -4206,6 +4206,7 @@ window.addEventListener("pageshow", () => {
   }
   channel.onmessage = e => { if (e.data?.type === 'ready') sendState(true); };
   document.getElementById('projectorSmartBtn').addEventListener('click', () => {
+    projectorConnected = true;
     projector = window.open('projector.html', 'parasha_projector', 'width=1200,height=800');
     if (!projector) alert('Please allow pop-ups for this site.');
     else { projector.focus(); setTimeout(() => sendState(true), 400); }
@@ -4220,26 +4221,30 @@ window.addEventListener("pageshow", () => {
   window.addEventListener('resize', queueUpdate);
   window.addEventListener('parasha-content-changed', () => sendState(true));
   setInterval(() => sendState(), 900);
-  // Capture mouse movement anywhere in the reading page and identify the verse.
-  let lastPointerKey = null;
-  function relayPointer(e) {
-    if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
-    const el = document.elementFromPoint(e.clientX, e.clientY);
-    const verse = el?.closest?.('#sectionsContainer .verse-inline');
+  // Click-to-point is active only after the projector connects.
+  let projectorConnected = false;
+  let pointedKey = '';
+  channel.addEventListener('message', e => {
+    if (e.data?.type === 'ready') projectorConnected = true;
+  });
+  document.addEventListener('click', e => {
+    if (!projectorConnected || e.button !== 0) return;
+    if (projector && projector.closed) { projectorConnected = false; return; }
+    const verse = e.target.closest?.('#sectionsContainer .verse-inline');
+    if (e.target.closest?.('.xref') || selectionModeActive || selectedVerses.size) return;
     const card = verse?.closest('.section-card');
     const section = card ? (card.dataset.section || 'search') : '';
     const index = verse && card ? Array.prototype.indexOf.call(card.querySelectorAll('.verse-inline'), verse) : -1;
     const key = section + ':' + index;
-    if (key === lastPointerKey) return;
-    lastPointerKey = key;
-    channel.postMessage({type:'pointer', section, index});
-  }
-  document.addEventListener('pointermove', relayPointer, {passive:true, capture:true});
-  document.addEventListener('mousemove', e => relayPointer(e), {passive:true, capture:true});
-  document.addEventListener('pointerleave', () => {
-    lastPointerKey = null;
-    channel.postMessage({type:'pointer', section:'', index:-1});
-  });
+    const clear = !verse || pointedKey === key;
+    pointedKey = clear ? '' : key;
+    channel.postMessage({type:'pointer', section:clear?'':section, index:clear?-1:index});
+    if (verse) {
+      // Suppress the existing click-to-highlight action in projector mode only.
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
   // Deliberately do not close the separate projector page on navigation.
 })();
 
