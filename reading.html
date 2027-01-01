@@ -4220,28 +4220,26 @@ window.addEventListener("pageshow", () => {
   window.addEventListener('resize', queueUpdate);
   window.addEventListener('parasha-content-changed', () => sendState(true));
   setInterval(() => sendState(), 900);
-  // Send the verse under the mouse, not screen coordinates (projector text wraps differently).
-  let lastPointerKey = '';
-  function sendPointer(key, index) {
-    const id = key + ':' + index;
-    if (id === lastPointerKey) return;
-    lastPointerKey = id;
-    channel.postMessage({type:'pointer', section:key, index});
-  }
-  document.getElementById('sectionsContainer').addEventListener('pointermove', e => {
+  // Capture mouse movement anywhere in the reading page and identify the verse.
+  let lastPointerKey = null;
+  function relayPointer(e) {
     if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
-    const verse = e.target.closest('.verse-inline');
-    if (!verse) { sendPointer('', -1); return; }
-    const card = verse.closest('.section-card');
-    if (!card) { sendPointer('', -1); return; }
-    const key = card.dataset.section || 'search';
-    const index = Array.from(card.querySelectorAll('.verse-inline')).indexOf(verse);
-    sendPointer(key, index);
-  }, {passive:true});
-  document.getElementById('sectionsContainer').addEventListener('pointerleave', () => sendPointer('', -1));
-  document.addEventListener('pointermove', e => {
-    if (!e.target.closest('#sectionsContainer')) sendPointer('', -1);
-  }, {passive:true});
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const verse = el?.closest?.('#sectionsContainer .verse-inline');
+    const card = verse?.closest('.section-card');
+    const section = card ? (card.dataset.section || 'search') : '';
+    const index = verse && card ? Array.prototype.indexOf.call(card.querySelectorAll('.verse-inline'), verse) : -1;
+    const key = section + ':' + index;
+    if (key === lastPointerKey) return;
+    lastPointerKey = key;
+    channel.postMessage({type:'pointer', section, index});
+  }
+  document.addEventListener('pointermove', relayPointer, {passive:true, capture:true});
+  document.addEventListener('mousemove', e => relayPointer(e), {passive:true, capture:true});
+  document.addEventListener('pointerleave', () => {
+    lastPointerKey = null;
+    channel.postMessage({type:'pointer', section:'', index:-1});
+  });
   // Deliberately do not close the separate projector page on navigation.
 })();
 
