@@ -1550,7 +1550,7 @@
       </div>
 
       <p class="drawer-row-label">Bible Version (<span id="versionFullName">King James Version</span>)</p>
-      <div class="versions-grid" id="versionsCard"></div><div id="projectorRemote" style="display:none;border-top:1px solid #cbd5e1;padding-top:12px;margin-top:10px"><p class="drawer-row-label">Projector Controls (Laptop Only)</p><div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px"><button class="drawer-btn" type="button" data-pc="fontDown">A−</button><span id="remoteFont">32px</span><button class="drawer-btn" type="button" data-pc="fontUp">A+</button><button class="drawer-btn" type="button" data-pc="play">▶ Play</button><button class="drawer-btn" type="button" data-pc="pause">⏸ Pause</button><button class="drawer-btn" type="button" data-pc="stop">⏹ Stop</button><button class="drawer-btn" type="button" data-pc="slower">Speed −</button><span id="remoteSpeed">30</span><button class="drawer-btn" type="button" data-pc="faster">Speed +</button></div></div>
+      <div class="versions-grid" id="versionsCard"></div><div id="projectorRemote" style="display:none;border-top:1px solid #cbd5e1;padding-top:12px;margin-top:10px"><p class="drawer-row-label">Projector Controls (Laptop Only)</p><div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px"><button class="drawer-btn" type="button" data-pc="fontDown">A−</button><span id="remoteFont">32px</span><button class="drawer-btn" type="button" data-pc="fontUp">A+</button><button class="drawer-btn" id="projectorPlayPauseBtn" type="button" data-pc="togglePlay" aria-label="Play projector scrolling">▶ Play</button><button class="drawer-btn" type="button" data-pc="stop">⏹ Stop</button><button class="drawer-btn" type="button" data-pc="slower">Speed −</button><span id="remoteSpeed">30</span><button class="drawer-btn" type="button" data-pc="faster">Speed +</button></div></div>
     </div>
   </div>
 
@@ -4331,7 +4331,7 @@ window.addEventListener("pageshow", () => {
  const show=()=>remote.style.display=mq.matches?'block':'none';show();mq.addEventListener('change',show);
  const ch=new BroadcastChannel('parasha-projector-live-v2');
  remote.querySelectorAll('[data-pc]').forEach(btn=>btn.addEventListener('click',()=>ch.postMessage({type:'remote-control',action:btn.dataset.pc})));
- ch.addEventListener('message',e=>{if(e.data?.type!=='remote-status')return;document.getElementById('remoteFont').textContent=e.data.font+'px';document.getElementById('remoteSpeed').textContent=e.data.speed;});
+ ch.addEventListener('message',e=>{if(e.data?.type!=='remote-status')return;document.getElementById('remoteFont').textContent=e.data.font+'px';document.getElementById('remoteSpeed').textContent=e.data.speed;const toggle=document.getElementById('projectorPlayPauseBtn');if(toggle){toggle.textContent=e.data.mode==='play'?'⏸ Pause':e.data.mode==='pause'?'▶ Resume':'▶ Play';toggle.setAttribute('aria-label',toggle.textContent.trim());}});
 })();
 init();
 </script>
